@@ -9,8 +9,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const PROJ_DIR = 'C:\\sandbox\\games\\projects';
-const ROOT_INDEX = 'C:\\sandbox\\games\\index.html';
+const ROOT = path.join(__dirname, '..');          // repo root, resolved from script location (works on any OS)
+const PROJ_DIR = path.join(ROOT, 'projects');
+const ROOT_INDEX = path.join(ROOT, 'index.html');
 
 const games = [];
 const results = [];
@@ -143,7 +144,7 @@ console.log(`  Found ${hrefs.length} href links (game cards + footer)`);
 // Check all hrefs resolve
 const brokenLinks = [];
 for (const href of hrefs) {
-    const fullPath = path.join('C:\\sandbox\\games', href);
+    const fullPath = path.join(ROOT, href);
     if (!fs.existsSync(fullPath)) {
         brokenLinks.push(href);
     }
