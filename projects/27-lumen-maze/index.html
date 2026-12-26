@@ -29,7 +29,7 @@
   <canvas id="game" width="608" height="544"></canvas>
   <div id="overlay">
     <h1 id="ov-title">LUMEN MAZE</h1>
-    <div class="sub" id="ov-sub">Eat every lumen-dot. Four wraiths hunt you — power flares turn the hunt around.<br>Arrows / WASD move · Enter or D start · ESC menu</div>
+    <div class="sub" id="ov-sub">Eat every lumen-dot. Four wraiths hunt you — power flares turn the hunt around.<br>Arrows / WASD or swipe move · Enter or D start · ESC menu</div>
     <div class="btnrow" id="ov-btns">
       <button id="btn-play">&#9654; PLAY</button>
       <button id="btn-daily">&#9733; DAILY</button>
@@ -451,11 +451,28 @@ function onKey(e){
 document.addEventListener('keydown',onKey);
 btnPlay.addEventListener('click',function(){ startGame('normal'); });
 btnDaily.addEventListener('click',function(){ startGame('daily'); });
+/* Touch steering: swipe sets the want direction (client-px threshold, origin resets
+   per fired direction so chained swipes steer without lifting; release at window level
+   because a mouse drag released off-canvas has no implicit capture). */
+let swipeId=null,swX=0,swY=0;
+const SWIPE_PX=24;
+function endSwipe(e){ if(swipeId!==null&&e.pointerId===swipeId) swipeId=null; }
 document.getElementById('wrap').addEventListener('pointerdown',function(e){
   if(e.target.tagName==='BUTTON'||e.target.tagName==='A') return; // home link navigates on its own
   if(G.screen==='menu') startGame('normal');
   else if(G.screen==='over') startGame(G.mode);
+  else if(G.screen==='play'&&G.running&&G.player){ swipeId=e.pointerId; swX=e.clientX; swY=e.clientY; }
 });
+window.addEventListener('pointermove',function(e){
+  if(swipeId===null||e.pointerId!==swipeId||G.screen!=='play'||!G.running||!G.player) return;
+  const dx=e.clientX-swX,dy=e.clientY-swY;
+  if(Math.abs(dx)<SWIPE_PX&&Math.abs(dy)<SWIPE_PX) return;
+  const d=(Math.abs(dx)>Math.abs(dy))?{x:dx>0?1:-1,y:0}:{x:0,y:dy>0?1:-1};
+  G.player.want={x:d.x,y:d.y};
+  swX=e.clientX; swY=e.clientY;
+});
+window.addEventListener('pointerup',endSwipe);
+window.addEventListener('pointercancel',endSwipe);
 
 /* ===== INIT ===== */
 showMenu();

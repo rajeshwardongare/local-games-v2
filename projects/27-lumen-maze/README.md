@@ -4,6 +4,7 @@ Pac-Man-style maze chase on a procedurally generated, braided maze. Eat every lu
 
 ## Controls
 - **Arrow keys / WASD** — move (direction held between steps; turns apply at cell boundaries)
+- **Swipe** — touch steering: swipe in a direction to set the move direction (chain swipes without lifting); tap starts or restarts a run
 - **Enter / Space** or the PLAY button — normal run
 - **D** or the DAILY button — daily run (same maze + dot layout for everyone today)
 - **ESC** — back to the menu
