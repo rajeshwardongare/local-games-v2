@@ -36,7 +36,7 @@ Verification note: the Bash, Agent and Workflow tools are blocked in this sessio
 | 26 | Space Invaders | `projects/26-space-invaders/` | Medium | built | classic wave shooter (HTML5 + Pygame versions); entry = index.html; 3D nebula + parallax starfield visuals |
 | 27 | Lumen Maze | `projects/27-lumen-maze/` | Medium | built | Pac-Man-style chase, BFS wraith AI, braided maze, daily seed; pseudo-3D extruded maze walls + glowing lumen dots |
 | 28 | Circuit Flow | `projects/28-circuit-flow/` | Medium | built | pipe-rotation puzzle, solvable by construction, par stars, daily; pseudo-3D extruded board + 3D conduit pipes |
-| 29 | Pip Parley | `projects/29-pip-parley/` | Small–Medium | built | Yahtzee-style dice poker, 13 categories, bonus, daily seed |
+| 29 | Pip Parley | `projects/29-pip-parley/` | Small–Medium | built | Yahtzee-style dice poker, 13 categories, bonus, daily seed; pseudo-3D felt table + 3D extruded dice |
 | 30 | River Cross | `projects/30-river-cross/` | Medium | built | Frogger-style crossing, log riding, compounding speed, daily seed |
 | 31 | Windshot | `projects/31-windshot/` | Medium–Large | built | Archery range shooter: charge/aim, wind-vector + gravity flight physics, ring scoring, wind streaks & flight-trail visuals, daily seed; pseudo-3D range backdrop + extruded targets |
 | 32 | Darts | `projects/32-darts/` | Medium | built | Charge-and-release scoring sim: ring board, sweet-band meter, 1P/2P hot-seat, dart flight animation; 3D board thickness + domed sheen + perspective/stuck darts |

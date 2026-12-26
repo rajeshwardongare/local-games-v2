@@ -8,6 +8,7 @@ Dice-poker game in the Yahtzee mold (game 29). Five dice, three rolls per turn, 
 - **Click ROLL / R / Space / Enter** — roll (while rolls remain; with none left you must bank a category).
 - **Click a score-table row** — bank the current dice into that category.
 - **ESC** — menu · **Enter/Space** play · **D** daily (menu) · any key on results — menu.
+- **Touch** — fully tap-playable: tap dice to hold, tap ROLL, tap a score row; the board scales to the phone viewport (tap coords are rect-mapped).
 
 ## Rules
 
@@ -28,3 +29,18 @@ Dice-poker game in the Yahtzee mold (game 29). Five dice, three rolls per turn, 
 - `catScore` is a pure function shared by the table display and the bank action.
 - Forced-bank guard flashes "MUST SCORE" instead of dead-rolling; overlay dismissal uses a `suppressClick` flag + BUTTON-target guard.
 - All audio synthesized; every `localStorage` access try/catch-wrapped.
+
+## Visuals
+
+Pseudo-3D look (2026-12-27 wave): the table is a felt-green gradient with a warm centre
+light wash, a baked speckle texture and a soft vignette; dust motes drift over it
+(`Math.random` only, positions a pure function of clock time). Dice render as 3D cubes
+in the zenga idiom — lit gradient top face, dark right face, gradient front with lip
+catch-light and seam shading, contact shadow on the felt tray floor; held dice lift 4px
+with a gold lit rim (visual only — tap boxes unchanged). Pips stay at their exact
+positions as radial-gradient inset dots on the light face, so faces remain readable
+while scoring. The roll button is an extruded slab with a lit lip and actionable glow;
+the score sheet is a beveled card with recessed banked rows and a gradient total strip.
+Render-only: dice logic, hold/reroll rules, scoring evaluation, RNG order and hit boxes
+are untouched. Mobile: canvas CSS-scales to `min(96vw,560px)` with `touch-action:none`,
+44px buttons, wrapping button row.

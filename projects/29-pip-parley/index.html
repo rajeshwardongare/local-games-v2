@@ -6,21 +6,21 @@
 <title>Pip Parley</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:#0b0b14; color:#e8e6f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; }
-  #wrap { position:relative; width:560px; height:640px; }
-  canvas { display:block; background:#0e0e18; border:1px solid #2a2a40; border-radius:8px; }
-  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:rgba(8,8,16,0.88); border-radius:8px; text-align:center; padding:24px; }
+  body { background:radial-gradient(1100px 700px at 50% 16%, #14231c 0%, #0b0b14 62%); color:#e8e6f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+  #wrap { position:relative; width:min(96vw,560px); }
+  canvas { display:block; width:100%; height:auto; background:#0c1613; border:1px solid #2a2a40; border-radius:8px; touch-action:none; box-shadow:0 16px 44px rgba(0,0,0,0.55), 0 0 26px rgba(57,255,136,0.08), inset 0 1px 0 rgba(255,255,255,0.05); }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:linear-gradient(165deg, rgba(16,30,23,0.90) 0%, rgba(8,8,16,0.92) 100%); border-radius:8px; text-align:center; padding:24px; box-shadow:inset 0 0 60px rgba(0,0,0,0.45); }
   #overlay.hidden { display:none; }
-  h1 { font-size:42px; letter-spacing:4px; background:linear-gradient(135deg,#ff4466,#ffd24d); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; }
+  h1 { font-size:min(42px,9vw); letter-spacing:4px; background:linear-gradient(135deg,#ff4466,#ffd24d); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; }
   h1.win { background:none; -webkit-text-fill-color:#39ff88; }
   .sub { color:#9a98b0; font-size:15px; line-height:1.7; }
-  .btnrow { margin-top:18px; display:flex; gap:12px; }
-  button { padding:10px 22px; background:#1e1e30; color:#e8e6f0; border:1px solid #ff4466; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; }
+  .btnrow { margin-top:18px; display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
+  button { padding:10px 22px; min-height:44px; background:linear-gradient(#262642,#1a1a2c); color:#e8e6f0; border:1px solid #ff4466; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; box-shadow:inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 6px rgba(0,0,0,0.4); }
   button:hover { background:#ff4466; color:#fff; }
-  .score-line { color:#ffcc00; font-size:22px; margin-top:12px; }
-  .stars-line { color:#ffd24d; font-size:30px; margin-top:8px; letter-spacing:6px; }
+  .score-line { color:#ffcc00; font-size:20px; margin-top:12px; }
+  .stars-line { color:#ffd24d; font-size:min(30px,8vw); margin-top:8px; letter-spacing:6px; }
   .hint { color:#7a7890; font-size:13px; margin-top:10px; }
-  #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:6px 12px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
+  #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:10px 14px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
   #home-btn:hover { background:#ff4466; color:#fff; }
 </style>
 </head>
@@ -47,6 +47,9 @@ const CW=560, CH=640;
 const DICE=64, DGAP=24, DICE_OX=72, DICE_Y=56;
 const BTN={x:190,y:142,w:180,h:36};
 const TBL_Y=212, TBL_ROW=30;
+/* ===== PSEUDO-3D DECOR CONSTANTS (render-only; hit rects & logic unchanged) ===== */
+const DXE=7, DYE=-6;                       // die extrusion vector (up & right), zenga idiom
+const TRAY={x:50,y:42,w:460,h:92};         // felt dice tray behind the die row
 const CATS=['Ones','Twos','Threes','Fours','Fives','Sixes','3 of a Kind','4 of a Kind','Full House','Small Straight','Large Straight','Yahtzee','Chance'];
 const PIPS={
   1:[[32,32]],
@@ -200,43 +203,147 @@ function showOver(title,stars,line,hint){
   ovHint.textContent=hint; ovHint.style.display='';
   overlay.classList.remove('hidden');
 }
-/* ===== DRAW ===== */
+/* ===== DRAW (pseudo-3D pass — render-only: geometry, hit rects, logic, RNG all unchanged) ===== */
 function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+/* Felt speckle baked once with Math.random — decorative, never the seeded rng */
+const feltTex=document.createElement('canvas'); feltTex.width=CW; feltTex.height=CH;
+(function(){ const f=feltTex.getContext('2d'); for(let i=0;i<2600;i++){ f.fillStyle=Math.random()<0.5?'rgba(255,255,255,0.016)':'rgba(0,0,0,0.030)'; f.beginPath(); f.arc(Math.random()*CW,Math.random()*CH,0.3+Math.random()*1.2,0,Math.PI*2); f.fill(); } })();
+/* Ambient dust motes — Math.random init; positions are a pure function of `now` (decor only, no state to reset) */
+const DUST=[]; for(let i=0;i<16;i++) DUST.push({x:Math.random()*CW,y:Math.random()*CH,vx:(Math.random()-0.5)*5,vy:-(3+Math.random()*6),r:0.6+Math.random()*1.4,ph:Math.random()*Math.PI*2});
+/* Pseudo-3D die cube (zenga idiom): lit top face + dark right face + gradient front face, extruded by (DXE,DYE).
+   Held dice lift 4px visually — tap boxes stay at DICE_Y..DICE_Y+DICE, hit-testing untouched. */
+function drawDie(x,y,i){
+  const held=G.held[i];
+  // contact shadow stays on the tray floor (reads as lift when held)
+  ctx.fillStyle='rgba(0,0,0,0.32)';
+  ctx.beginPath(); ctx.ellipse(x+DICE/2+2,DICE_Y+DICE+4,DICE*0.44,5.5,0,0,Math.PI*2); ctx.fill();
+  // right (shadow) face
+  ctx.fillStyle=held?'#7d6a2e':'#8f8874';
+  ctx.beginPath();
+  ctx.moveTo(x+DICE,y); ctx.lineTo(x+DICE+DXE,y+DYE); ctx.lineTo(x+DICE+DXE,y+DICE+DYE); ctx.lineTo(x+DICE,y+DICE);
+  ctx.closePath(); ctx.fill();
+  // top (lit) face
+  const tg=ctx.createLinearGradient(x,y+DYE,x,y);
+  tg.addColorStop(0,held?'#fff6d8':'#fffdf4'); tg.addColorStop(1,held?'#e9daa2':'#e9e3d1');
+  ctx.fillStyle=tg;
+  ctx.beginPath();
+  ctx.moveTo(x,y); ctx.lineTo(x+DICE,y); ctx.lineTo(x+DICE+DXE,y+DYE); ctx.lineTo(x+DXE,y+DYE);
+  ctx.closePath(); ctx.fill();
+  // front (pip) face: gradient lit toward the top — light face keeps dark pips unambiguous
+  const g=ctx.createLinearGradient(x,y,x,y+DICE);
+  g.addColorStop(0,held?'#f6ecc9':'#f7f4ea'); g.addColorStop(1,held?'#dcc98d':'#d9d2bf');
+  ctx.fillStyle=g; ctx.fillRect(x,y,DICE,DICE);
+  ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.fillRect(x,y,DICE,2);       // top lip catch-light
+  ctx.fillStyle='rgba(0,0,0,0.16)'; ctx.fillRect(x,y+DICE-2,DICE,2);      // bottom seam shade
+  ctx.fillStyle='rgba(0,0,0,0.10)'; ctx.fillRect(x+DICE-2,y,2,DICE);      // right inner seam
+  // silhouette + face seams
+  ctx.strokeStyle='rgba(0,0,0,0.45)'; ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(x+DXE,y+DYE); ctx.lineTo(x+DICE+DXE,y+DYE); ctx.lineTo(x+DICE+DXE,y+DICE+DYE);
+  ctx.moveTo(x,y); ctx.lineTo(x+DXE,y+DYE);
+  ctx.moveTo(x+DICE,y); ctx.lineTo(x+DICE,y+DICE);
+  ctx.stroke();
+  ctx.strokeRect(x+0.5,y+0.5,DICE-1,DICE-1);
+  if(held){ // held: gold lit rim + warm glow (raised offset above)
+    ctx.save();
+    ctx.shadowColor='#ffd24d'; ctx.shadowBlur=10;
+    ctx.strokeStyle='#ffd24d'; ctx.lineWidth=2;
+    ctx.strokeRect(x-1,y-1,DICE+2,DICE+2);
+    ctx.restore();
+  }
+  // pips: shown only after the first roll (unchanged) — inset dots, shaded rim + highlight
+  if(G.rolledOnce){
+    const pips=PIPS[G.dice[i]];
+    for(let p=0;p<pips.length;p++){
+      const px=x+pips[p][0], py=y+pips[p][1];
+      const pg=ctx.createRadialGradient(px+1.5,py+1.5,0.5,px,py,6.5);
+      pg.addColorStop(0,'#131320'); pg.addColorStop(0.72,'#22222e'); pg.addColorStop(1,'#5a5340');
+      ctx.fillStyle=pg;
+      ctx.beginPath(); ctx.arc(px,py,6,0,Math.PI*2); ctx.fill();
+    }
+  }
+}
 function draw(now){
-  ctx.clearRect(0,0,CW,CH);
-  ctx.fillStyle='#0e0e18'; ctx.fillRect(0,0,CW,CH);
+  // felt table: vertical gradient + warm center light wash + baked speckle + vignette
+  const fg=ctx.createLinearGradient(0,0,0,CH);
+  fg.addColorStop(0,'#122a21'); fg.addColorStop(0.5,'#0e211a'); fg.addColorStop(1,'#091510');
+  ctx.fillStyle=fg; ctx.fillRect(0,0,CW,CH);
+  const lw=ctx.createRadialGradient(CW/2,180,40,CW/2,220,430);
+  lw.addColorStop(0,'rgba(255,240,200,0.07)'); lw.addColorStop(0.5,'rgba(255,240,200,0.02)'); lw.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=lw; ctx.fillRect(0,0,CW,CH);
+  ctx.drawImage(feltTex,0,0);
+  const vg=ctx.createRadialGradient(CW/2,CH/2,CH*0.32,CW/2,CH/2,CH*0.78);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.34)');
+  ctx.fillStyle=vg; ctx.fillRect(0,0,CW,CH);
+  // dust motes drift behind the tabletop furniture (decor, Math.random-seeded look)
+  for(let i=0;i<DUST.length;i++){
+    const d=DUST[i];
+    const px=(((d.x+d.vx*now/1000)%CW)+CW)%CW;
+    const py=(((d.y+d.vy*now/1000)%CH)+CH)%CH;
+    const tw=0.5+0.5*Math.sin(now/800+d.ph);
+    ctx.fillStyle='rgba(255,244,214,'+(0.04+0.07*tw).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(px,py,d.r,0,Math.PI*2); ctx.fill();
+  }
   ctx.textBaseline='middle'; ctx.font='13px Segoe UI, sans-serif'; ctx.fillStyle='#9a98b0';
   ctx.fillText('TURN '+G.turn+' / 13',12,24);
   ctx.fillText('ROLLS LEFT: '+G.rollsLeft,CW/2-56,24);
   if(G.mode==='daily'){ ctx.fillStyle='#ffd24d'; ctx.font='11px Segoe UI, sans-serif'; ctx.fillText('DAILY RUN',CW-86,24); }
-  // dice
+  // dice tray: felt recess with inner shadow
+  rr(TRAY.x,TRAY.y,TRAY.w,TRAY.h,14);
+  ctx.fillStyle='#0a1a14'; ctx.fill();
+  ctx.save(); rr(TRAY.x,TRAY.y,TRAY.w,TRAY.h,14); ctx.clip();
+  const ig=ctx.createLinearGradient(0,TRAY.y,0,TRAY.y+TRAY.h);
+  ig.addColorStop(0,'rgba(0,0,0,0.45)'); ig.addColorStop(0.18,'rgba(0,0,0,0)');
+  ig.addColorStop(0.85,'rgba(0,0,0,0)'); ig.addColorStop(1,'rgba(255,255,255,0.05)');
+  ctx.fillStyle=ig; ctx.fillRect(TRAY.x,TRAY.y,TRAY.w,TRAY.h);
+  ctx.restore();
+  rr(TRAY.x+0.5,TRAY.y+0.5,TRAY.w-1,TRAY.h-1,14); ctx.strokeStyle='rgba(0,0,0,0.5)'; ctx.lineWidth=1; ctx.stroke();
+  rr(TRAY.x-1.5,TRAY.y-1.5,TRAY.w+3,TRAY.h+3,15); ctx.strokeStyle='rgba(255,255,255,0.04)'; ctx.stroke();
+  // dice — 3D cubes; held die raised 4px. Positions & tap boxes unchanged
   for(let i=0;i<5;i++){
-    const x=DICE_OX+i*(DICE+DGAP), y=DICE_Y;
-    rr(x,y,DICE,DICE,10);
-    ctx.fillStyle=G.held[i]?'#24203a':'#1a1a30'; ctx.fill();
-    ctx.lineWidth=2; ctx.strokeStyle=G.held[i]?'#ffd24d':'#3a3a55'; ctx.stroke();
-    if(G.held[i]){ ctx.shadowColor='#ffd24d'; ctx.shadowBlur=8; rr(x,y,DICE,DICE,10); ctx.stroke(); ctx.shadowBlur=0; }
-    if(G.rolledOnce){
-      ctx.fillStyle='#e8e6f0';
-      const pips=PIPS[G.dice[i]];
-      for(let p=0;p<pips.length;p++){ ctx.beginPath(); ctx.arc(x+pips[p][0],y+pips[p][1],6,0,Math.PI*2); ctx.fill(); }
-    }
+    const x=DICE_OX+i*(DICE+DGAP), y=DICE_Y-(G.held[i]?4:0);
+    drawDie(x,y,i);
   }
-  // roll button
+  // roll button — extruded slab, lit top lip, glow when actionable
   const canRoll=G.rollsLeft>0;
+  rr(BTN.x,BTN.y+3,BTN.w,BTN.h,8); ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fill();
   rr(BTN.x,BTN.y,BTN.w,BTN.h,8);
-  ctx.fillStyle=canRoll?'#1e1e30':'#161622'; ctx.fill();
-  ctx.strokeStyle=canRoll?'#ff4466':'#3a3a55'; ctx.lineWidth=2; ctx.stroke();
+  const bg=ctx.createLinearGradient(0,BTN.y,0,BTN.y+BTN.h);
+  bg.addColorStop(0,canRoll?'#3c2130':'#20202c'); bg.addColorStop(1,canRoll?'#22101a':'#14141c');
+  ctx.fillStyle=bg; ctx.fill();
+  ctx.fillStyle=canRoll?'rgba(255,255,255,0.10)':'rgba(255,255,255,0.05)'; ctx.fillRect(BTN.x+6,BTN.y+1,BTN.w-12,2);
+  ctx.strokeStyle=canRoll?'#ff4466':'#3a3a55'; ctx.lineWidth=2;
+  rr(BTN.x,BTN.y,BTN.w,BTN.h,8); ctx.stroke();
+  if(canRoll){ ctx.save(); ctx.shadowColor='#ff4466'; ctx.shadowBlur=8; rr(BTN.x,BTN.y,BTN.w,BTN.h,8); ctx.stroke(); ctx.restore(); }
   ctx.fillStyle=canRoll?'#e8e6f0':'#7a7890'; ctx.font='15px Segoe UI, sans-serif'; ctx.textAlign='center';
   ctx.fillText(canRoll?'ROLL  (R)':'MUST SCORE',BTN.x+BTN.w/2,BTN.y+BTN.h/2);
   ctx.textAlign='left';
-  // flash message
-  if(G.flashMsg){ ctx.textAlign='center'; ctx.fillStyle='#ffd24d'; ctx.font='bold 14px Segoe UI, sans-serif'; ctx.fillText(G.flashMsg,CW/2,196); ctx.textAlign='left'; }
-  // score table
+  // flash message on a dark pill (text, position, timing unchanged)
+  if(G.flashMsg){
+    ctx.textAlign='center'; ctx.font='bold 14px Segoe UI, sans-serif';
+    const fw=ctx.measureText(G.flashMsg).width+26;
+    rr(CW/2-fw/2,186,fw,20,10); ctx.fillStyle='rgba(8,8,14,0.75)'; ctx.fill();
+    ctx.strokeStyle='rgba(255,210,77,0.4)'; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle='#ffd24d'; ctx.fillText(G.flashMsg,CW/2,196); ctx.textAlign='left';
+  }
+  // score sheet: beveled card behind the 13 rows (row text colors/positions unchanged)
+  rr(24,TBL_Y-3,CW-48,13*TBL_ROW+12,10); ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fill();
+  rr(24,TBL_Y-6,CW-48,13*TBL_ROW+12,10);
+  const sg=ctx.createLinearGradient(0,TBL_Y-6,0,TBL_Y+13*TBL_ROW+6);
+  sg.addColorStop(0,'#12241c'); sg.addColorStop(1,'#0c1a14');
+  ctx.fillStyle=sg; ctx.fill();
+  rr(24.5,TBL_Y-5.5,CW-49,13*TBL_ROW+11,10); ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.07)'; ctx.fillRect(34,TBL_Y-5,CW-68,2);
   for(let i=0;i<13;i++){
     const y=TBL_Y+i*TBL_ROW, mid=y+TBL_ROW/2;
     const used=G.scored[i]!==null;
-    if(used){ ctx.fillStyle='#10101c'; ctx.fillRect(28,y+2,CW-56,TBL_ROW-4); }
+    if(used){ // banked: recessed slot with top inner shadow
+      ctx.fillStyle='#0a1511'; ctx.fillRect(28,y+2,CW-56,TBL_ROW-4);
+      ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fillRect(28,y+2,CW-56,1.5);
+    }else{
+      if(i%2===1){ ctx.fillStyle='rgba(255,255,255,0.025)'; ctx.fillRect(28,y+1,CW-56,TBL_ROW-2); }
+      if(i<12){ ctx.fillStyle='rgba(0,0,0,0.30)'; ctx.fillRect(30,y+TBL_ROW-0.5,CW-60,1); }
+    }
     ctx.font='13px Segoe UI, sans-serif';
     ctx.fillStyle=used?'#7a7890':'#e8e6f0';
     ctx.fillText(CATS[i],36,mid);
@@ -254,7 +361,13 @@ function draw(now){
     }
     ctx.textAlign='left';
   }
-  // footer
+  // footer: beveled total strip
+  rr(24,615,CW-48,22,7); ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.fill();
+  rr(24,613,CW-48,22,7);
+  const gg=ctx.createLinearGradient(0,613,0,635);
+  gg.addColorStop(0,'#13251d'); gg.addColorStop(1,'#0c1a14');
+  ctx.fillStyle=gg; ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.06)'; ctx.fillRect(32,614,CW-64,1.5);
   ctx.font='14px Segoe UI, sans-serif';
   ctx.fillStyle='#9a98b0'; ctx.fillText('TOTAL',36,622);
   ctx.fillStyle='#ffcc00'; ctx.fillText(String(G.total),92,622);
