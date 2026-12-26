@@ -34,7 +34,7 @@ Verification note: the Bash, Agent and Workflow tools are blocked in this sessio
 | 24 | Sky Hop | `projects/24-sky-hop/` | Small–Medium | built | doodle-jump climber, solid/drifting/brittle platforms, daily seed; pseudo-3D sky + extruded platforms |
 | 25 | Merge Yard | `projects/25-merge-yard/` | Small | built | 2048-style merge, 64-deep undo, swipes, daily seed; pseudo-3D tray + tile slabs |
 | 26 | Space Invaders | `projects/26-space-invaders/` | Medium | built | classic wave shooter (HTML5 + Pygame versions); entry = index.html; 3D nebula + parallax starfield visuals |
-| 27 | Lumen Maze | `projects/27-lumen-maze/` | Medium | built | Pac-Man-style chase, BFS wraith AI, braided maze, daily seed |
+| 27 | Lumen Maze | `projects/27-lumen-maze/` | Medium | built | Pac-Man-style chase, BFS wraith AI, braided maze, daily seed; pseudo-3D extruded maze walls + glowing lumen dots |
 | 28 | Circuit Flow | `projects/28-circuit-flow/` | Medium | built | pipe-rotation puzzle, solvable by construction, par stars, daily |
 | 29 | Pip Parley | `projects/29-pip-parley/` | Small–Medium | built | Yahtzee-style dice poker, 13 categories, bonus, daily seed |
 | 30 | River Cross | `projects/30-river-cross/` | Medium | built | Frogger-style crossing, log riding, compounding speed, daily seed |

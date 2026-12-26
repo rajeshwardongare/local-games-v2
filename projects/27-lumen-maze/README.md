@@ -28,3 +28,15 @@ All storage reads are try/catch-wrapped with type validation; corrupt or blocked
 - Movement is discrete cell-steps with interpolated drawing; `dt` is clamped (max 50 ms) so a backgrounded tab never fast-forwards the maze. Swap-collisions (player and wraith exchanging cells) are detected.
 - Daily mode: FNV-1a hash of the date seeds a mulberry32 PRNG driving maze, dots, and flares.
 - Sound is synthesized Web Audio (oscillators + gain envelopes), AudioContext created lazily on first gesture.
+
+## Visuals
+Pseudo-3D look (2026-12-27 wave): maze walls render as extruded slabs —
+lit top face on corridor-facing edges, dark side face, gradient front with
+seam shading and soft cast shadows into the corridors; the floor is a
+gradient with a faint cell grid. Lumen dots and power flares are glowing
+radial spheres with soft halos (flares pulse, time-based only); player and
+wraiths keep their exact positions and sizes but gain team-colour glow halos
+and shaded bodies. Drifting lumen motes, a vignette and glossy CSS chrome
+finish the mood — decor uses `Math.random` only. Render-only: maze geometry,
+hit-testing, BFS wraith AI, scoring and the daily seed's RNG order are
+unchanged.
