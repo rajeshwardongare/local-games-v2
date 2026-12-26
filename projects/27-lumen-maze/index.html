@@ -6,20 +6,20 @@
 <title>Lumen Maze</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:#0b0b14; color:#e8e6f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; }
-  #wrap { position:relative; width:608px; height:544px; }
-  canvas { display:block; background:#0e0e18; border:1px solid #2a2a40; border-radius:8px; }
-  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:rgba(8,8,16,0.88); border-radius:8px; text-align:center; padding:24px; }
+  body { background:radial-gradient(1100px 700px at 50% 18%, #15152b 0%, #0b0b14 62%); color:#e8e6f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+  #wrap { position:relative; width:min(96vw,608px); }
+  canvas { display:block; width:100%; height:auto; background:#0e0e18; border:1px solid #2a2a40; border-radius:8px; touch-action:none; box-shadow:0 16px 44px rgba(0,0,0,0.55), 0 0 26px rgba(125,111,240,0.10), inset 0 1px 0 rgba(255,255,255,0.05); }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:linear-gradient(165deg, rgba(20,18,40,0.90) 0%, rgba(8,8,16,0.92) 100%); border-radius:8px; text-align:center; padding:24px; box-shadow:inset 0 0 60px rgba(0,0,0,0.45); }
   #overlay.hidden { display:none; }
-  h1 { font-size:42px; letter-spacing:4px; background:linear-gradient(135deg,#ffd24d,#7d6ff0); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; }
+  h1 { font-size:min(42px,9vw); letter-spacing:4px; background:linear-gradient(135deg,#ffd24d,#7d6ff0); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; }
   h1.win { background:none; -webkit-text-fill-color:#39ff88; }
   .sub { color:#9a98b0; font-size:15px; line-height:1.7; }
   .btnrow { margin-top:18px; display:flex; gap:12px; }
-  button { padding:10px 22px; background:#1e1e30; color:#e8e6f0; border:1px solid #7d6ff0; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; }
+  button { padding:10px 22px; min-height:44px; background:linear-gradient(#262642,#1a1a2c); color:#e8e6f0; border:1px solid #7d6ff0; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; box-shadow:inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 6px rgba(0,0,0,0.4); }
   button:hover { background:#7d6ff0; color:#fff; }
   .score-line { color:#ffcc00; font-size:20px; margin-top:12px; }
   .hint { color:#7a7890; font-size:13px; margin-top:10px; }
-  #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:6px 12px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
+  #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:10px 14px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
   #home-btn:hover { background:#7d6ff0; color:#fff; }
 </style>
 </head>
@@ -29,7 +29,7 @@
   <canvas id="game" width="608" height="544"></canvas>
   <div id="overlay">
     <h1 id="ov-title">LUMEN MAZE</h1>
-    <div class="sub" id="ov-sub">Eat every lumen-dot. Four wraiths hunt you — power flares turn the hunt around.<br>Arrows / WASD move · Enter or D start · ESC menu</div>
+    <div class="sub" id="ov-sub">Eat every lumen-dot. Four wraiths hunt you — power flares turn the hunt around.<br>Arrows / WASD or swipe move · Enter or D start · ESC menu</div>
     <div class="btnrow" id="ov-btns">
       <button id="btn-play">&#9654; PLAY</button>
       <button id="btn-daily">&#9733; DAILY</button>
@@ -147,6 +147,7 @@ function setupLevel(){
   G.ghosts=[];
   for(let i=0;i<4;i++){ G.ghosts.push({i:i,x:PEN.x,y:PEN.y,px:PEN.x,py:PEN.y,dir:{x:0,y:0},acc:0,step:BASE_STEP,released:false,releaseAt:i*RELEASE_STAGGER}); }
   G.chaseMap=bfsMap(g,G.player);
+  initMotes(); // render-only decor reset (Math.random inside — never touches the seeded rng)
 }
 
 /* ===== WRAITH AI ===== */
@@ -278,23 +279,106 @@ function update(dt){
   collide();
 }
 
-/* ===== DRAW ===== */
+/* ===== DRAW (render-only pseudo-3D pass: grid geometry, hit-testing, AI and RNG untouched) =====
+   House style per Zenga/Cell Arena: walls are extruded slabs (lit top face, dark side face,
+   gradient front), corridors are a gradient floor with a faint grid, pellets/actors are glowing
+   radial sprites with team halos. Set semantics unchanged: dotSet/flareSet hold REMAINING items
+   and are drawn with `set.has(...)` exactly as before. Decor randomness is Math.random only. */
+const WDX=8, WDY=-6; // wall extrusion vector (up & right) — render-only, maze grid unchanged
+let floorGrad=null, vigGrad=null, hudGrad=null, shadowGrad=null, wallTopGrad=[], wallFrontGrad=[];
+let dotSprite=null, flareSprite=null, glowCache={};
+let motes=[], decorT=0;
+function initMotes(){ motes=[]; for(let i=0;i<14;i++){ motes.push({x:Math.random()*CW, y:HUD+Math.random()*(CH-HUD), r:0.7+Math.random()*1.6, vx:(Math.random()-0.5)*8, vy:-2-Math.random()*7, a:0.05+Math.random()*0.12, tw:Math.random()*6.283}); } }
+function shade(hex,amt){ const n=parseInt(hex.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255; const f=function(c){ return Math.max(0,Math.min(255,Math.round(amt<0?c*(1+amt):c+(255-c)*amt))); }; return 'rgb('+f(r)+','+f(g)+','+f(b)+')'; }
+function glowSprite(color){ // pre-rendered radial halo per team colour, cached
+  if(!glowCache[color]){
+    const n=parseInt(color.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255;
+    const s=document.createElement('canvas'); s.width=s.height=64;
+    const sg=s.getContext('2d');
+    const rg=sg.createRadialGradient(32,32,2,32,32,30);
+    rg.addColorStop(0,'rgba('+r+','+g+','+b+',0.40)');
+    rg.addColorStop(0.55,'rgba('+r+','+g+','+b+',0.15)');
+    rg.addColorStop(1,'rgba('+r+','+g+','+b+',0)');
+    sg.fillStyle=rg; sg.fillRect(0,0,64,64);
+    glowCache[color]=s;
+  }
+  return glowCache[color];
+}
+function makeSprites(){
+  // lumen dot: gold glowing sphere + soft halo (sphere r~4.6 inside an 18px sprite)
+  dotSprite=document.createElement('canvas'); dotSprite.width=dotSprite.height=18;
+  const dg=dotSprite.getContext('2d');
+  let rg=dg.createRadialGradient(9,9,1,9,9,9);
+  rg.addColorStop(0,'rgba(255,210,77,0.28)'); rg.addColorStop(0.55,'rgba(255,210,77,0.10)'); rg.addColorStop(1,'rgba(255,210,77,0)');
+  dg.fillStyle=rg; dg.fillRect(0,0,18,18);
+  rg=dg.createRadialGradient(7.8,7.6,0.5,9,9,4.6);
+  rg.addColorStop(0,'#fff8dc'); rg.addColorStop(0.4,'#ffe27a'); rg.addColorStop(0.8,'#ffd24d'); rg.addColorStop(1,'#a87b12');
+  dg.fillStyle=rg; dg.beginPath(); dg.arc(9,9,4.6,0,Math.PI*2); dg.fill();
+  // power flare: bigger pink glowing sphere + halo (sphere r~8.2 inside a 44px sprite)
+  flareSprite=document.createElement('canvas'); flareSprite.width=flareSprite.height=44;
+  const fg=flareSprite.getContext('2d');
+  rg=fg.createRadialGradient(22,22,2,22,22,22);
+  rg.addColorStop(0,'rgba(255,123,213,0.38)'); rg.addColorStop(0.5,'rgba(255,123,213,0.14)'); rg.addColorStop(1,'rgba(255,123,213,0)');
+  fg.fillStyle=rg; fg.fillRect(0,0,44,44);
+  rg=fg.createRadialGradient(20.5,20,0.8,22,22,8.2);
+  rg.addColorStop(0,'#ffffff'); rg.addColorStop(0.35,'#ffc4ea'); rg.addColorStop(0.75,'#ff7bd5'); rg.addColorStop(1,'#b23a86');
+  fg.fillStyle=rg; fg.beginPath(); fg.arc(22,22,8.2,0,Math.PI*2); fg.fill();
+}
 function entXY(e){ const t=Math.min(1,e.acc/(e.step||BASE_STEP)); const x=e.px+(e.x-e.px)*t, y=e.py+(e.y-e.py)*t; return {px:x*CELL+CELL/2, py:HUD+y*CELL+CELL/2}; }
 function draw(now){
   ctx.fillStyle='#0e0e18'; ctx.fillRect(0,0,CW,CH);
   const oy=HUD;
-  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
-    if(G.grid[y][x]===1){ const px=x*CELL, py=oy+y*CELL; ctx.fillStyle='#1a1a2e'; ctx.fillRect(px,py,CELL,CELL); ctx.strokeStyle='rgba(125,111,240,0.22)'; ctx.strokeRect(px+0.5,py+0.5,CELL-1,CELL-1); }
+  if(!dotSprite) makeSprites();
+  // --- floor: gradient corridors + faint cell grid so the maze reads as a surface ---
+  if(!floorGrad){ floorGrad=ctx.createLinearGradient(0,oy,0,CH); floorGrad.addColorStop(0,'#1c1c30'); floorGrad.addColorStop(1,'#101019'); }
+  ctx.fillStyle=floorGrad; ctx.fillRect(0,oy,CW,CH-oy);
+  ctx.strokeStyle='rgba(255,255,255,0.035)'; ctx.lineWidth=1; ctx.beginPath();
+  for(let x=1;x<COLS;x++){ ctx.moveTo(x*CELL+0.5,oy); ctx.lineTo(x*CELL+0.5,CH); }
+  for(let y=1;y<ROWS;y++){ ctx.moveTo(0,oy+y*CELL+0.5); ctx.lineTo(CW,oy+y*CELL+0.5); }
+  ctx.stroke();
+  // --- walls: extruded slabs, row-major so nearer walls occlude ---
+  if(!shadowGrad){ shadowGrad=ctx.createLinearGradient(0,0,0,6); shadowGrad.addColorStop(0,'rgba(0,0,0,0.30)'); shadowGrad.addColorStop(1,'rgba(0,0,0,0)'); }
+  for(let y=0;y<ROWS;y++){
+    if(!wallFrontGrad[y]){ wallFrontGrad[y]=ctx.createLinearGradient(0,oy+y*CELL,0,oy+(y+1)*CELL); wallFrontGrad[y].addColorStop(0,'#32305a'); wallFrontGrad[y].addColorStop(1,'#171628'); }
+    if(!wallTopGrad[y]){ wallTopGrad[y]=ctx.createLinearGradient(0,oy+y*CELL+WDY,0,oy+y*CELL); wallTopGrad[y].addColorStop(0,'#56548e'); wallTopGrad[y].addColorStop(1,'#3a3866'); }
+    for(let x=0;x<COLS;x++){
+      if(G.grid[y][x]!==1) continue;
+      const px=x*CELL, py=oy+y*CELL;
+      // soft cast shadow into the corridor below (grounding; skipped when the cell below is a wall)
+      if(y<ROWS-1&&G.grid[y+1][x]!==1){ ctx.save(); ctx.translate(0,py+CELL); ctx.fillStyle=shadowGrad; ctx.fillRect(px,0,CELL,6); ctx.restore(); }
+      // right (shadow) face — only where the wall edge faces a corridor (interior junctions stay seamless)
+      if(x===COLS-1||G.grid[y][x+1]!==1){
+        ctx.fillStyle='#0d0c1c';
+        ctx.beginPath(); ctx.moveTo(px+CELL,py); ctx.lineTo(px+CELL+WDX,py+WDY); ctx.lineTo(px+CELL+WDX,py+CELL+WDY); ctx.lineTo(px+CELL,py+CELL); ctx.closePath(); ctx.fill();
+      }
+      // top (lit) face — only where the wall edge faces a corridor/open sky
+      if(y===0||G.grid[y-1][x]!==1){
+        ctx.fillStyle=wallTopGrad[y];
+        ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px+CELL,py); ctx.lineTo(px+CELL+WDX,py+WDY); ctx.lineTo(px+WDX,py+WDY); ctx.closePath(); ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,0.14)'; ctx.fillRect(px,py-1.5,CELL,1.5); // lit-lip catch-light
+      }
+      // front face + seams
+      ctx.fillStyle=wallFrontGrad[y]; ctx.fillRect(px,py,CELL,CELL);
+      ctx.fillStyle='rgba(0,0,0,0.30)'; ctx.fillRect(px,py+CELL-2,CELL,2);
+      ctx.strokeStyle='rgba(0,0,0,0.5)'; ctx.strokeRect(px+0.5,py+0.5,CELL-1,CELL-1);
+    }
   }
+  // --- pellets: REMAINING sets only (set.has), glowing spheres, time-based pulse ---
   const pulse=0.5+0.5*Math.sin(now*0.005);
-  ctx.fillStyle='#ffd24d';
-  for(const d of G.dotCells){ if(G.dotSet.has(d.x+','+d.y)){ ctx.beginPath(); ctx.arc(d.x*CELL+CELL/2,oy+d.y*CELL+CELL/2,3+1*pulse,0,Math.PI*2); ctx.fill(); } }
-  for(const f of G.flareCells){ if(!G.flareSet.has(f.x+','+f.y)) continue; const cx=f.x*CELL+CELL/2, cy=oy+f.y*CELL+CELL/2; ctx.fillStyle='rgba(255,123,213,0.25)'; ctx.beginPath(); ctx.arc(cx,cy,12+2*pulse,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#ff7bd5'; ctx.beginPath(); ctx.arc(cx,cy,7+1.5*pulse,0,Math.PI*2); ctx.fill(); }
+  const dw=12+2*pulse;
+  for(const d of G.dotCells){ if(G.dotSet.has(d.x+','+d.y)){ ctx.drawImage(dotSprite,d.x*CELL+CELL/2-dw/2,oy+d.y*CELL+CELL/2-dw/2,dw,dw); } }
+  const fw=40+6*pulse;
+  for(const f of G.flareCells){ if(!G.flareSet.has(f.x+','+f.y)) continue; ctx.drawImage(flareSprite,f.x*CELL+CELL/2-fw/2,oy+f.y*CELL+CELL/2-fw/2,fw,fw); }
+  // --- actors: wraiths then player — same positions/sizes the hit logic uses ---
   for(const gh of G.ghosts){
     const pos=entXY(gh); const cx=pos.px, cy=pos.py; const r=13;
     const fright=G.frightT>0;
+    const col=fright?'#5566ff':GHOST_COLORS[gh.i];
     ctx.globalAlpha=gh.released?1:0.35;
-    ctx.fillStyle=fright?'#5566ff':GHOST_COLORS[gh.i];
+    ctx.drawImage(glowSprite(col),cx-30,cy-30); // team-colour glow halo
+    const bg=ctx.createRadialGradient(cx-4,cy-8,2,cx,cy-2,r*1.5); // shaded body volume
+    bg.addColorStop(0,shade(col,0.5)); bg.addColorStop(0.55,col); bg.addColorStop(1,shade(col,-0.45));
+    ctx.fillStyle=bg;
     ctx.beginPath(); ctx.arc(cx,cy-1,r,Math.PI,Math.PI*2); ctx.closePath(); ctx.fill();
     ctx.fillRect(cx-r,cy-1,r*2,r+1);
     ctx.fillStyle='#ffffff'; ctx.fillRect(cx-8,cy-7,6,7); ctx.fillRect(cx+2,cy-7,6,7);
@@ -304,16 +388,41 @@ function draw(now){
   const pp=entXY(G.player); const pcx=pp.px, pcy=pp.py; const pr=13;
   const gap=0.5+0.25*Math.sin(now*0.012);
   const ang=Math.atan2(G.player.dir.y,G.player.dir.x);
-  ctx.fillStyle='#ffd24d';
+  ctx.drawImage(glowSprite('#ffd24d'),pcx-30,pcy-30); // gold glow halo
+  const pg=ctx.createRadialGradient(pcx-4,pcy-5,2,pcx,pcy,pr+2);
+  pg.addColorStop(0,'#fff6cf'); pg.addColorStop(0.45,'#ffd24d'); pg.addColorStop(1,'#c9891a');
+  ctx.fillStyle=pg;
   ctx.beginPath(); ctx.moveTo(pcx,pcy); ctx.arc(pcx,pcy,pr,ang+gap/2,ang+Math.PI*2-gap/2); ctx.closePath(); ctx.fill();
+  // --- HUD panel (same text positions as before) ---
+  if(!hudGrad){ hudGrad=ctx.createLinearGradient(0,0,0,HUD); hudGrad.addColorStop(0,'#191930'); hudGrad.addColorStop(1,'#101020'); }
+  ctx.fillStyle=hudGrad; ctx.fillRect(0,0,CW,HUD);
+  ctx.fillStyle='rgba(125,111,240,0.35)'; ctx.fillRect(0,HUD-1,CW,1);
+  ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fillRect(0,HUD,CW,3);
   ctx.font='bold 15px Segoe UI, sans-serif';
   ctx.textAlign='left'; ctx.fillStyle='#ffcc00'; ctx.fillText('SCORE '+G.score,12,40);
   ctx.textAlign='center'; ctx.fillStyle='#7d6ff0'; ctx.fillText('LV '+G.level,CW/2-30,40);
-  for(let i=0;i<G.lives;i++){ ctx.beginPath(); ctx.arc(CW/2+16+i*20,36,7,0,Math.PI*2); ctx.fillStyle='#ffd24d'; ctx.fill(); }
+  for(let i=0;i<G.lives;i++){ // lives as little glowing orbs (same positions/radius)
+    const lx=CW/2+16+i*20, ly=36;
+    const lg=ctx.createRadialGradient(lx-2,ly-2,1,lx,ly,7);
+    lg.addColorStop(0,'#fff6cf'); lg.addColorStop(0.5,'#ffd24d'); lg.addColorStop(1,'#b8811a');
+    ctx.beginPath(); ctx.arc(lx,ly,7,0,Math.PI*2); ctx.fillStyle=lg; ctx.fill();
+  }
   ctx.textAlign='right'; ctx.fillStyle='#7a7890'; ctx.fillText('BEST '+curBest(),CW-12,40);
   if(G.mode==='daily'){ ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#7a7890'; ctx.fillText('DAILY RUN',12,56); }
-  if(G.frightT>0){ ctx.fillStyle='#44d7ff'; ctx.fillRect(CW-170,50,150*(G.frightT/FRIGHT_TIME),6); }
-  if(G.flashT>0){ ctx.globalAlpha=Math.min(1,G.flashT); ctx.font='bold 30px Segoe UI, sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#39ff88'; ctx.fillText(G.flashMsg,CW/2,oy+ROWS*CELL/2); ctx.globalAlpha=1; }
+  if(G.frightT>0){ ctx.fillStyle='rgba(255,255,255,0.08)'; ctx.fillRect(CW-170,50,150,6); ctx.fillStyle='#44d7ff'; ctx.fillRect(CW-170,50,150*(G.frightT/FRIGHT_TIME),6); }
+  // --- decor motes (Math.random only) + vignette + flash ---
+  if(!decorT) decorT=now;
+  const dts=Math.min(0.05,Math.max(0,(now-decorT)/1000)); decorT=now;
+  for(const m of motes){
+    m.x+=m.vx*dts; m.y+=m.vy*dts; m.tw+=dts*2;
+    if(m.y<HUD-4){ m.y=CH+4; m.x=Math.random()*CW; }
+    if(m.x<-4) m.x=CW+4; else if(m.x>CW+4) m.x=-4;
+    ctx.fillStyle='rgba(255,224,150,'+(m.a*(0.6+0.4*Math.sin(m.tw))).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(m.x,m.y,m.r,0,Math.PI*2); ctx.fill();
+  }
+  if(!vigGrad){ vigGrad=ctx.createRadialGradient(CW/2,CH/2,CH*0.34,CW/2,CH/2,CH*0.8); vigGrad.addColorStop(0,'rgba(0,0,0,0)'); vigGrad.addColorStop(1,'rgba(0,0,0,0.30)'); }
+  ctx.fillStyle=vigGrad; ctx.fillRect(0,0,CW,CH);
+  if(G.flashT>0){ ctx.globalAlpha=Math.min(1,G.flashT); ctx.font='bold 30px Segoe UI, sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#39ff88'; ctx.shadowColor='rgba(57,255,136,0.6)'; ctx.shadowBlur=12; ctx.fillText(G.flashMsg,CW/2,oy+ROWS*CELL/2); ctx.shadowBlur=0; ctx.globalAlpha=1; }
 }
 
 /* ===== LOOP ===== */
@@ -342,11 +451,28 @@ function onKey(e){
 document.addEventListener('keydown',onKey);
 btnPlay.addEventListener('click',function(){ startGame('normal'); });
 btnDaily.addEventListener('click',function(){ startGame('daily'); });
+/* Touch steering: swipe sets the want direction (client-px threshold, origin resets
+   per fired direction so chained swipes steer without lifting; release at window level
+   because a mouse drag released off-canvas has no implicit capture). */
+let swipeId=null,swX=0,swY=0;
+const SWIPE_PX=24;
+function endSwipe(e){ if(swipeId!==null&&e.pointerId===swipeId) swipeId=null; }
 document.getElementById('wrap').addEventListener('pointerdown',function(e){
   if(e.target.tagName==='BUTTON'||e.target.tagName==='A') return; // home link navigates on its own
   if(G.screen==='menu') startGame('normal');
   else if(G.screen==='over') startGame(G.mode);
+  else if(G.screen==='play'&&G.running&&G.player){ swipeId=e.pointerId; swX=e.clientX; swY=e.clientY; }
 });
+window.addEventListener('pointermove',function(e){
+  if(swipeId===null||e.pointerId!==swipeId||G.screen!=='play'||!G.running||!G.player) return;
+  const dx=e.clientX-swX,dy=e.clientY-swY;
+  if(Math.abs(dx)<SWIPE_PX&&Math.abs(dy)<SWIPE_PX) return;
+  const d=(Math.abs(dx)>Math.abs(dy))?{x:dx>0?1:-1,y:0}:{x:0,y:dy>0?1:-1};
+  G.player.want={x:d.x,y:d.y};
+  swX=e.clientX; swY=e.clientY;
+});
+window.addEventListener('pointerup',endSwipe);
+window.addEventListener('pointercancel',endSwipe);
 
 /* ===== INIT ===== */
 showMenu();

@@ -16,6 +16,16 @@ Pipe-rotation connection puzzle (game 28). Rotate scrambled wires so current flo
 - Win when every sink is powered. Stars: 3 if moves ≤ par, 2 if ≤ 1.5×par, else 1.
 - Par is the minimum number of clockwise clicks to unscramble (computed per tile).
 
+## Visuals
+
+Pseudo-3D look (2026-12-27 wave): vignette + backdrop gradient; the board is an
+extruded slab with gradient face, lit top lip and faint circuit-grid texture;
+cells are recessed bevelled tiles; pipes render as 3D conduits (casing, gradient
+barrel, lit lip, dark underside) with shaded junction hubs, and source/sink
+endpoints as radial-gradient sockets — energized circuits pulse-glow while
+unpowered pipes sit visibly dim. Render-only — rotation, hit-testing, power
+flood, par scoring and the daily RNG order are unchanged.
+
 ## Storage keys
 
 - `cf_level` — next level (normal).
