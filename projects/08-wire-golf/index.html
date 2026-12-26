@@ -185,40 +185,114 @@ function holeOut(){
 
 // ---------- render ----------
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+// decor: render-only state — Math.random here is cosmetic and never read by physics, saves or scoring
+const DEC={clouds:[],far:[],near:[],g:null};
+for(let i=0;i<7;i++){const s=.55+Math.random()*.9,puffs=[],n=3+(Math.random()*2|0);
+  for(let j=0;j<n;j++)puffs.push({dx:(j-(n-1)/2)*20+Math.random()*12-6,dy:Math.random()*8-4,r:12+Math.random()*11});
+  DEC.clouds.push({x:Math.random()*(W+240)-120,y:34+Math.random()*170,s,v:3+Math.random()*6,a:.3+.38*((s-.55)/.9),puffs});}
+for(let i=0;i<6;i++)DEC.far.push({x:Math.random()*W,r:120+Math.random()*140,h:26+Math.random()*36});
+for(let i=0;i<5;i++)DEC.near.push({x:Math.random()*W,r:90+Math.random()*120,h:20+Math.random()*26});
+function grads(){
+  if(DEC.g)return DEC.g;
+  const g=DEC.g={};
+  g.sky=ctx.createLinearGradient(0,0,0,GY);
+  g.sky.addColorStop(0,"#9fcdec");g.sky.addColorStop(.55,"#cfe7f6");g.sky.addColorStop(1,"#eef8fb");
+  g.sun=ctx.createRadialGradient(778,82,4,778,82,110);
+  g.sun.addColorStop(0,"rgba(255,252,236,.95)");g.sun.addColorStop(.22,"rgba(255,243,200,.4)");g.sun.addColorStop(1,"rgba(255,243,200,0)");
+  g.haze=ctx.createLinearGradient(0,GY-95,0,GY);
+  g.haze.addColorStop(0,"rgba(240,249,252,0)");g.haze.addColorStop(1,"rgba(240,249,252,.78)");
+  g.ground=ctx.createLinearGradient(0,GY,0,H);
+  g.ground.addColorStop(0,"#a6d189");g.ground.addColorStop(.45,"#7fb465");g.ground.addColorStop(1,"#548449");
+  g.cup=ctx.createLinearGradient(0,470,0,GY);
+  g.cup.addColorStop(0,"rgba(23,45,70,0)");g.cup.addColorStop(1,"rgba(23,45,70,.34)");
+  g.vig=ctx.createRadialGradient(W/2,H/2,H*.42,W/2,H/2,H*.92);
+  g.vig.addColorStop(0,"rgba(20,40,62,0)");g.vig.addColorStop(1,"rgba(20,40,62,.16)");
+  return g;
+}
+function blobPath(){
+  ctx.beginPath();
+  for(let i=0;i<8;i++){const p=parts[1+i];const q=parts[1+((i+1)%8)];
+    const mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
+    i===0?ctx.moveTo(mx,my):ctx.lineTo(mx,my);}
+  ctx.closePath();
+}
 function render(){
+  const g=grads(),t=performance.now()/1000;
   ctx.clearRect(0,0,W,H);
-  // grid paper
-  ctx.strokeStyle="#dde7f0";ctx.lineWidth=1;
-  for(let x=0;x<W;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
-  for(let y=0;y<H;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-  // conveyors
+  // sky + sun
+  ctx.fillStyle=g.sky;ctx.fillRect(0,0,W,GY);
+  ctx.fillStyle=g.sun;ctx.fillRect(668,-28,220,220);
+  ctx.fillStyle="rgba(255,251,232,.9)";ctx.beginPath();ctx.arc(778,82,22,0,Math.PI*2);ctx.fill();
+  // receding hill rows + horizon haze
+  ctx.fillStyle="#c3d9d0";for(const b of DEC.far){ctx.beginPath();ctx.ellipse(b.x,GY,b.r,b.h,0,Math.PI,Math.PI*2);ctx.fill();}
+  ctx.fillStyle="#9cc48b";for(const b of DEC.near){ctx.beginPath();ctx.ellipse(b.x,GY,b.r,b.h,0,Math.PI,Math.PI*2);ctx.fill();}
+  ctx.fillStyle=g.haze;ctx.fillRect(0,GY-95,W,95);
+  // clouds drift on a decor clock (layout from Math.random at load)
+  for(const c of DEC.clouds){
+    const span=W+240,x=((c.x+t*c.v)%span+span)%span-120;
+    ctx.fillStyle="rgba(255,255,255,"+c.a.toFixed(3)+")";
+    for(const p of c.puffs){ctx.beginPath();ctx.ellipse(x+p.dx*c.s,c.y+p.dy*c.s,p.r*c.s,p.r*c.s*.72,0,0,Math.PI*2);ctx.fill();}
+  }
+  // fairway: depth-shaded grass, mow stripes, lit top edge
+  ctx.fillStyle=g.ground;ctx.fillRect(0,GY,W,H-GY);
+  ctx.fillStyle="rgba(255,255,255,.05)";
+  for(let x=0;x<W;x+=76)ctx.fillRect(x,GY+2,38,H-GY-2);
+  ctx.fillStyle="rgba(228,244,204,.9)";ctx.fillRect(0,GY,W,2);
+  // conveyors: gradient belt, extruded underside, glowing arrows
   for(const c of def.conv){
-    ctx.fillStyle="rgba(42,111,158,.12)";ctx.fillRect(c.x,c.y,c.w,c.h);
-    ctx.fillStyle="#2a6f9e";
+    ctx.fillStyle="rgba(23,58,88,.28)";ctx.fillRect(c.x,c.y+c.h,c.w,3);
+    const bg=ctx.createLinearGradient(0,c.y,0,c.y+c.h);
+    bg.addColorStop(0,"rgba(126,186,228,.32)");bg.addColorStop(1,"rgba(42,111,158,.14)");
+    ctx.fillStyle=bg;ctx.fillRect(c.x,c.y,c.w,c.h);
+    ctx.strokeStyle="rgba(42,111,158,.4)";ctx.lineWidth=1;ctx.strokeRect(c.x+.5,c.y+.5,c.w-1,c.h-1);
+    ctx.fillStyle="#2a6f9e";ctx.shadowColor="rgba(120,190,235,.9)";ctx.shadowBlur=7;
     for(let ax=c.x+12;ax<c.x+c.w-8;ax+=30){
       const ay=c.y+c.h/2;ctx.beginPath();
       if(c.fx>0){ctx.moveTo(ax,ay-5);ctx.lineTo(ax+9,ay);ctx.lineTo(ax,ay+5);}
       else{ctx.moveTo(ax+9,ay-5);ctx.lineTo(ax,ay);ctx.lineTo(ax+9,ay+5);}
       ctx.fill();
     }
+    ctx.shadowBlur=0;
   }
-  // segments
-  ctx.strokeStyle="#1d3557";ctx.lineWidth=4;ctx.lineCap="round";
+  // wires: extruded rails — shadow pass, body pass, highlight pass
+  ctx.lineCap="round";
+  ctx.strokeStyle="#1d3a57";ctx.lineWidth=7;
+  for(const sg of segs){ctx.beginPath();ctx.moveTo(sg[0][0]+2,sg[0][1]+3);ctx.lineTo(sg[1][0]+2,sg[1][1]+3);ctx.stroke();}
+  ctx.strokeStyle="#2f6c9c";ctx.lineWidth=5;
   for(const sg of segs){ctx.beginPath();ctx.moveTo(sg[0][0],sg[0][1]);ctx.lineTo(sg[1][0],sg[1][1]);ctx.stroke();}
-  // tee marker
+  ctx.strokeStyle="rgba(188,217,236,.7)";ctx.lineWidth=1.4;
+  for(const sg of segs){ctx.beginPath();ctx.moveTo(sg[0][0],sg[0][1]);ctx.lineTo(sg[1][0],sg[1][1]);ctx.stroke();}
+  // cup recess shading
+  ctx.fillStyle=g.cup;ctx.fillRect(def.cup-24,470,48,GY-470);
+  // tee pad (flush slab) + dashed guide
+  ctx.fillStyle="rgba(23,58,88,.3)";ctx.fillRect(def.tee[0]-19,GY+5,38,4);
+  ctx.fillStyle="#dce9f2";ctx.fillRect(def.tee[0]-19,GY,38,5);
+  ctx.fillStyle="rgba(255,255,255,.55)";ctx.fillRect(def.tee[0]-19,GY,38,1.5);
   ctx.strokeStyle="#8fb3d0";ctx.setLineDash([4,5]);
   ctx.beginPath();ctx.moveTo(def.tee[0],GY-40);ctx.lineTo(def.tee[0],GY);ctx.stroke();ctx.setLineDash([]);
-  // flag
-  ctx.strokeStyle="#b5372a";ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(def.cup+24,470);ctx.lineTo(def.cup+24,432);ctx.stroke();
-  ctx.fillStyle="#b5372a";ctx.beginPath();ctx.moveTo(def.cup+24,432);ctx.lineTo(def.cup+44,438);ctx.lineTo(def.cup+24,444);ctx.fill();
-  // ball blob
-  ctx.beginPath();
-  for(let i=0;i<8;i++){const p=parts[1+i];const q=parts[1+((i+1)%8)];
-    const mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
-    i===0?ctx.moveTo(mx,my):ctx.lineTo(mx,my);}
-  ctx.closePath();
-  ctx.fillStyle="rgba(120,170,210,.75)";ctx.fill();
+  // flag: shaded pole + gradient pennant
+  const fx=def.cup+24;
+  ctx.strokeStyle="#7e2418";ctx.lineWidth=3.4;
+  ctx.beginPath();ctx.moveTo(fx+1.6,471.5);ctx.lineTo(fx+1.6,433.5);ctx.stroke();
+  ctx.strokeStyle="#c9452f";ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(fx,470);ctx.lineTo(fx,432);ctx.stroke();
+  const fg=ctx.createLinearGradient(fx,432,fx+20,444);
+  fg.addColorStop(0,"#e2593f");fg.addColorStop(1,"#a52f22");
+  ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(fx,432);ctx.lineTo(fx+20,438);ctx.lineTo(fx,444);ctx.fill();
+  // ball: cosmetic ground shadow (physics stays 2D), then gradient-shaded blob
+  const[bcx,bcy]=centroid();
+  const hgt=Math.max(0,GY-(bcy+BR)),k=Math.max(0,1-hgt/430);
+  ctx.fillStyle="rgba(29,53,87,"+(.06+.22*k).toFixed(3)+")";
+  ctx.beginPath();ctx.ellipse(bcx,GY+5,BR*(.65+.55*k),4.6*(.55+.55*k),0,0,Math.PI*2);ctx.fill();
+  blobPath();
+  const bg2=ctx.createRadialGradient(bcx-6,bcy-8,3,bcx,bcy,BR+12);
+  bg2.addColorStop(0,"rgba(255,255,255,.95)");bg2.addColorStop(.4,"rgba(190,220,240,.9)");bg2.addColorStop(1,"rgba(96,146,190,.8)");
+  ctx.fillStyle=bg2;ctx.fill();
+  ctx.save();ctx.clip();
+  ctx.fillStyle="rgba(255,255,255,.75)";
+  ctx.beginPath();ctx.ellipse(bcx-6,bcy-8,5.5,3.5,-.5,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  blobPath();
   ctx.strokeStyle="#1d3557";ctx.lineWidth=3;ctx.stroke();
   // aim
   if(aiming){
@@ -229,6 +303,8 @@ function render(){
     ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+dx/d*pow*26,cy+dy/d*pow*26);ctx.stroke();
     ctx.setLineDash([]);
   }
+  // vignette
+  ctx.fillStyle=g.vig;ctx.fillRect(0,0,W,H);
 }
 
 // ---------- sound ----------

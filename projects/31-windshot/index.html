@@ -77,7 +77,8 @@ const G={
   score:0, best:0, dailyBest:0, lives:3, level:1, arrowsLeft:ARROWS_PER_LEVEL,
   wind:{speed:0,ang:0,ax:0,ay:0}, target:{x:0,y:0,r:0,vy:0,dist:0},
   arrow:null, charging:false, chargeT:0, aim:-0.35,
-  flashT:0, flashMsg:'', lastTime:0, trail:[], streaks:[], pulseT:0
+  flashT:0, flashMsg:'', lastTime:0, trail:[], streaks:[], pulseT:0,
+  decor:null // render-only parallax decor (stars/clouds) — never read by gameplay logic
 };
 /* ===== HELPERS ===== */
 function curBest(){ return G.mode==='daily'?G.dailyBest:G.best; }
@@ -211,26 +212,90 @@ function update(dt){
   if(G.flashT>0) G.flashT=Math.max(0,G.flashT-dt);
   if(G.pulseT>0) G.pulseT=Math.max(0,G.pulseT-dt);
 }
+/* ===== PSEUDO-3D DECOR (render-only; Math.random only — never touches the seeded gameplay rng) ===== */
+function initDecor(){
+  const stars=[], clouds=[];
+  for(let i=0;i<14;i++) stars.push({x:Math.random()*CW, y:HUD+10+Math.random()*(GROUND-HUD-250), r:0.7+Math.random()*1.1, ph:Math.random()*Math.PI*2});
+  for(let i=0;i<4;i++) clouds.push({bx:Math.random()*(CW+160), y:HUD+30+Math.random()*(GROUND-HUD-260), s:0.7+Math.random()*0.9, sp:0.003+Math.random()*0.005, a:0.05+Math.random()*0.05});
+  const far=[], near=[];
+  for(let i=0;i<5;i++) far.push({x:(i+0.5)*CW/5+(Math.random()*40-20), r:55+Math.random()*45});
+  for(let i=0;i<4;i++) near.push({x:(i+0.5)*CW/4+(Math.random()*50-25), r:34+Math.random()*34});
+  G.decor={stars:stars, clouds:clouds, far:far, near:near};
+}
+/* soft puff cloud drifting slowly across the sky (parallax: pure time-based drift) */
+function drawCloud(c,now){
+  const span=CW+160, x=((c.bx+now*c.sp)%span+span)%span-80, y=c.y, s=c.s;
+  ctx.fillStyle='rgba(154,152,190,'+c.a.toFixed(3)+')';
+  ctx.beginPath(); ctx.ellipse(x,y,46*s,12*s,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x-26*s,y+4*s,26*s,9*s,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x+28*s,y+5*s,30*s,10*s,0,0,Math.PI*2); ctx.fill();
+}
+/* hill rows: overlapping circles sunk below the ground line — far row hazier, near row darker */
+function drawHillRow(list,color){
+  ctx.fillStyle=color;
+  for(const h of list){ ctx.beginPath(); ctx.arc(h.x,GROUND+10,h.r,0,Math.PI*2); ctx.fill(); }
+}
 /* ===== DRAW ===== */
 function draw(now){
   const t=G.target, w=G.wind;
-  ctx.fillStyle='#0e0e18'; ctx.fillRect(0,0,CW,CH);
-  ctx.fillStyle='#10101c'; ctx.fillRect(0,0,CW,HUD);
-  ctx.fillStyle='#141422'; ctx.fillRect(0,GROUND,CW,CH-GROUND);
+  if(!G.decor) initDecor();
+  // sky: vertical gradient — deep overhead, hazy violet toward the horizon (depth)
+  const sky=ctx.createLinearGradient(0,HUD,0,GROUND);
+  sky.addColorStop(0,'#0c0c1a'); sky.addColorStop(0.7,'#14142c'); sky.addColorStop(1,'#1e1e40');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,CW,GROUND);
+  // faint stars in the upper sky (twinkle is time-based, visual only)
+  for(const s of G.decor.stars){ const tw=0.5+0.5*Math.sin(now*0.002+s.ph); ctx.fillStyle='rgba(232,230,240,'+(0.06+0.16*tw).toFixed(3)+')'; ctx.fillRect(s.x,s.y,s.r,s.r); }
+  // parallax clouds drifting behind the range
+  for(const c of G.decor.clouds) drawCloud(c,now);
+  // parallax hills: far ridge hazier (blends to sky), near ridge darker — layered depth
+  drawHillRow(G.decor.far,'#1c1c3a');
+  drawHillRow(G.decor.near,'#131328');
+  // horizon haze band — pushes the hills and far targets back into the atmosphere
+  const hz=ctx.createLinearGradient(0,GROUND-90,0,GROUND);
+  hz.addColorStop(0,'rgba(130,130,200,0)'); hz.addColorStop(1,'rgba(130,130,200,0.10)');
+  ctx.fillStyle=hz; ctx.fillRect(0,GROUND-90,CW,90);
+  // ground plane: perspective gradient — lit at the horizon, dark near the camera
+  const gg=ctx.createLinearGradient(0,GROUND,0,CH);
+  gg.addColorStop(0,'#232346'); gg.addColorStop(0.3,'#15152c'); gg.addColorStop(1,'#0a0a14');
+  ctx.fillStyle=gg; ctx.fillRect(0,GROUND,CW,CH-GROUND);
   ctx.strokeStyle='rgba(57,255,136,0.3)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,GROUND); ctx.lineTo(CW,GROUND); ctx.stroke();
+  // HUD panel over the sky + separator seam
+  ctx.fillStyle='#10101c'; ctx.fillRect(0,0,CW,HUD);
+  ctx.strokeStyle='rgba(42,42,68,0.9)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(0,HUD+0.5); ctx.lineTo(CW,HUD+0.5); ctx.stroke();
   // wind streaks: cyan lines drifting across the field — direction and strength at a glance
   const wa=Math.min(0.35, 0.10+w.speed*0.002), sl=8+w.speed*0.16;
   ctx.strokeStyle='rgba(68,215,255,'+wa.toFixed(3)+')'; ctx.lineWidth=1.5;
   const wx=Math.cos(w.ang)*sl, wy=Math.sin(w.ang)*sl;
   for(const s of G.streaks){ ctx.beginPath(); ctx.moveTo(s.x-wx, s.y-wy); ctx.lineTo(s.x, s.y); ctx.stroke(); }
+  // target stand: ground shadow, pole down to the range floor, base plate (render-only — hit geometry is the circle at t.x,t.y)
+  ctx.fillStyle='rgba(0,0,0,0.30)'; ctx.beginPath(); ctx.ellipse(t.x,GROUND+5,17,4,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#23233c'; ctx.fillRect(t.x-2.5,t.y,5,GROUND-t.y+2);
+  ctx.fillStyle='rgba(255,255,255,0.07)'; ctx.fillRect(t.x-2.5,t.y,1.5,GROUND-t.y+2); // pole catch-light
+  ctx.fillStyle='#1a1a30'; ctx.beginPath(); ctx.ellipse(t.x,GROUND+3,13,4,0,0,Math.PI*2); ctx.fill();
   const pulse=0.5+0.5*Math.sin(now*0.004);
+  // rim thickness: dark disc peeking behind/below the face (extrusion, darts-style)
+  ctx.fillStyle='#08080f'; ctx.beginPath(); ctx.arc(t.x+3,t.y+4,t.r+3,0,Math.PI*2); ctx.fill();
+  // face: domed radial gradient disc
+  const fg=ctx.createRadialGradient(t.x-t.r*0.35,t.y-t.r*0.4,t.r*0.1,t.x,t.y,t.r);
+  fg.addColorStop(0,'#242450'); fg.addColorStop(0.7,'#161630'); fg.addColorStop(1,'#0e0e20');
+  ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(t.x,t.y,t.r,0,Math.PI*2); ctx.fill();
   ctx.strokeStyle='#2a2a44'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(t.x,t.y,t.r+3,0,Math.PI*2); ctx.stroke();
   ctx.strokeStyle='rgba(125,111,240,0.4)'; ctx.lineWidth=1.5;
   for(let k=1;k<=3;k++){ ctx.beginPath(); ctx.arc(t.x,t.y,t.r*k/4,0,Math.PI*2); ctx.stroke(); }
+  // domed lighting sheen (upper-left catch-light, edge falloff) — sells the 3D curve
+  ctx.save(); ctx.beginPath(); ctx.arc(t.x,t.y,t.r,0,Math.PI*2); ctx.clip();
+  const sh=ctx.createRadialGradient(t.x-t.r*0.35,t.y-t.r*0.42,t.r*0.08,t.x,t.y,t.r);
+  sh.addColorStop(0,'rgba(255,255,255,0.12)'); sh.addColorStop(0.55,'rgba(255,255,255,0)'); sh.addColorStop(1,'rgba(0,0,0,0.30)');
+  ctx.fillStyle=sh; ctx.fillRect(t.x-t.r,t.y-t.r,t.r*2,t.r*2);
+  ctx.restore();
   ctx.fillStyle='#ffd24d'; ctx.beginPath(); ctx.arc(t.x,t.y,Math.max(3,t.r*0.12)*(1+0.15*pulse),0,Math.PI*2); ctx.fill();
+  // distance haze: farther targets sit deeper in the atmosphere (scaled by rolled dist — render-only read)
+  const haze=Math.max(0,Math.min(0.30,(t.dist-240)/430*0.30));
+  if(haze>0.01){ ctx.fillStyle='rgba(32,32,66,'+haze.toFixed(3)+')'; ctx.beginPath(); ctx.arc(t.x,t.y,t.r+3,0,Math.PI*2); ctx.fill(); }
   // hit pulse: expanding green ring at the target after a scoring shot
   if(G.pulseT>0){ const k=G.pulseT/0.6; ctx.strokeStyle='rgba(57,255,136,'+(k*0.5).toFixed(3)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(t.x,t.y,t.r+(1-k)*46,0,Math.PI*2); ctx.stroke(); }
-  // archer stick figure
+  // archer stick figure (grounded by a soft shadow ellipse)
+  ctx.fillStyle='rgba(0,0,0,0.30)'; ctx.beginPath(); ctx.ellipse(BOW_X-22,GROUND+5,20,4.5,0,0,Math.PI*2); ctx.fill();
   ctx.strokeStyle='#ffd24d'; ctx.lineWidth=2;
   ctx.beginPath(); ctx.arc(BOW_X-24, GROUND-46, 6, 0, Math.PI*2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(BOW_X-24, GROUND-40); ctx.lineTo(BOW_X-24, GROUND-16); ctx.stroke();
@@ -243,10 +308,30 @@ function draw(now){
   ctx.beginPath(); ctx.moveTo(BOW_X+16*Math.cos(G.aim), BOW_Y+16*Math.sin(G.aim)); ctx.lineTo(BOW_X+86*Math.cos(G.aim), BOW_Y+86*Math.sin(G.aim)); ctx.stroke(); ctx.setLineDash([]);
   // charge preview: predicted arc dots (launch bend only — landing stays yours to read)
   if(G.charging){ const pts=previewPath(); for(let i=0;i<pts.length;i+=2){ ctx.globalAlpha=Math.max(0.08, 0.4*(1-i/pts.length)); ctx.fillStyle='#ffd24d'; ctx.beginPath(); ctx.arc(pts[i][0],pts[i][1],1.6,0,Math.PI*2); ctx.fill(); } ctx.globalAlpha=1; }
-  // flight trail: fading history showing how gravity + wind bent this shot
-  if(G.arrow&&G.trail.length>1){ ctx.lineWidth=1.5; for(let i=1;i<G.trail.length;i++){ ctx.strokeStyle='rgba(255,210,77,'+(0.3*i/G.trail.length).toFixed(3)+')'; ctx.beginPath(); ctx.moveTo(G.trail[i-1][0],G.trail[i-1][1]); ctx.lineTo(G.trail[i][0],G.trail[i][1]); ctx.stroke(); } }
-  // arrow in flight, drawn along its velocity
-  if(G.arrow){ const ar=G.arrow, ang=Math.atan2(ar.vy,ar.vx); ctx.strokeStyle='#ffd24d'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(ar.x-Math.cos(ang)*24, ar.y-Math.sin(ang)*24); ctx.lineTo(ar.x, ar.y); ctx.stroke(); ctx.fillStyle='#ffd24d'; ctx.beginPath(); ctx.arc(ar.x,ar.y,2.5,0,Math.PI*2); ctx.fill(); }
+  // flight trail: wide soft glow pass + bright core pass — fading history of how gravity + wind bent this shot
+  if(G.arrow&&G.trail.length>1){
+    const n=G.trail.length;
+    for(let pass=0;pass<2;pass++){
+      ctx.lineWidth=pass?1.5:5;
+      for(let i=1;i<n;i++){
+        ctx.strokeStyle='rgba(255,210,77,'+((0.3*i/n)*(pass?1:0.35)).toFixed(3)+')';
+        ctx.beginPath(); ctx.moveTo(G.trail[i-1][0],G.trail[i-1][1]); ctx.lineTo(G.trail[i][0],G.trail[i][1]); ctx.stroke();
+      }
+    }
+  }
+  // arrow in flight: soft ground shadow (tightens as it descends) + shaft, head, fletching along its velocity
+  if(G.arrow){
+    const ar=G.arrow, ang=Math.atan2(ar.vy,ar.vx);
+    const hgt=Math.max(0,GROUND-ar.y), sk=Math.max(0.25,Math.min(1,1-hgt/420));
+    ctx.fillStyle='rgba(0,0,0,'+(0.26*sk).toFixed(3)+')';
+    ctx.beginPath(); ctx.ellipse(ar.x+4,GROUND+6,13*sk,3.5*sk,0,0,Math.PI*2); ctx.fill();
+    ctx.save(); ctx.translate(ar.x,ar.y); ctx.rotate(ang);
+    ctx.strokeStyle='#ffd24d'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-24,0); ctx.lineTo(-2,0); ctx.stroke();
+    ctx.fillStyle='#ffd24d'; ctx.beginPath(); ctx.moveTo(5,0); ctx.lineTo(-3,-3.4); ctx.lineTo(-3,3.4); ctx.closePath(); ctx.fill(); // head
+    ctx.strokeStyle='rgba(255,210,77,0.75)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-24,0); ctx.lineTo(-29,-4.5); ctx.moveTo(-20,0); ctx.lineTo(-25,-4.5); ctx.stroke(); // fletching
+    ctx.restore();
+  }
   // wind indicator: arrow rotated to the wind direction + speed
   ctx.save(); ctx.translate(CW-210,24); ctx.rotate(w.ang);
   const L=10+w.speed*0.14;

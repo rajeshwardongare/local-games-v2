@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#0e0e16;--fg:#e8e8f0;--dim:#8888a0}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#16162a 0%,var(--bg) 55%) fixed,var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
 #toolbar{width:100%;max-width:680px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px}
 #toolbar b{font-size:17px;letter-spacing:2px}
 button{background:#22223a;color:var(--fg);border:1px solid #3a3a5a;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
@@ -21,7 +21,7 @@ h1{font-size:24px;margin:4px 0}
 kbd{background:#22223a;border:1px solid #3a3a5a;border-radius:4px;padding:1px 6px;font-family:inherit}
 #hud{display:flex;gap:18px;margin:8px 0;color:var(--dim);flex-wrap:wrap}
 #hud b{color:var(--fg);font-size:16px}
-canvas{background:#0a0a12;border:1px solid #2a2a44;border-radius:6px;width:min(330px,96vw);height:auto;aspect-ratio:11/12;touch-action:none}
+canvas{background:#0a0a12;border:1px solid #2a2a44;border-radius:6px;width:min(330px,96vw);height:auto;aspect-ratio:11/12;touch-action:none;box-shadow:0 10px 26px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.4)}
 ul.keys{list-style:none;padding:0;line-height:2.1}
 </style>
 </head>
@@ -74,6 +74,9 @@ const SFX=(()=>{
 })();
 
 const W=10,H=18,CS=20,OX=8;
+const DX=5,DY=-4;            // pseudo-3D extrusion vector (up & right) — render-only, hit-testing/drop logic unchanged
+const FX_DUR=.38;            // line-clear effect duration (s) — visual only
+let fx=[],parts=[];          // line-clear bands + sparks (Math.random only; never touched by gameplay)
 const cv=$("#cv"),c2=cv.getContext("2d");
 const SHAPES={
  I:{c:"#40d8d8",m:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]]},
@@ -116,7 +119,7 @@ function lockPiece(){
  if(top){flash=.5;endGame();return}
  SFX.lock();
  let n=0;
- for(let y=H-1;y>=0;y--){if(board[y].every(v=>v)){board.splice(y,1);board.unshift(Array(W).fill(null));n++;y++}}
+ for(let y=H-1;y>=0;y--){if(board[y].every(v=>v)){fxClear(y,board[y]);board.splice(y,1);board.unshift(Array(W).fill(null));n++;y++}}
  if(n){combo++;score+=[0,40,100,300,1200][n]*level+(combo>1?50*combo*level:0);lines+=n;level=1+Math.floor(lines/10);SFX.clear(n)}else combo=0;
  nextPiece();hud()}
 function nextPiece(){fillQueue();cur=makePiece(queue.shift());holdUsed=false;acc=0;if(collide(cur.m,cur.x,cur.y)){flash=.5;endGame()}}
@@ -124,33 +127,125 @@ function endGame(){if(over)return;over=true;started=false;
  if(score>best){best=score;localStorage.setItem("bf_best",String(best))}
  SFX.over();showOverlay("Top out!","Score "+score+" · Level "+level+" · Best "+best);hud()}
 function startGame(){board=Array.from({length:H},()=>Array(W).fill(null));bag=[];queue=[];hold=null;holdUsed=false;
- score=0;level=1;lines=0;combo=0;acc=0;over=false;paused=false;flash=0;started=true;
+ score=0;level=1;lines=0;combo=0;acc=0;over=false;paused=false;flash=0;fx=[];parts=[];started=true;
  hideOverlay();nextPiece();show("sPlay");hud()}
 function togglePause(){if(over)return;paused=!paused;
  if(paused)showOverlay("Paused","Press P to resume");else hideOverlay()}
 function hud(){$("#hScore").textContent=score;$("#hLevel").textContent=level;$("#hLines").textContent=lines;
  $("#hCombo").textContent=combo>1?"x"+combo:"-";$("#hBest").textContent=best}
 
-function cell(x,y,col){c2.fillStyle=col;c2.fillRect(x+1,y+1,CS-2,CS-2);c2.fillStyle="rgba(255,255,255,.18)";c2.fillRect(x+1,y+1,CS-2,4)}
-function mini(k,x,y){if(!k)return;const m=SHAPES[k].m,S=12;
- for(let r=0;r<m.length;r++)for(let cc=0;cc<m[r].length;cc++)if(m[r][cc]){c2.fillStyle=SHAPES[k].c;c2.fillRect(x+cc*S,y+r*S,S-1,S-1)}}
+/* ===== PSEUDO-3D DRAW (render-only; geometry & logic untouched) ===== */
+/* tint(color, f): f>0 lightens toward white, f<0 darkens — derives face shades from a piece
+   color. Accepts "#rrggbb" or a previous tint's "rgb(r,g,b)" output (fx re-tints bright cubes). */
+function tint(h,f){let r,g,b;
+ if(h[0]==="#"){const n=parseInt(h.slice(1),16);r=n>>16&255;g=n>>8&255;b=n&255}
+ else{const m=h.match(/\d+/g);r=+m[0];g=+m[1];b=+m[2]}
+ const s=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));
+ return"rgb("+s(r)+","+s(g)+","+s(b)+")"}
+/* Zenga-style cuboid at cell scale: lit top face, dark right side face, gradient front,
+   catch-light + seam shade. noTop/noRight suppress faces that would bleed into an occupied
+   neighbor (falling-piece silhouette). Board cells rely on draw order instead: rows are
+   painted bottom-up and each row left-to-right, so a later front face covers the extruded
+   face of the cell it neighbors. */
+function cube(x,y,col,noTop,noRight){
+ if(!noRight){c2.fillStyle=tint(col,-.52);                       // right (shadow) face
+  c2.beginPath();c2.moveTo(x+CS,y);c2.lineTo(x+CS+DX,y+DY);c2.lineTo(x+CS+DX,y+CS+DY);c2.lineTo(x+CS,y+CS);c2.closePath();c2.fill()}
+ if(!noTop){const tg=c2.createLinearGradient(x,y+DY,x,y);        // top (lit) face
+  tg.addColorStop(0,tint(col,.5));tg.addColorStop(1,tint(col,.18));
+  c2.fillStyle=tg;
+  c2.beginPath();c2.moveTo(x,y);c2.lineTo(x+CS,y);c2.lineTo(x+CS+DX,y+DY);c2.lineTo(x+DX,y+DY);c2.closePath();c2.fill()}
+ const g=c2.createLinearGradient(x,y,x,y+CS);                    // front face: lit upper → shaded lower
+ g.addColorStop(0,tint(col,.14));g.addColorStop(.45,col);g.addColorStop(1,tint(col,-.34));
+ c2.fillStyle=g;c2.fillRect(x,y,CS,CS);
+ c2.fillStyle="rgba(255,255,255,.20)";c2.fillRect(x+1,y+1,CS-2,2);   // top-lip catch-light
+ c2.fillStyle="rgba(0,0,0,.30)";c2.fillRect(x+1,y+CS-3,CS-2,2);      // bottom seam shade (separates stacked cubes)
+ c2.fillStyle="rgba(255,255,255,.07)";c2.fillRect(x+1,y+1,2,CS-2);   // faint left sheen
+ c2.strokeStyle="rgba(0,0,0,.5)";c2.lineWidth=1;                     // silhouette
+ c2.strokeRect(x+.5,y+.5,CS-1,CS-1)}
+function ghostCell(x,y,col){                                    // hollow outline at the hard-drop landing spot
+ c2.globalAlpha=.5;c2.strokeStyle=col;c2.lineWidth=1.5;
+ c2.strokeRect(x+2.5,y+2.5,CS-5,CS-5);
+ c2.globalAlpha=.09;c2.fillStyle=col;c2.fillRect(x+2,y+2,CS-4,CS-4);
+ c2.globalAlpha=1}
+function mini(k,x,y){if(!k)return;const m=SHAPES[k].m,S=12;     // preview cubes: flat with a 1px bevel (kept small for legibility)
+ for(let r=0;r<m.length;r++)for(let cc=0;cc<m[r].length;cc++)if(m[r][cc]){const col=SHAPES[k].c,mx=x+cc*S,my=y+r*S;
+  c2.fillStyle=col;c2.fillRect(mx,my,S-1,S-1);
+  c2.fillStyle="rgba(255,255,255,.28)";c2.fillRect(mx,my,S-1,1);
+  c2.fillStyle="rgba(0,0,0,.35)";c2.fillRect(mx,my+S-2,S-1,1);c2.fillRect(mx+S-2,my,1,S-1)}}
+/* Line-clear FX (visual only): capture the vanished row's colors, squeeze-fade bright cubes
+   toward the row's centerline, white depth flash, additive sparks. Sparks use Math.random. */
+function fxClear(y,colors){fx.push({y,t:0,cells:colors.slice()});
+ for(let cc=0;cc<W;cc++)if(colors[cc])for(let i=0;i<2;i++)
+  parts.push({x:OX+cc*CS+CS/2+(Math.random()*10-5),y:y*CS+CS/2+(Math.random()*8-4),
+   vx:Math.random()*140-70,vy:-30-Math.random()*110,t:0,life:.4+Math.random()*.25,
+   col:tint(colors[cc],.35),s:1.5+Math.random()*1.5})}
 function draw(){
+ // backdrop: base + two soft nebula glows for void depth (Invaders-style, very faint)
  c2.fillStyle="#0a0a12";c2.fillRect(0,0,cv.width,cv.height);
- c2.strokeStyle="#191930";c2.lineWidth=1;
+ let bg=c2.createRadialGradient(108,110,10,108,110,190);
+ bg.addColorStop(0,"rgba(64,216,216,.06)");bg.addColorStop(1,"rgba(64,216,216,0)");
+ c2.fillStyle=bg;c2.fillRect(0,0,cv.width,cv.height);
+ bg=c2.createRadialGradient(268,300,10,268,300,170);
+ bg.addColorStop(0,"rgba(176,106,224,.05)");bg.addColorStop(1,"rgba(176,106,224,0)");
+ c2.fillStyle=bg;c2.fillRect(0,0,cv.width,cv.height);
+ // well recess: dark interior + inset side-wall depth shading (darker toward both walls) + top inset shadow
+ c2.fillStyle="#07070d";c2.fillRect(OX,0,W*CS,H*CS);
+ let g=c2.createLinearGradient(OX,0,OX+W*CS,0);
+ g.addColorStop(0,"rgba(0,0,0,.55)");g.addColorStop(.07,"rgba(0,0,0,.16)");g.addColorStop(.5,"rgba(0,0,0,0)");
+ g.addColorStop(.93,"rgba(0,0,0,.16)");g.addColorStop(1,"rgba(0,0,0,.55)");
+ c2.fillStyle=g;c2.fillRect(OX,0,W*CS,H*CS);
+ g=c2.createLinearGradient(0,0,0,44);
+ g.addColorStop(0,"rgba(0,0,0,.5)");g.addColorStop(1,"rgba(0,0,0,0)");
+ c2.fillStyle=g;c2.fillRect(OX,0,W*CS,44);
+ // faint grid, clipped to the well
+ c2.save();c2.beginPath();c2.rect(OX,0,W*CS,H*CS);c2.clip();
+ c2.strokeStyle="#15152a";c2.lineWidth=1;
  for(let x=0;x<=W;x++){c2.beginPath();c2.moveTo(OX+x*CS+.5,0);c2.lineTo(OX+x*CS+.5,H*CS);c2.stroke()}
- for(let y=0;y<=H;y++){c2.beginPath();c2.moveTo(0,y*CS+.5);c2.lineTo(OX+W*CS,y*CS+.5);c2.stroke()}
- c2.strokeStyle="#2a2a44";c2.strokeRect(OX-.5,.5,W*CS,H*CS);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(board[y][x])cell(OX+x*CS,y*CS,board[y][x]);
+ for(let y=0;y<=H;y++){c2.beginPath();c2.moveTo(OX,y*CS+.5);c2.lineTo(OX+W*CS,y*CS+.5);c2.stroke()}
+ // settled cubes: bottom-up rows, left-to-right — a later front face covers the neighbor's
+ // extruded face, so only silhouette edges show top/side faces (occlusion by paint order)
+ for(let y=H-1;y>=0;y--)for(let x=0;x<W;x++)if(board[y][x])cube(OX+x*CS,y*CS,board[y][x]);
  if(cur&&!over){
   let gy=cur.y;while(!collide(cur.m,cur.x,gy+1))gy++;
-  c2.globalAlpha=.22;
-  for(let r=0;r<cur.m.length;r++)for(let cc=0;cc<cur.m[r].length;cc++)if(cur.m[r][cc]&&gy+r>=0)cell(OX+(cur.x+cc)*CS,(gy+r)*CS,SHAPES[cur.k].c);
-  c2.globalAlpha=1;
-  for(let r=0;r<cur.m.length;r++)for(let cc=0;cc<cur.m[r].length;cc++)if(cur.m[r][cc]&&cur.y+r>=0)cell(OX+(cur.x+cc)*CS,(cur.y+r)*CS,SHAPES[cur.k].c);
+  const col=SHAPES[cur.k].c;
+  // ghost: hollow outline at the landing spot
+  for(let r=0;r<cur.m.length;r++)for(let cc=0;cc<cur.m[r].length;cc++)if(cur.m[r][cc]&&gy+r>=0)ghostCell(OX+(cur.x+cc)*CS,(gy+r)*CS,col);
+  // falling piece: suppress faces that would bleed into occupied neighbors (board or piece)
+  const occ=(px,py)=>{if(px<0||px>=W||py>=H)return true;if(py<0)return false;
+   if(board[py][px])return true;
+   for(let r=0;r<cur.m.length;r++)for(let cc=0;cc<cur.m[r].length;cc++)
+    if(cur.m[r][cc]&&cur.y+r===py&&cur.x+cc===px)return true;
+   return false};
+  for(let r=cur.m.length-1;r>=0;r--)for(let cc=0;cc<cur.m[r].length;cc++)if(cur.m[r][cc]&&cur.y+r>=0){
+   const px=cur.x+cc,py=cur.y+r;
+   cube(OX+px*CS,py*CS,col,occ(px,py-1),occ(px+1,py))}
  }
+ c2.restore(); // end well clip
+ // line-clear FX: squeeze-fade bright cubes + white depth flash (additive), clipped to the well
+ if(fx.length){
+  c2.save();c2.beginPath();c2.rect(OX,0,W*CS,H*CS);c2.clip();
+  for(const f of fx){const k=Math.min(1,f.t/FX_DUR),sq=1-k*k,cy=f.y*CS+CS/2;
+   if(sq>.02){c2.save();c2.globalAlpha=1-k;c2.translate(0,cy);c2.scale(1,sq);c2.translate(0,-cy);
+    for(let cc=0;cc<W;cc++)if(f.cells[cc])cube(OX+cc*CS,f.y*CS,tint(f.cells[cc],.55));
+    c2.restore()}
+   const fg=c2.createLinearGradient(0,cy-CS,0,cy+CS);
+   fg.addColorStop(0,"rgba(255,255,255,0)");fg.addColorStop(.5,"rgba(255,255,255,"+(.5*(1-k)).toFixed(3)+")");fg.addColorStop(1,"rgba(255,255,255,0)");
+   c2.fillStyle=fg;c2.fillRect(OX,cy-CS,W*CS,CS*2)}
+  c2.restore()}
+ // well rim on top: outer border + inner bevel highlight (extruded thickness feel)
+ c2.strokeStyle="#2a2a44";c2.lineWidth=1;c2.strokeRect(OX-.5,.5,W*CS+1,H*CS);
+ c2.strokeStyle="rgba(255,255,255,.05)";c2.strokeRect(OX+.5,1.5,W*CS-1,H*CS-2);
+ // side panels: subtle recessed backing for HOLD / NEXT
+ c2.fillStyle="rgba(255,255,255,.025)";c2.fillRect(224,4,102,68);c2.fillRect(224,138,102,188);
+ c2.strokeStyle="rgba(255,255,255,.06)";c2.strokeRect(224.5,4.5,101,67);c2.strokeRect(224.5,138.5,101,187);
  c2.fillStyle="#8888a0";c2.font="11px sans-serif";
  c2.fillText("HOLD",232,16);mini(hold,232,22);
  c2.fillText("NEXT",232,150);for(let i=0;i<3;i++)mini(queue[i],232,158+i*56);
+ // sparks: additive glowing bits from the cleared row (positions updated in frame())
+ if(parts.length){c2.save();c2.globalCompositeOperation="lighter";
+  for(const p of parts){c2.globalAlpha=Math.max(0,1-p.t/p.life);c2.fillStyle=p.col;
+   c2.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}
+  c2.restore()}
  if(flash>0){c2.fillStyle="rgba(255,60,60,"+(flash*.6).toFixed(3)+")";c2.fillRect(0,0,cv.width,cv.height)}
 }
 let last=0;
@@ -158,6 +253,10 @@ function frame(t){requestAnimationFrame(frame);
  if(curScreen!=="sPlay")return;
  const dt=Math.min(.05,(t-last)/1000);last=t;
  if(flash>0)flash=Math.max(0,flash-dt);
+ // line-clear FX advance (render-only; same clamped dt, no gameplay state touched)
+ if(fx.length){for(const f of fx)f.t+=dt;fx=fx.filter(f=>f.t<FX_DUR)}
+ if(parts.length){for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=320*dt}
+  parts=parts.filter(p=>p.t<p.life)}
  if(!over&&!paused&&cur){acc+=dt;const iv=Math.max(.09,1.05*Math.pow(.855,level-1));
   while(acc>=iv){acc-=iv;if(collide(cur.m,cur.x,cur.y+1)){lockPiece();break}cur.y++;}}
  draw()}

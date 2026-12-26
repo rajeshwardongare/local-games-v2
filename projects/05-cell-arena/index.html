@@ -21,7 +21,7 @@
   #tray{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;justify-content:center;}
   #tray button.sel{background:var(--grn);color:#fff;border-color:var(--grn);}
   canvas{border-radius:10px;border:1px solid var(--line);touch-action:none;width:min(96vw,660px);height:auto;background:#171a14;
-    box-shadow:0 2px 12px rgba(0,0,0,.12);}
+    box-shadow:0 4px 18px rgba(0,0,0,.25);}
   #hint{font-size:.8rem;color:#7b7565;margin-top:6px;text-align:center;}
   #overlay{position:fixed;inset:0;background:rgba(242,239,232,.93);display:flex;align-items:center;justify-content:center;z-index:6;}
   #overlay .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 30px;text-align:center;}
@@ -96,6 +96,7 @@ function newGame(diff){
   place(PATTERNS.block.cells,COLS-5,ROWS/2|0,2); // seed both sides so tick-1 isn't "extinction"
   rot=0;paused=false;
   buildTray();
+  initDecor();rowGrad=[];decorT=performance.now(); // render-only decor reset
 }
 function get(g,x,y){return g[y*COLS+x];}
 function count(g,x,y){let n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
@@ -178,13 +179,60 @@ function endGame(won,info){
 
 // ---------- render ----------
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+// ---- pseudo-3D render-only state: decor + caches — never read by gameplay ----
+const EX=3,EY=-3; // slab extrusion vector (up & right) — render-only, geometry/hit-testing unchanged
+const TEAM={1:{top:"#82d8a2",front:"#3fae70",back:"#256a43",side:"#1c5233",glow:"57,168,106"},
+            2:{top:"#f0a0a0",front:"#d05555",back:"#8f2e2e",side:"#6e2222",glow:"208,85,85"}};
+let decor=[],decorT=performance.now(),glowCache=null,floorGrad=null,vigGrad=null,rowGrad=[];
+function initDecor(){decor=[];for(let i=0;i<14;i++)decor.push({x:Math.random()*W,y:Math.random()*H,
+  r:.8+Math.random()*1.8,vx:(Math.random()-.5)*10,vy:-3-Math.random()*9,a:.05+Math.random()*.1});}
+function glowSprite(rgb){ // pre-rendered radial glow halo, cached per team colour
+  if(!glowCache)glowCache={};
+  if(!glowCache[rgb]){const s=document.createElement("canvas");s.width=s.height=CS*3;
+    const g=s.getContext("2d"),rg=g.createRadialGradient(CS*1.5,CS*1.5,1,CS*1.5,CS*1.5,CS*1.5);
+    rg.addColorStop(0,"rgba("+rgb+",.4)");rg.addColorStop(1,"rgba("+rgb+",0)");
+    g.fillStyle=rg;g.fillRect(0,0,CS*3,CS*3);glowCache[rgb]=s;}
+  return glowCache[rgb];}
 function render(){
-  ctx.clearRect(0,0,W,H);
-  // arena
+  // arena floor: gradient backdrop + faint grid texture
+  if(!floorGrad){floorGrad=ctx.createLinearGradient(0,0,0,H);
+    floorGrad.addColorStop(0,"#1f2517");floorGrad.addColorStop(.55,"#171a14");floorGrad.addColorStop(1,"#0e110b");}
+  ctx.fillStyle=floorGrad;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(255,255,255,.035)";ctx.lineWidth=1;ctx.beginPath();
+  for(let x=CS;x<W;x+=CS){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);}
+  for(let y=CS;y<H;y+=CS){ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);}
+  ctx.stroke();
+  // ambient spores drifting up (decorative — Math.random only, clamped dt)
+  const now=performance.now(),dts=Math.min(.05,(now-decorT)/1000);decorT=now;
+  for(const s of decor){
+    s.x+=s.vx*dts;s.y+=s.vy*dts;
+    if(s.y<-4){s.y=H+4;s.x=Math.random()*W;}
+    if(s.x<-4)s.x=W+4;else if(s.x>W+4)s.x=-4;
+    ctx.fillStyle="rgba(190,225,190,"+s.a+")";
+    ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill();}
+  // cells pass 1: team-coloured glow halos
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
     const v=G.grid[y*COLS+x];
-    if(v){ctx.fillStyle=v===1?"#39a86a":"#d05555";
-      ctx.fillRect(x*CS+1,y*CS+1,CS-2,CS-2);}
+    if(v){const sp=glowSprite(TEAM[v].glow);
+      ctx.drawImage(sp,x*CS+CS/2-sp.width/2,y*CS+CS/2-sp.height/2);}}
+  // cells pass 2: extruded slabs, row-major so nearer slabs occlude
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const v=G.grid[y*COLS+x];
+    if(!v)continue;
+    const t=TEAM[v],x0=x*CS+1,y0=y*CS+1,S=CS-2;
+    ctx.fillStyle="rgba(0,0,0,.35)";ctx.fillRect(x0+2,y0+3,S,S); // drop shadow
+    ctx.fillStyle=t.side; // dark right side face
+    ctx.beginPath();ctx.moveTo(x0+S,y0);ctx.lineTo(x0+S+EX,y0+EY);
+    ctx.lineTo(x0+S+EX,y0+S+EY);ctx.lineTo(x0+S,y0+S);ctx.closePath();ctx.fill();
+    ctx.fillStyle=t.top; // lit top face
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+S,y0);
+    ctx.lineTo(x0+S+EX,y0+EY);ctx.lineTo(x0+EX,y0+EY);ctx.closePath();ctx.fill();
+    if(!rowGrad[y])rowGrad[y]={};
+    if(!rowGrad[y][v]){const g1=ctx.createLinearGradient(0,y0,0,y0+S); // gradient front face, cached per row+team
+      g1.addColorStop(0,t.front);g1.addColorStop(1,t.back);rowGrad[y][v]=g1;}
+    ctx.fillStyle=rowGrad[y][v];ctx.fillRect(x0,y0,S,S);
+    ctx.fillStyle="rgba(255,255,255,.3)";ctx.fillRect(x0,y0,S,2);  // top-lip catch-light
+    ctx.fillStyle="rgba(0,0,0,.28)";ctx.fillRect(x0,y0+S-2,S,2);   // bottom seam shade
   }
   // your-half tint + divider
   ctx.fillStyle="rgba(57,168,106,.05)";ctx.fillRect(0,0,(COLS/2)*CS,H);
@@ -197,6 +245,10 @@ function render(){
     ctx.fillStyle=ok?"rgba(57,168,106,.55)":"rgba(208,85,85,.5)";
     for(const [dy,dx] of r)ctx.fillRect((hover.x+dx)*CS+1,(hover.y+dy)*CS+1,CS-2,CS-2);
   }
+  // vignette for focus
+  if(!vigGrad){vigGrad=ctx.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.8);
+    vigGrad.addColorStop(0,"rgba(0,0,0,0)");vigGrad.addColorStop(1,"rgba(0,0,0,.34)");}
+  ctx.fillStyle=vigGrad;ctx.fillRect(0,0,W,H);
 }
 function rotated(){let c=PATTERNS[selPat].cells;for(let i=0;i<rot;i++)c=rotCells(c);return c;}
 

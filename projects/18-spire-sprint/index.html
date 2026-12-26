@@ -82,7 +82,7 @@ function genBands(){let k=bands.length;
   bands.push({y:yB,gx,gw,passed:false});
   sparks.push({x:gx+gw/2,y:yB+55,got:false});
   k++}}
-function startGame(){by=0;vby=0;bands=[];sparks=[];trail=[];fl=0;sp=0;dead=false;t=0;genBands();
+function startGame(){by=0;vby=0;bands=[];sparks=[];trail=[];fl=0;sp=0;dead=false;t=0;genBands();initDecor();
  show("sPlay");hideOverlayIf();hud()}
 function hideOverlayIf(){$("#overlay").classList.add("hidden")}
 function hud(){$("#hFl").textContent=fl;$("#hSp").textContent=sp;$("#hBest").textContent=best}
@@ -106,28 +106,89 @@ function update(dt){
    if(200>bd.gx+BR&&200<bd.gx+bd.gw-BR){}else{die();return}}}
  for(const s of sparks){if(!s.got&&Math.abs(s.y-by)<26&&Math.abs(s.x-200)<20){s.got=true;sp+=5;SFX.spark();hud()}}
 }
+// --- pseudo-3D render helpers (visuals only — gameplay never reads any of this) ---
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+ if(amt>=0){r+=(255-r)*amt;g+=(255-g)*amt;b+=(255-b)*amt}else{r*=1+amt;g*=1+amt;b*=1+amt}
+ return"rgb("+(r|0)+","+(g|0)+","+(b|0)+")"}
+function mix(a,b,f){return"rgb("+((a[0]+(b[0]-a[0])*f)|0)+","+((a[1]+(b[1]-a[1])*f)|0)+","+((a[2]+(b[2]-a[2])*f)|0)+")"}
+const SKY_A=[[64,38,18],[30,19,9],[14,10,6]],SKY_B=[[46,28,64],[24,17,44],[10,8,20]],SKY_C=[[10,14,34],[7,9,20],[3,4,10]];
+let mist=[],stars=[];
+function initDecor(){mist=[];stars=[];
+ for(let i=0;i<9;i++)mist.push({x:Math.random()*W,y:Math.random()*(H+160),r:28+Math.random()*46,a:.05+Math.random()*.07,sp:.12+Math.random()*.18});
+ for(let i=0;i<42;i++)stars.push({x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*1.6,a:.35+Math.random()*.55,sp:.25+Math.random()*.9,tw:Math.random()*7})}
+initDecor();
+
 function draw(){
- const cy=camY();
- c2.fillStyle="#0e0a06";c2.fillRect(0,0,W,H);
- // spire walls
- c2.fillStyle="#1c140c";c2.fillRect(0,0,14,H);c2.fillRect(W-14,0,14,H);
+ const cy=camY(),rise=-by; // px climbed — read-only; drives sky shift + parallax
+ const af=Math.min(1,Math.max(0,rise/3600));
+ // sky: warm spire dusk → violet → deep space with altitude
+ const sky=c2.createLinearGradient(0,0,0,H);
+ const p0=af<.5?SKY_A:SKY_B,p1=af<.5?SKY_B:SKY_C,ff=af<.5?af*2:(af-.5)*2;
+ for(let i=0;i<3;i++)sky.addColorStop(i/2,mix(p0[i],p1[i],ff));
+ c2.fillStyle=sky;c2.fillRect(0,0,W,H);
+ // stars fade in with altitude, slow parallax, twinkle
+ if(af>0){c2.fillStyle="#cdd8ff";
+  for(const st of stars){c2.globalAlpha=st.a*Math.min(1,af*1.5)*(.6+.4*Math.sin(t*2+st.tw));
+   c2.fillRect(st.x,(st.y+rise*st.sp*.3)%H,st.s,st.s)}c2.globalAlpha=1}
+ // drifting mist bands (slower than the spire walls)
+ c2.fillStyle=mix([190,160,120],[130,150,210],af);
+ for(const m of mist){const sy=(m.y+rise*m.sp)%(H+160)-80;
+  c2.globalAlpha=m.a;
+  c2.beginPath();c2.ellipse(m.x,sy,m.r,m.r*.32,0,0,7);c2.fill();
+  c2.beginPath();c2.ellipse(m.x+m.r*.5,sy+m.r*.16,m.r*.7,m.r*.24,0,0,7);c2.fill()}
+ c2.globalAlpha=1;
+ // spire walls — depth-shaded faces, masonry seams scroll with the world
+ for(let s=0;s<2;s++){const wx=s?W-14:0,ox=s?W:0,ix=s?wx:wx+14;
+  const wg=c2.createLinearGradient(ox,0,ix,0);
+  wg.addColorStop(0,"#0c0805");wg.addColorStop(1,"#241810");
+  c2.fillStyle=wg;c2.fillRect(wx,0,14,H);
+  c2.fillStyle="rgba(0,0,0,.4)";
+  for(let k=Math.floor(cy/46);k*46-cy<H+46;k++)c2.fillRect(wx,k*46-cy,14,1);
+  c2.fillStyle="rgba(255,210,140,.10)";c2.fillRect(s?wx:ix-2,0,2,H)}
+ // stone bands — extruded slabs, lit from above (same rects/pulse as before)
  for(const bd of bands){const sy=bd.y-cy;if(sy<-40||sy>H+40)continue;
-  c2.fillStyle=bd.passed?"#3a2a18":"#6a4c28";
-  c2.fillRect(14,sy-7,bd.gx-14,14);
-  c2.fillRect(bd.gx+bd.gw,sy,W-14-(bd.gx+bd.gw),14);
-  // slit light
-  const a=.25+.15*Math.sin(t*3+bd.gx);
+  const base=bd.passed?"#3a2a18":"#6a4c28";
+  c2.fillStyle="rgba(0,0,0,.35)"; // drop shadow on the course below
+  c2.fillRect(16,sy+12,bd.gx-14,4);
+  c2.fillRect(bd.gx+bd.gw+2,sy+19,W-14-(bd.gx+bd.gw),4);
+  for(const sg of[[14,sy-7,bd.gx-14],[bd.gx+bd.gw,sy,W-14-(bd.gx+bd.gw)]]){
+   const x=sg[0],ty=sg[1],w=sg[2];
+   c2.fillStyle=shade(base,-.55);c2.fillRect(x,ty+14,w,5); // extruded underside
+   const bg=c2.createLinearGradient(0,ty,0,ty+14);
+   bg.addColorStop(0,shade(base,.22));bg.addColorStop(1,shade(base,-.3));
+   c2.fillStyle=bg;c2.fillRect(x,ty,w,14); // front face
+   c2.fillStyle=shade(base,.5);c2.fillRect(x,ty,w,2); // lit top lip
+   c2.fillStyle="rgba(0,0,0,.25)";
+   for(let sx2=x+18;sx2<x+w;sx2+=18)c2.fillRect(sx2,ty+2,1,10); // stone seams
+   c2.fillStyle="rgba(0,0,0,.3)";c2.fillRect(x,ty+12,w,2)}
+  const a=.25+.15*Math.sin(t*3+bd.gx); // arrow-slit glow — same pulse, plus light spill
+  c2.fillStyle="rgba(255,190,80,"+(a*.22).toFixed(3)+")";c2.fillRect(bd.gx-6,sy-12,bd.gw+12,24);
   c2.fillStyle="rgba(255,200,90,"+a.toFixed(3)+")";c2.fillRect(bd.gx,sy-7,bd.gw,14)}
+ // soot-sparks — glowing orbs
  for(const s of sparks){if(s.got)continue;const sy=s.y-cy;if(sy<-20||sy>H+20)continue;
-  c2.fillStyle="#ffd860";c2.beginPath();c2.arc(s.x,sy,5+2*Math.sin(t*5+s.x),0,7);c2.fill()}
+  const rr=5+2*Math.sin(t*5+s.x);
+  const sg=c2.createRadialGradient(s.x,sy,1,s.x,sy,rr+7);
+  sg.addColorStop(0,"rgba(255,244,192,.9)");sg.addColorStop(.45,"rgba(255,216,96,.55)");sg.addColorStop(1,"rgba(255,180,60,0)");
+  c2.fillStyle=sg;c2.beginPath();c2.arc(s.x,sy,rr+7,0,7);c2.fill();
+  c2.fillStyle="#ffd860";c2.beginPath();c2.arc(s.x,sy,rr*.75,0,7);c2.fill()}
  for(let i=0;i<trail.length;i++){const tr=trail[i],sy=tr.y-cy;
   c2.fillStyle="rgba(255,140,40,"+(i/trail.length*.4).toFixed(3)+")";
   c2.beginPath();c2.arc(200,sy+BR,5+i/2,0,7);c2.fill()}
  const py=by-cy;
- c2.fillStyle="#ff8c28";c2.beginPath();c2.arc(200,py,BR,0,7);c2.fill();
- c2.fillStyle="#ffe8a0";c2.beginPath();c2.arc(200,py,5,0,7);c2.fill();
+ c2.fillStyle="rgba(0,0,0,.3)"; // drop shadow
+ c2.beginPath();c2.ellipse(200,py+BR+6,BR*.8,4,0,0,7);c2.fill();
+ c2.save(); // glowing ember volume
+ c2.shadowColor="rgba(255,150,50,.7)";c2.shadowBlur=14;
+ const pg=c2.createRadialGradient(197,py-4,2,200,py,BR);
+ pg.addColorStop(0,"#ffe8a0");pg.addColorStop(.55,"#ff8c28");pg.addColorStop(1,"#b05010");
+ c2.fillStyle=pg;c2.beginPath();c2.arc(200,py,BR,0,7);c2.fill();c2.restore();
+ c2.fillStyle="rgba(255,255,255,.35)";c2.beginPath();c2.arc(197,py-4,3,0,7);c2.fill(); // hot-core glint
  if(thrust){c2.fillStyle="rgba(255,90,20,.6)";c2.beginPath();
   c2.moveTo(193,py+10);c2.lineTo(200,py+26+(vby<-50?10:0));c2.lineTo(207,py+10);c2.fill()}
+ // vignette for focus
+ const vg=c2.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.78);
+ vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.32)");
+ c2.fillStyle=vg;c2.fillRect(0,0,W,H);
 }
 let last=0;
 function frame(ts){requestAnimationFrame(frame);

@@ -127,25 +127,98 @@ function startGame(daily){
 
 function hud(){$("#hWeeds").textContent=weeds;$("#hScore").textContent=score;$("#hSpeed").textContent=speed().toFixed(1);$("#hBest").textContent=best}
 
+// --- render-only pseudo-3D decor (Math.random ONLY — never the seeded daily rng;
+//     gameplay never reads these, they are initialized once and drift with time) ---
+const BUSHES=[];for(let i=0;i<16;i++)BUSHES.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:4+Math.random()*8});
+const CLOUDS=[];for(let i=0;i<4;i++)CLOUDS.push({x:Math.random()*cv.width,y:30+Math.random()*(cv.height-60),s:.7+Math.random(),v:5+Math.random()*8});
+const TUFTS=[];for(let i=0;i<80;i++)TUFTS.push({x:Math.floor(Math.random()*CW),y:Math.floor(Math.random()*CH),fl:Math.random()<.22});
+function fencePost(px,py){ // small lit-from-above post, drawn just outside the rail
+ c2.fillStyle="rgba(0,0,0,.35)";c2.fillRect(px+1.5,py+1.5,5,9);
+ const g=c2.createLinearGradient(0,py,0,py+9);
+ g.addColorStop(0,"#7a6a42");g.addColorStop(1,"#3a3220");
+ c2.fillStyle=g;c2.fillRect(px,py,5,9);
+ c2.fillStyle="#a8945e";c2.fillRect(px,py,5,2); // lit top cap
+}
 function draw(){
- c2.fillStyle="#0a140a";c2.fillRect(0,0,cv.width,cv.height);
- // meadow floor
- c2.fillStyle="#12241a";c2.fillRect(x0*CS,y0*CS,(x1-x0+1)*CS,(y1-y0+1)*CS);
- // fence outside the safe rect
+ // dusk pasture backdrop beyond the fence
+ const bg=c2.createLinearGradient(0,0,0,cv.height);
+ bg.addColorStop(0,"#101c20");bg.addColorStop(.4,"#0c1810");bg.addColorStop(1,"#081008");
+ c2.fillStyle=bg;c2.fillRect(0,0,cv.width,cv.height);
+ // distant bushes (the ground fill below covers any inside the paddock)
+ for(const b of BUSHES){
+  c2.fillStyle="rgba(0,0,0,.3)";c2.beginPath();c2.ellipse(b.x+1.5,b.y+b.r*.55,b.r*.95,b.r*.4,0,0,7);c2.fill();
+  const rg=c2.createRadialGradient(b.x-b.r*.3,b.y-b.r*.4,1,b.x,b.y,b.r);
+  rg.addColorStop(0,"#2c4a2c");rg.addColorStop(1,"#142414");
+  c2.fillStyle=rg;c2.beginPath();c2.arc(b.x,b.y,b.r,0,7);c2.fill();
+  c2.fillStyle="rgba(180,220,150,.12)";c2.beginPath();c2.arc(b.x-b.r*.3,b.y-b.r*.4,b.r*.45,0,7);c2.fill()}
+ // meadow floor — graded slab with checker tiles and tufts
+ const gx=x0*CS,gy=y0*CS,gw=(x1-x0+1)*CS,gh=(y1-y0+1)*CS;
+ const gg=c2.createLinearGradient(0,gy,0,gy+gh);
+ gg.addColorStop(0,"#183020");gg.addColorStop(1,"#0e1e13");
+ c2.fillStyle=gg;c2.fillRect(gx,gy,gw,gh);
+ c2.fillStyle="rgba(0,0,0,.06)";
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)if(((x+y)&1)===0)c2.fillRect(x*CS,y*CS,CS,CS);
+ for(const t of TUFTS){if(t.x<x0||t.x>x1||t.y<y0||t.y>y1)continue;
+  const tx=t.x*CS+CS/2,ty=t.y*CS+CS/2;
+  if(t.fl){c2.fillStyle="rgba(230,220,120,.5)";c2.beginPath();c2.arc(tx,ty,1.6,0,7);c2.fill()}
+  else{c2.strokeStyle="rgba(130,190,100,.35)";c2.lineWidth=1;
+   c2.beginPath();c2.moveTo(tx-2,ty+3);c2.lineTo(tx-3,ty-2);c2.moveTo(tx,ty+3);c2.lineTo(tx,ty-4);c2.moveTo(tx+2,ty+3);c2.lineTo(tx+3,ty-2);c2.stroke()}}
+ // soft shadow the raised paddock slab casts outside the fence
+ c2.fillStyle="rgba(0,0,0,.28)";
+ c2.fillRect((x0+.5)*CS-7,(y0+.5)*CS-7,gw+13,6);
+ c2.fillRect((x0+.5)*CS-7,(y1+.5)*CS+1,gw+13,6);
+ c2.fillRect((x0+.5)*CS-7,(y0+.5)*CS-1,6,gh+2);
+ c2.fillRect((x1+.5)*CS+1,(y0+.5)*CS-1,6,gh+2);
+ // fence outside the safe rect — warning line unchanged, rails get lit/shade depth
  c2.strokeStyle="#5a4a2a";c2.lineWidth=3;
  c2.strokeRect((x0+.5)*CS,(y0+.5)*CS,(x1-x0+1)*CS-1,(y1-y0+1)*CS-1);
+ c2.lineWidth=1;
+ c2.strokeStyle="rgba(255,244,200,.14)";c2.strokeRect((x0+.5)*CS,(y0+.5)*CS-2.5,(x1-x0+1)*CS-1,(y1-y0+1)*CS-1);
+ c2.strokeStyle="rgba(0,0,0,.4)";c2.strokeRect((x0+.5)*CS,(y0+.5)*CS+2.5,(x1-x0+1)*CS-1,(y1-y0+1)*CS-1);
+ for(let x=x0;x<=x1;x+=3){fencePost(x*CS+CS/2-2.5,(y0+.5)*CS-10);fencePost(x*CS+CS/2-2.5,(y1+.5)*CS+1)}
+ for(let y=y0;y<=y1;y+=3){fencePost((x0+.5)*CS-6,y*CS+CS/2-4.5);fencePost((x1+.5)*CS+1,y*CS+CS/2-4.5)}
+ // shimmering warning band — same rect and pulse as before, plus edge depth
  if(shimmerSide){const a=.35+.3*Math.sin(performance.now()/120);c2.fillStyle="rgba(240,220,80,"+a.toFixed(3)+")";
   if(shimmerSide==="L")c2.fillRect(x0*CS,y0*CS,CS,(y1-y0+1)*CS);
   if(shimmerSide==="R")c2.fillRect(x1*CS,y0*CS,CS,(y1-y0+1)*CS);
   if(shimmerSide==="T")c2.fillRect(x0*CS,y0*CS,(x1-x0+1)*CS,CS);
-  if(shimmerSide==="B")c2.fillRect(x0*CS,y1*CS,(x1-x0+1)*CS,CS)}
- if(weed){const t=performance.now()/400;
-  c2.fillStyle="#7de07d";c2.beginPath();c2.arc(weed.x*CS+CS/2,weed.y*CS+CS/2,7+Math.sin(t),0,7);c2.fill();
-  c2.strokeStyle="#3f7f3f";c2.lineWidth=2;c2.beginPath();c2.moveTo(weed.x*CS+CS/2,weed.y*CS+CS/2+8);c2.lineTo(weed.x*CS+CS/2,weed.y*CS+CS/2-8);c2.stroke()}
- for(let i=snake.length-1;i>=0;i--){const p=snake[i];
-  c2.fillStyle=i===0?"#a8e070":"#68a850";
-  c2.beginPath();c2.arc(p.x*CS+CS/2,p.y*CS+CS/2,i===0?10:8.5,0,7);c2.fill();
-  if(i===0){c2.fillStyle="#1c2e1c";c2.beginPath();c2.arc(p.x*CS+CS/2+dir.x*4,p.y*CS+CS/2+dir.y*4,2.5,0,7);c2.fill()}}
+  if(shimmerSide==="B")c2.fillRect(x0*CS,y1*CS,(x1-x0+1)*CS,CS);
+  c2.fillStyle="rgba(255,244,150,"+(a*.55).toFixed(3)+")";
+  if(shimmerSide==="L")c2.fillRect(x0*CS,y0*CS,3,(y1-y0+1)*CS);
+  if(shimmerSide==="R")c2.fillRect((x1+1)*CS-3,y0*CS,3,(y1-y0+1)*CS);
+  if(shimmerSide==="T")c2.fillRect(x0*CS,y0*CS,(x1-x0+1)*CS,3);
+  if(shimmerSide==="B")c2.fillRect(x0*CS,(y1+1)*CS-3,(x1-x0+1)*CS,3)}
+ // drifting cloud haze (parallax, decorative only)
+ const nowS=performance.now()/1000;
+ for(const cl of CLOUDS){const cx=(cl.x+nowS*cl.v)%(cv.width+260)-130;
+  c2.fillStyle="rgba(190,210,230,.05)";
+  c2.beginPath();c2.ellipse(cx,cl.y,90*cl.s,26*cl.s,0,0,7);c2.fill();
+  c2.beginPath();c2.ellipse(cx+60*cl.s,cl.y+10*cl.s,60*cl.s,18*cl.s,0,0,7);c2.fill()}
+ if(weed){const t=performance.now()/400;const wx=weed.x*CS+CS/2,wy=weed.y*CS+CS/2,r=7+Math.sin(t);
+  c2.fillStyle="rgba(0,0,0,.3)";c2.beginPath();c2.ellipse(wx,wy+r*.6+3,r*.8,3,0,0,7);c2.fill();
+  const hg=c2.createRadialGradient(wx,wy,1,wx,wy,r+7);
+  hg.addColorStop(0,"rgba(140,255,140,.35)");hg.addColorStop(1,"rgba(140,255,140,0)");
+  c2.fillStyle=hg;c2.beginPath();c2.arc(wx,wy,r+7,0,7);c2.fill();
+  c2.strokeStyle="#3f7f3f";c2.lineWidth=2;c2.beginPath();c2.moveTo(wx,wy+8);c2.lineTo(wx,wy-8);c2.stroke();
+  const wg=c2.createRadialGradient(wx-2,wy-3,1,wx,wy,r);
+  wg.addColorStop(0,"#c8ffb0");wg.addColorStop(.55,"#7de07d");wg.addColorStop(1,"#2f7f3f");
+  c2.fillStyle=wg;c2.beginPath();c2.arc(wx,wy,r,0,7);c2.fill()}
+ for(let i=snake.length-1;i>=0;i--){const p=snake[i];const sx=p.x*CS+CS/2,sy=p.y*CS+CS/2,r=i===0?10:8.5;
+  c2.fillStyle="rgba(0,0,0,.3)";c2.beginPath();c2.ellipse(sx+1.5,sy+3,r*.85,4,0,0,7);c2.fill();
+  const sg=c2.createRadialGradient(sx-r*.35,sy-r*.45,r*.15,sx,sy,r);
+  if(i===0){sg.addColorStop(0,"#e8ffc0");sg.addColorStop(.5,"#a8e070");sg.addColorStop(1,"#3f7030")}
+  else{sg.addColorStop(0,"#b8e898");sg.addColorStop(.5,"#68a850");sg.addColorStop(1,"#2c5828")}
+  if(i===0){c2.save();c2.shadowColor="rgba(168,224,112,.55)";c2.shadowBlur=10}
+  c2.fillStyle=sg;c2.beginPath();c2.arc(sx,sy,r,0,7);c2.fill();
+  if(i===0)c2.restore();
+  c2.strokeStyle=i===0?"rgba(255,255,220,.5)":"rgba(220,255,190,.3)";c2.lineWidth=1.5;
+  c2.beginPath();c2.arc(sx,sy,r-1,Math.PI*1.05,Math.PI*1.95);c2.stroke();
+  if(i===0){c2.fillStyle="#1c2e1c";c2.beginPath();c2.arc(sx+dir.x*4,sy+dir.y*4,2.5,0,7);c2.fill();
+   c2.fillStyle="rgba(255,255,255,.35)";c2.beginPath();c2.arc(sx-3,sy-4,2,0,7);c2.fill()}}
+ // vignette for depth focus
+ const vg=c2.createRadialGradient(cv.width/2,cv.height/2,cv.height*.34,cv.width/2,cv.height/2,cv.height*.82);
+ vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.3)");
+ c2.fillStyle=vg;c2.fillRect(0,0,cv.width,cv.height);
 }
 let last=0;
 function frame(t){requestAnimationFrame(frame);

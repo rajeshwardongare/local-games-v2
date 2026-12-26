@@ -32,3 +32,16 @@ defences on the grass, survive 20 waves across 4 hand-built maps.
 ## Ideas if extended
 More maps, a fifth tower (chain lightning vine), enemy speed-up waves,
 endless mode past wave 20.
+
+## Pseudo-3D visuals
+Render-only depth pass (house style: light from upper-left, like Zenga/Darts/
+Space Invaders pilots). Grass tiles get a subtle bevel grid; the dirt path reads
+as a sunken track (dark inner top/left walls, lit inner bottom/right walls, worn
+rut along the waypoints); towers sit on extruded dirt mounds with ground shadows
+and dome-shaded bodies; enemies and projectiles cast drop shadows (flyers cast a
+farther, softer one — they're airborne); two slow cloud-shadow layers drift over
+the map as a parallax backdrop, and a light vignette frames the garden. The
+static ground is baked once per map into an offscreen canvas and blitted each
+frame. Decorative texture (pebbles, tufts) uses `Math.random` only. No gameplay,
+grid, pathing, hit-area, RNG-order or state change — `update()`, input and
+persistence are untouched.

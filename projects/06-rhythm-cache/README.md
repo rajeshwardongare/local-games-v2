@@ -32,6 +32,15 @@ just gone — the phrase loses a note forever.
   forgiven — you can't get instant-busted by backgrounding the tab.
 - Best score persists in `localStorage` (`rc_best`); SFX toggle `rc_sound`.
 
+## Visuals
+Pseudo-3D look (2026-12-27): gradient backdrop with a three-layer parallax
+starfield drifting on the audio clock; lanes shaded as a depth highway with
+lit dividers and colored edge-flash on press; notes are glowing bolts with
+fading trails and a lit top lip; beat-pulsing gold hit line; glowing pops and
+vignette. DOM chrome gets button/pad bevels and card shadows. Render-only —
+AudioContext scheduling, hit windows, note positions, scoring and the daily
+seed are unchanged (decor uses Math.random only).
+
 ## Ideas if extended
 Per-lane strum patterns, a "hot streak" section that doubles the loot bar,
 shareable daily seed strings.

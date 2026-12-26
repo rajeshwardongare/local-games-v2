@@ -14,6 +14,15 @@ Open `index.html` directly in any browser — fully offline.
 ## Controls
 - **Click / tap / Space** — set power, strike the dip, hold to lift the window while reeling.
 
+## Visuals
+Pseudo-3D look (2026-12-27): sky gradient with parallax clouds and twin hill rows over
+a horizon haze band; depth-graded water with sun rays, rising bubbles and a perspective
+dock (extruded slab, lit lip); swaying reeds; the float gains volume shading, a glow line,
+ripples and a cast splash ring, reeling adds a species-tinted fish shadow; power/reel bars
+become extruded gradient slabs with lit lips; vignette. Render-only — phase machine, cast/
+strike/reel timing and geometry, hit windows, species logic, scoring and storage unchanged;
+decorative drift is Math.random/Date.now only.
+
 ## Saved
 - `hl_fish` — your species collection (counts)
 - `hl_best` — best single catch

@@ -184,39 +184,160 @@ function launch(){
  // so even a light tap now reaches the playfield (charge controls the entry punch)
  ball.vy=-(1050+400*charge);ball.vx=-8;charge=0;state="play";SFX.launch();ev("")}
 
-function draw(){
- c2.fillStyle="#0d1220";c2.fillRect(0,0,420,600);
- // playfield deco
- c2.fillStyle="#10182a";c2.beginPath();c2.arc(210,220,150,0,7);c2.fill();
- c2.strokeStyle="#34405c";c2.lineWidth=3;
- for(const s of SEG){c2.strokeStyle=s[4]==="sling"?"#c87040":"#5a6c8c";
-  c2.beginPath();c2.moveTo(s[0],s[1]);c2.lineTo(s[2],s[3]);c2.stroke()}
- for(let i=0;i<BUMP.length;i++){const[x,y,r]=BUMP[i];
-  c2.fillStyle=bumpFlash[i]>0?"#ffd860":"#3a4c6c";
-  c2.beginPath();c2.arc(x,y,r,0,7);c2.fill();
-  c2.strokeStyle="#88a0c8";c2.stroke()}
- for(let i=0;i<ROLL.length;i++){c2.fillStyle=lit[i]?"#7de07d":"#33405c";
-  c2.beginPath();c2.arc(ROLL[i][0],ROLL[i][1],7,0,7);c2.fill()}
- for(const k in FL){const f=FL[k],t=fTip(f);
-  c2.strokeStyle="#e0d050";c2.lineWidth=11;c2.lineCap="round";
-  c2.beginPath();c2.moveTo(f.px,f.py);c2.lineTo(t.x,t.y);c2.stroke();
-  c2.fillStyle="#e8e8f0";c2.beginPath();c2.arc(f.px,f.py,6,0,7);c2.fill()}
+/* ===== pseudo-3D render helpers — RENDER-ONLY: SEG/BUMP/ROLL/FL geometry,
+   physics, scoring and input are untouched; these only change how things look ===== */
+// extruded rail: dark side face offset down-right, main face on the collision
+// line, lit top bevel — same idea as 35-zenga's drawBlock (render-only)
+function railSeg(x1,y1,x2,y2,base,light,dark){
+ c2.lineCap="round";
+ c2.strokeStyle=dark;c2.lineWidth=8;
+ c2.beginPath();c2.moveTo(x1+2,y1+3);c2.lineTo(x2+2,y2+3);c2.stroke();
+ c2.strokeStyle=base;c2.lineWidth=6;
+ c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2,y2);c2.stroke();
+ c2.strokeStyle=light;c2.lineWidth=1.6;
+ c2.beginPath();c2.moveTo(x1-1,y1-1.4);c2.lineTo(x2-1,y2-1.4);c2.stroke();
  c2.lineCap="butt";
- // plunger
- c2.strokeStyle="#a0a8b8";c2.lineWidth=6;
+}
+// bumper: extruded glowing cylinder — side peeking below, domed cap sheen, catch-light cap
+function drawBumper(x,y,r,fl,now,i){
+ const glow=fl>0?Math.min(1,fl/.3):0;
+ const idle=.5+.5*Math.sin(now*.0018+i*2.4); // gentle idle shimmer (time-based, no rng)
+ if(glow>0){
+  const gg=c2.createRadialGradient(x,y,r*.4,x,y,r+16);
+  gg.addColorStop(0,"rgba(255,216,96,"+(.5*glow).toFixed(3)+")");
+  gg.addColorStop(1,"rgba(255,216,96,0)");
+  c2.fillStyle=gg;c2.beginPath();c2.arc(x,y,r+16,0,7);c2.fill();
+ }
+ c2.fillStyle="#070a12";c2.beginPath();c2.arc(x,y+4,r+1,0,7);c2.fill();   // cylinder side/depth
+ c2.fillStyle=glow>0?"#8a6a20":"#1c2740";c2.beginPath();c2.arc(x,y+3,r+1,0,7);c2.fill();
+ const cg=c2.createRadialGradient(x-r*.35,y-r*.42,r*.12,x,y,r);
+ if(glow>0){cg.addColorStop(0,"#fff6c8");cg.addColorStop(.5,"#ffd860");cg.addColorStop(1,"#c88a20")}
+ else{cg.addColorStop(0,"#6c84ac");cg.addColorStop(.55,"#3a4c6c");cg.addColorStop(1,"#232f48")}
+ c2.fillStyle=cg;c2.beginPath();c2.arc(x,y,r,0,7);c2.fill();
+ c2.strokeStyle=glow>0?"#ffe890":"#88a0c8";c2.lineWidth=2;
+ c2.beginPath();c2.arc(x,y,r,0,7);c2.stroke();
+ c2.save();c2.beginPath();c2.arc(x,y,r,0,7);c2.clip();                    // domed sheen (32-darts style)
+ const sh=c2.createRadialGradient(x-r*.35,y-r*.42,r*.08,x,y,r);
+ sh.addColorStop(0,"rgba(255,255,255,"+(.16+.22*idle*(1-glow)).toFixed(3)+")");
+ sh.addColorStop(.55,"rgba(255,255,255,0)");
+ sh.addColorStop(1,"rgba(0,0,0,.30)");
+ c2.fillStyle=sh;c2.fillRect(x-r,y-r,r*2,r*2);
+ c2.restore();
+ c2.fillStyle="rgba(255,255,255,"+(.45+.3*idle).toFixed(3)+")";           // highlight cap
+ c2.beginPath();c2.ellipse(x-r*.38,y-r*.42,r*.22,r*.13,-.6,0,7);c2.fill();
+}
+// rollover light: recessed socket + domed lens
+function drawRoll(x,y,on){
+ c2.fillStyle="#0a0e18";c2.beginPath();c2.arc(x,y+1.5,7.5,0,7);c2.fill();
+ if(on){
+  const gg=c2.createRadialGradient(x,y,2,x,y,14);
+  gg.addColorStop(0,"rgba(125,224,125,.45)");gg.addColorStop(1,"rgba(125,224,125,0)");
+  c2.fillStyle=gg;c2.beginPath();c2.arc(x,y,14,0,7);c2.fill();
+ }
+ const g=c2.createRadialGradient(x-2,y-2.5,.8,x,y,7);
+ if(on){g.addColorStop(0,"#d8ffd8");g.addColorStop(.5,"#7de07d");g.addColorStop(1,"#2c8a2c")}
+ else{g.addColorStop(0,"#4a5a7c");g.addColorStop(.6,"#33405c");g.addColorStop(1,"#1c2438")}
+ c2.fillStyle=g;c2.beginPath();c2.arc(x,y,7,0,7);c2.fill();
+ c2.strokeStyle=on?"#a8f0a8":"#55648a";c2.lineWidth=1;
+ c2.beginPath();c2.arc(x,y,7,0,7);c2.stroke();
+ c2.fillStyle="rgba(255,255,255,.55)";
+ c2.beginPath();c2.ellipse(x-2.2,y-2.8,1.8,1.1,-.6,0,7);c2.fill();
+}
+// flipper: bevel-shaded capsule (gradient across the arm, lit edge toward the top) + metal pivot dome
+function drawFlipper(f){
+ const t=fTip(f);
+ const dx=t.x-f.px,dy=t.y-f.py,L=Math.hypot(dx,dy)||1;
+ let nx=-dy/L,ny=dx/L;if(ny>0){nx=-nx;ny=-ny} // up-facing unit normal = lit side
+ const mx=(f.px+t.x)/2,my=(f.py+t.y)/2;
+ c2.lineCap="round";
+ c2.strokeStyle="rgba(0,0,0,.55)";c2.lineWidth=13;                          // extruded thickness
+ c2.beginPath();c2.moveTo(f.px+2,f.py+3);c2.lineTo(t.x+2,t.y+3);c2.stroke();
+ const g=c2.createLinearGradient(mx+nx*6,my+ny*6,mx-nx*6,my-ny*6);
+ g.addColorStop(0,"#f8ee8c");g.addColorStop(.45,"#e0d050");g.addColorStop(1,"#7c6e24");
+ c2.strokeStyle=g;c2.lineWidth=11;
+ c2.beginPath();c2.moveTo(f.px,f.py);c2.lineTo(t.x,t.y);c2.stroke();
+ c2.strokeStyle="rgba(255,255,255,.35)";c2.lineWidth=1.5;                   // top-edge catch-light
+ c2.beginPath();c2.moveTo(f.px+nx*4,f.py+ny*4);c2.lineTo(t.x+nx*4,t.y+ny*4);c2.stroke();
+ const pg=c2.createRadialGradient(f.px-2,f.py-2.5,1,f.px,f.py,6);
+ pg.addColorStop(0,"#ffffff");pg.addColorStop(.5,"#c9c9d6");pg.addColorStop(1,"#63637a");
+ c2.fillStyle=pg;c2.beginPath();c2.arc(f.px,f.py,6,0,7);c2.fill();
+ c2.strokeStyle="rgba(0,0,0,.4)";c2.lineWidth=1;
+ c2.beginPath();c2.arc(f.px,f.py,6,0,7);c2.stroke();
+ c2.lineCap="butt";
+}
+function draw(){
+ const now=Date.now();
+ // --- table surface: subtle radial light + deep edges ---
+ const sg=c2.createRadialGradient(210,235,30,210,300,440);
+ sg.addColorStop(0,"#16203a");sg.addColorStop(.55,"#101828");sg.addColorStop(1,"#0a0e1a");
+ c2.fillStyle=sg;c2.fillRect(0,0,420,600);
+ // playfield deco arch zone — soft glow instead of flat disc
+ const dg=c2.createRadialGradient(210,220,10,210,220,150);
+ dg.addColorStop(0,"rgba(100,130,190,.12)");dg.addColorStop(1,"rgba(100,130,190,0)");
+ c2.fillStyle=dg;c2.beginPath();c2.arc(210,220,150,0,7);c2.fill();
+ c2.strokeStyle="rgba(100,130,190,.10)";c2.lineWidth=1.5;
+ c2.beginPath();c2.arc(210,220,150,0,7);c2.stroke();
+ // --- plunger lane: concave channel shading + faint rungs (depth cue) ---
+ const lg=c2.createLinearGradient(372,0,408,0);
+ lg.addColorStop(0,"rgba(0,0,0,.38)");lg.addColorStop(.5,"rgba(130,160,220,.07)");lg.addColorStop(1,"rgba(0,0,0,.38)");
+ c2.fillStyle=lg;c2.fillRect(373,162,34,437);
+ c2.strokeStyle="rgba(255,255,255,.05)";c2.lineWidth=1;
+ for(let y=200;y<596;y+=44){c2.beginPath();c2.moveTo(377,y);c2.lineTo(403,y);c2.stroke()}
+ // --- rails (walls + slings): extruded with lit top bevel ---
+ for(const s of SEG){
+  if(s[4]==="sling"){
+   c2.strokeStyle="rgba(200,112,64,.22)";c2.lineWidth=12;c2.lineCap="round";
+   c2.beginPath();c2.moveTo(s[0],s[1]);c2.lineTo(s[2],s[3]);c2.stroke();c2.lineCap="butt";
+   railSeg(s[0],s[1],s[2],s[3],"#c87040","#f2a468","#33180c");
+  }else{
+   railSeg(s[0],s[1],s[2],s[3],"#5a6c8c","#a8bcdf","#101828");
+  }
+ }
+ // --- rollover lights ---
+ for(let i=0;i<ROLL.length;i++)drawRoll(ROLL[i][0],ROLL[i][1],!!lit[i]);
+ // --- bumpers ---
+ for(let i=0;i<BUMP.length;i++)drawBumper(BUMP[i][0],BUMP[i][1],BUMP[i][2],bumpFlash[i],now,i);
+ // --- flippers ---
+ for(const k in FL)drawFlipper(FL[k]);
+ // --- plunger: shaded rod + coil rings + tip cap (same py2 travel as before) ---
  const py2=596-charge*24;
- c2.beginPath();c2.moveTo(390,600);c2.lineTo(390,py2);c2.stroke();
+ const rg=c2.createLinearGradient(386,0,394,0);
+ rg.addColorStop(0,"#525c70");rg.addColorStop(.5,"#cdd5e0");rg.addColorStop(1,"#454f62");
+ c2.fillStyle=rg;c2.fillRect(387,py2,6,600-py2);
+ c2.strokeStyle="rgba(154,164,180,.9)";c2.lineWidth=1.8;
+ for(const off of[8,14,20]){const y=py2+off;if(y<598){c2.beginPath();c2.ellipse(390,y,6.5,2.2,0,0,Math.PI*2);c2.stroke()}}
+ c2.fillStyle="#e8eef8";c2.beginPath();c2.arc(390,py2-2,4.5,0,7);c2.fill();
  if(state==="ready"){
+  // charge gauge: recessed slot, gradient fill, top glint
+  c2.fillStyle="#080b14";c2.fillRect(343,504,12,70);
   c2.fillStyle="#1b2233";c2.fillRect(344,505,10,68);
-  c2.fillStyle=charge>.85?"#ffd860":"#e2b64c";c2.fillRect(344,573-charge*68,10,Math.max(2,charge*68));
+  const hgt=Math.max(2,charge*68);
+  const fg=c2.createLinearGradient(344,0,354,0);
+  fg.addColorStop(0,"#7c5e1c");fg.addColorStop(.5,charge>.85?"#ffd860":"#e2b64c");fg.addColorStop(1,"#7c5e1c");
+  c2.fillStyle=fg;c2.fillRect(344,573-hgt,10,hgt);
+  c2.fillStyle="rgba(255,255,255,.55)";c2.fillRect(344,573-hgt,10,1.5);
   c2.strokeStyle="#34405c";c2.lineWidth=1;c2.strokeRect(344.5,505.5,9,67);
   c2.textAlign="center";c2.font="700 12px sans-serif";
   if(charging){c2.fillStyle="#ffd860";c2.fillText("RELEASE!",390,552)}
   else if(Date.now()%1200<700){c2.fillStyle="#a8b4cc";c2.font="700 13px sans-serif";c2.fillText("HOLD SPACE or LAUNCH, then RELEASE",210,548)}
   c2.textAlign="start"}
- // ball
- c2.fillStyle="#d8e0f0";c2.beginPath();c2.arc(ball.x,ball.y,R,0,7);c2.fill();
- c2.fillStyle="rgba(255,255,255,.5)";c2.beginPath();c2.arc(ball.x-3,ball.y-3,3,0,7);c2.fill();
+ // --- ball: soft moving shadow + chrome sphere with radial shading ---
+ c2.fillStyle="rgba(0,0,0,.18)";
+ c2.beginPath();c2.ellipse(ball.x+4,ball.y+6,R*1.25,R*.7,0,0,7);c2.fill();
+ c2.fillStyle="rgba(0,0,0,.30)";
+ c2.beginPath();c2.ellipse(ball.x+3,ball.y+5,R*.95,R*.5,0,0,7);c2.fill();
+ const bg=c2.createRadialGradient(ball.x-3.2,ball.y-3.6,1.2,ball.x,ball.y,R+1);
+ bg.addColorStop(0,"#ffffff");bg.addColorStop(.35,"#d8e0f0");bg.addColorStop(.75,"#8a98b4");bg.addColorStop(1,"#4a5670");
+ c2.fillStyle=bg;c2.beginPath();c2.arc(ball.x,ball.y,R,0,7);c2.fill();
+ c2.strokeStyle="rgba(255,255,255,.25)";c2.lineWidth=1;
+ c2.beginPath();c2.arc(ball.x,ball.y,R-.5,0,7);c2.stroke();
+ c2.fillStyle="rgba(255,255,255,.85)";
+ c2.beginPath();c2.arc(ball.x-3.2,ball.y-3.6,2.2,0,7);c2.fill();
+ // --- table frame bevel + vignette ---
+ c2.strokeStyle="rgba(255,255,255,.05)";c2.lineWidth=2;c2.strokeRect(3,3,414,594);
+ const vg=c2.createRadialGradient(210,290,150,210,300,430);
+ vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.30)");
+ c2.fillStyle=vg;c2.fillRect(0,0,420,600);
 }
 let last=0;
 function frame(t){requestAnimationFrame(frame);

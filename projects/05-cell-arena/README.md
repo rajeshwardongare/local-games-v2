@@ -31,6 +31,14 @@ cells captures it, and the same goes for the enemy.
 - Win/loss record persists in `localStorage` (`ca_wins`, `ca_losses`);
   Web Audio SFX toggle under `ca_sound`.
 
+## Visuals
+Pseudo-3D look (2026-12-27): gradient arena-floor backdrop with faint grid
+texture, drifting spore motes (`Math.random` only), living cells drawn as
+extruded slabs — drop shadow, team-coloured glow halo, lit top face, dark
+right side, gradient front with top-lip catch-light and seam shading — plus a
+vignette for focus. Render-only — Life rules, pattern/AI logic, hit-testing,
+energy/tick state and the save keys are unchanged.
+
 ## Ideas if extended
 Shared-energy mode, pattern unlocks per difficulty, a "quiescence" bonus
 when your region stops changing.

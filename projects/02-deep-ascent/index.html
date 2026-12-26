@@ -9,17 +9,19 @@
   *{box-sizing:border-box;margin:0;padding:0;}
   body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:12px;-webkit-user-select:none;user-select:none;}
-  h1{font-size:1.5rem;font-weight:900;letter-spacing:.14em;color:var(--cy);}
+  h1{font-size:1.5rem;font-weight:900;letter-spacing:.14em;color:var(--cy);text-shadow:0 0 18px rgba(79,195,232,.35);}
   .sub{color:#6d7f92;font-size:.83rem;margin:3px 0 10px;}
   .hidden{display:none !important;}
   button{font-family:inherit;background:#0e1826;border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-weight:700;font-size:.85rem;cursor:pointer;color:var(--ink);}
   button:hover{border-color:var(--cy);}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;}
   #hud{display:flex;gap:12px;font-weight:700;font-size:.85rem;margin-bottom:6px;flex-wrap:wrap;justify-content:center;font-variant-numeric:tabular-nums;}
-  .meter{min-width:110px;} .meter i{display:inline-block;height:8px;width:100%;background:#182838;border-radius:4px;overflow:hidden;vertical-align:middle;}
-  .meter i b{display:block;height:100%;}
-  #mO2 b{background:#4fc3e8;} #mHull b{background:#e07a4f;} #mLamp b{background:#e2c14c;}
-  canvas{border-radius:10px;border:1px solid var(--line);background:#020508;touch-action:none;width:min(96vw,730px);height:auto;}
+  .meter{min-width:110px;} .meter i{display:inline-block;height:8px;width:100%;background:#182838;border-radius:4px;overflow:hidden;vertical-align:middle;box-shadow:inset 0 1px 3px rgba(0,0,0,.6);}
+  .meter i b{display:block;height:100%;border-radius:4px;}
+  #mO2 b{background:linear-gradient(90deg,#2a8db3,#4fc3e8);box-shadow:0 0 6px rgba(79,195,232,.45);}
+  #mHull b{background:linear-gradient(90deg,#a3532f,#e07a4f);box-shadow:0 0 6px rgba(224,122,79,.45);}
+  #mLamp b{background:linear-gradient(90deg,#9c8229,#e2c14c);box-shadow:0 0 6px rgba(226,193,76,.45);}
+  canvas{border-radius:10px;border:1px solid var(--line);background:#020508;touch-action:none;width:min(96vw,730px);height:auto;box-shadow:0 0 34px rgba(79,195,232,.08);}
   #overlay{position:fixed;inset:0;background:rgba(6,11,20,.94);display:flex;align-items:center;justify-content:center;z-index:6;}
   #overlay .card{background:#0e1826;border:1px solid var(--line);border-radius:14px;padding:24px 30px;text-align:center;}
   #overlay .big{font-weight:900;font-size:1.2rem;color:var(--cy);}
@@ -194,47 +196,211 @@ function die(why){
 }
 
 // ---------- render ----------
+/* Pseudo-3D pass — RENDER ONLY. Parallax trench-wall layers, depth-graded water
+   (black → indigo → abyssal violet per the design doc), surface light shafts that
+   fade with depth, z-scaled marine snow + bioluminescent motes, volumetric
+   rocks/pickups/vessel (drop shadows + lit gradients), depth-linked vignette.
+   Collision geometry is untouched: near walls still trace wallXs(camY+sy) exactly,
+   rocks/pickups still draw at their hit radius, the vessel keeps its (G.x, H/2, R)
+   footprint, and the lamp-punch radius formula is unchanged. All decorative
+   randomness is Math.random()-only (fx), never the seeded/daily rng. */
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
-function render(){
-  const camY=G.y-H/2;
-  ctx.fillStyle="#020508";ctx.fillRect(0,0,W,H);
-  // walls
-  ctx.fillStyle="#122031";
+function lerp(a,b,t){return a+(b-a)*t;}
+function mixc(c1,c2,t){return [Math.round(lerp(c1[0],c2[0],t)),Math.round(lerp(c1[1],c2[1],t)),Math.round(lerp(c1[2],c2[2],t))];}
+function rgba(c,a){return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")";}
+// [shallow, abyssal] colour pairs — grade(p, dk) lerps them by depth (0..1)
+const PAL={
+  waterTop:[[8,20,34],[12,7,28]], waterMid:[[4,11,20],[8,4,20]], waterBot:[[2,5,8],[4,2,12]],
+  wallTop:[[24,42,62],[22,18,46]], wallBot:[[14,26,40],[12,9,30]],
+  far:[[9,17,28],[8,5,20]], mid:[[13,25,40],[11,8,28]],
+  punch:[[2,5,8],[7,3,16]],
+  rockLit:[[52,80,110],[46,38,86]], rockMid:[[28,49,71],[26,22,54]], rockDark:[[12,22,34],[10,8,26]]
+};
+function grade(p,t){return mixc(p[0],p[1],t);}
+
+let fx=null; // decorative particle state — Math.random only, never seeded rng
+function fxInit(){
+  fx={snow:[],shafts:[],motes:[]};
+  for(let i=0;i<64;i++)fx.snow.push({x:Math.random()*W,y:Math.random()*(H+40),z:0.3+Math.random()*0.7,ph:Math.random()*6.283});
+  for(let i=0;i<5;i++)fx.shafts.push({x:40+Math.random()*(W-80),w:44+Math.random()*72,tilt:(Math.random()-0.5)*0.36,ph:Math.random()*6.283});
+  for(let i=0;i<14;i++)fx.motes.push({x:Math.random()*W,y:Math.random()*(H+40),z:0.4+Math.random()*0.6,ph:Math.random()*6.283,hue:Math.random()<0.5?[150,230,255]:[190,150,255]});
+}
+
+// Parallax rock layer: samples the SAME pure wallXs() at a slower camera rate
+// (fy = camY*par + sy). `inset` pulls both edges inward by a fraction of the gap
+// so the layer peeks through the near trench gap — distant walls down-trench.
+// Pure drawing; hit-testing still uses wallXs(G.y) unchanged.
+function drawFarWalls(camY,par,inset,oxA,oxF,oxPh,fill,alpha){
+  ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=fill;
+  ctx.beginPath();
   for(const side of[0,1]){
-    ctx.beginPath();
+    ctx.moveTo(side?W:-40,0);
+    for(let sy=-8;sy<=H+8;sy+=8){
+      const fy=camY*par+sy,p=wallXs(fy),g=p[1]-p[0];
+      const ox=oxA*Math.sin(fy*oxF+oxPh); // organic horizontal wander
+      ctx.lineTo(side?p[1]-g*inset+ox:p[0]+g*inset+ox,sy);
+    }
+    ctx.lineTo(side?W:-40,H);ctx.closePath();
+  }
+  ctx.fill();ctx.restore();
+}
+
+// Drifting matter (marine snow): world-anchored, per-particle z drives parallax
+// rate + size + alpha. `front` pass draws bigger/brighter specks near the camera.
+function drawDrift(list,t,camY,lo,hi,front){
+  const span=H+40;
+  for(const p of list){
+    if(p.z<lo||p.z>=hi)continue;
+    let sy=(p.y-camY*p.z)%span;if(sy<0)sy+=span;sy-=20;
+    const sx=p.x+Math.sin(t*0.0004+p.ph)*9*p.z;
+    const r=(0.5+p.z*1.7)*(front?1.2:1);
+    const a=(0.06+0.22*p.z)*(front?1.3:1);
+    ctx.fillStyle=front?rgba([195,220,240],a.toFixed(3)):rgba([170,200,225],a.toFixed(3));
+    ctx.beginPath();ctx.arc(sx,sy,r,0,7);ctx.fill();
+  }
+}
+
+function render(){
+  if(!fx)fxInit();
+  const t=performance.now(),camY=G.y-H/2,dy=H/2;
+  const dk=Math.min(1,G.depth/600); // depth grade: 0 = surface water, 1 = abyssal
+  // water column: vertical gradient, hue shifts indigo → violet with depth
+  const wg=ctx.createLinearGradient(0,0,0,H);
+  wg.addColorStop(0,rgba(grade(PAL.waterTop,dk),1));
+  wg.addColorStop(0.55,rgba(grade(PAL.waterMid,dk),1));
+  wg.addColorStop(1,rgba(grade(PAL.waterBot,dk),1));
+  ctx.fillStyle=wg;ctx.fillRect(0,0,W,H);
+  // surface light shafts: gentle sway, fade out entirely by ~260 m
+  const sf=Math.max(0,1-G.depth/260);
+  if(sf>0.02){
+    for(const s of fx.shafts){
+      const a=0.05*sf*(0.7+0.3*Math.sin(t*0.0005+s.ph*1.7));
+      ctx.save();
+      ctx.translate(s.x+Math.sin(t*0.00022+s.ph)*26,-10);
+      ctx.rotate(s.tilt*0.22);
+      const lg=ctx.createLinearGradient(0,0,0,H*0.8);
+      lg.addColorStop(0,rgba([150,215,240],a.toFixed(4)));
+      lg.addColorStop(0.55,rgba([150,215,240],(a*0.35).toFixed(4)));
+      lg.addColorStop(1,rgba([150,215,240],0));
+      ctx.fillStyle=lg;
+      ctx.beginPath();
+      ctx.moveTo(-s.w*0.35,0);ctx.lineTo(s.w*0.35,0);ctx.lineTo(s.w*0.8,H*0.8);ctx.lineTo(-s.w*0.8,H*0.8);
+      ctx.closePath();ctx.fill();
+      ctx.restore();
+    }
+  }
+  // far parallax: slow marine snow, then two receding wall layers (hazier + darker)
+  drawDrift(fx.snow,t,camY,0,0.62,false);
+  drawFarWalls(camY,0.5,0.16,22,0.0013,4.1,rgba(grade(PAL.far,dk),1),0.72);
+  drawFarWalls(camY,0.72,0.08,12,0.0021,1.3,rgba(grade(PAL.mid,dk),1),0.85);
+  // near walls: exact gameplay geometry, graded fill + lamp-lit rim on the trench edge
+  ctx.beginPath();
+  for(const side of[0,1]){
     ctx.moveTo(side?W:-40,0);
     for(let sy=-8;sy<=H+8;sy+=8){const wy=camY+sy,[xl,xr]=wallXs(wy);
       ctx.lineTo(side?xr:xl,sy);}
-    ctx.lineTo(side?W:-40,H);ctx.closePath();ctx.fill();
+    ctx.lineTo(side?W:-40,H);ctx.closePath();
   }
-  // items & rocks
+  const wg2=ctx.createLinearGradient(0,0,0,H);
+  wg2.addColorStop(0,rgba(grade(PAL.wallTop,dk),1));
+  wg2.addColorStop(1,rgba(grade(PAL.wallBot,dk),1));
+  ctx.fillStyle=wg2;ctx.fill();
+  ctx.strokeStyle=rgba([120,170,215],(0.26*(1-0.45*dk)).toFixed(3));ctx.lineWidth=1.5;
+  for(const side of[0,1]){
+    ctx.beginPath();
+    for(let sy=-8;sy<=H+8;sy+=8){const wy=camY+sy,[xl,xr]=wallXs(wy);
+      if(sy===-8)ctx.moveTo(side?xr:xl,sy);else ctx.lineTo(side?xr:xl,sy);}
+    ctx.stroke();
+  }
+  // items & rocks — same bands, same radii, now with volume
   const b0=Math.floor((G.y-60)/120),b1=Math.floor((G.y+H)/120)+1;
   for(let b=b0;b<=b1;b++)for(const it of bandItems(b)){
     if(it.taken)continue;
     const sy=it.y-camY;if(sy<-30||sy>H+30)continue;
-    if(it.kind==="rock"){ctx.fillStyle="#1c3147";ctx.beginPath();ctx.arc(it.x,sy,it.r,0,7);ctx.fill();
-      ctx.strokeStyle="#2a4258";ctx.stroke();}
-    else{const col=it.kind==="air"?"#4fc3e8":it.kind==="cell"?"#e2c14c":"#e07a4f";
-      ctx.fillStyle=col;ctx.globalAlpha=0.9;
-      ctx.beginPath();ctx.arc(it.x,sy,it.r,0,7);ctx.fill();ctx.globalAlpha=1;}
+    if(it.kind==="rock"){
+      ctx.fillStyle="rgba(0,0,0,0.4)"; // drop shadow (volume)
+      ctx.beginPath();ctx.arc(it.x+3,sy+4,it.r,0,7);ctx.fill();
+      const rg=ctx.createRadialGradient(it.x-it.r*0.35,sy-it.r*0.4,it.r*0.15,it.x,sy,it.r);
+      rg.addColorStop(0,rgba(grade(PAL.rockLit,dk),1)); // lit from above (surface)
+      rg.addColorStop(0.6,rgba(grade(PAL.rockMid,dk),1));
+      rg.addColorStop(1,rgba(grade(PAL.rockDark,dk),1));
+      ctx.fillStyle=rg;ctx.beginPath();ctx.arc(it.x,sy,it.r,0,7);ctx.fill();
+      ctx.strokeStyle="rgba(130,170,210,0.16)";ctx.lineWidth=1;ctx.stroke();
+    }else{
+      // bioluminescent pickup: glowing core + pulsing halo (radius stays = hit radius)
+      const col=it.kind==="air"?[79,195,232]:it.kind==="cell"?[226,193,76]:[224,122,79];
+      const ph=(it.x*0.37+it.y*0.11)%6.283;
+      const pulse=0.75+0.25*Math.sin(t*0.004+ph);
+      ctx.save();
+      ctx.shadowColor=rgba(col,(0.85*pulse).toFixed(3));ctx.shadowBlur=14;
+      const rg=ctx.createRadialGradient(it.x-it.r*0.3,sy-it.r*0.35,1,it.x,sy,it.r);
+      rg.addColorStop(0,"rgba(255,255,255,0.95)");
+      rg.addColorStop(0.4,rgba(col,0.95));
+      rg.addColorStop(1,rgba(col,0.5));
+      ctx.fillStyle=rg;ctx.globalAlpha=0.92;
+      ctx.beginPath();ctx.arc(it.x,sy,it.r,0,7);ctx.fill();
+      ctx.restore();
+    }
   }
-  // bubbles
-  for(const bb of G.bubbles){ctx.strokeStyle="rgba(160,200,230,.4)";ctx.beginPath();
-    ctx.arc(bb.x,bb.y-camY,bb.r,0,7);ctx.stroke();}
-  // diver
-  const dy=H/2;
-  ctx.fillStyle="#dfe9f2";ctx.beginPath();ctx.arc(G.x,dy,R,0,7);ctx.fill();
-  ctx.fillStyle="#4fc3e8";ctx.fillRect(G.x-3,dy-R-6,6,5);
-  // darkness: punch a hole around the diver
+  // near-camera specks + bioluminescent motes (emerge below ~120 m, in front of walls)
+  drawDrift(fx.snow,t,camY,0.62,1.01,true);
+  const mf=Math.max(0,Math.min(1,(G.depth-120)/220));
+  if(mf>0.02){
+    for(const p of fx.motes){
+      let sy=(p.y-camY*p.z*0.6)%(H+40);if(sy<0)sy+=H+40;sy-=20;
+      const sx=p.x+Math.sin(t*0.0006+p.ph)*12*p.z;
+      const a=0.45*mf*p.z*(0.55+0.45*Math.sin(t*0.003+p.ph*2.3));
+      ctx.save();
+      ctx.shadowColor=rgba(p.hue,a.toFixed(3));ctx.shadowBlur=8;
+      ctx.fillStyle=rgba(p.hue,Math.min(1,a*1.5).toFixed(3));
+      ctx.beginPath();ctx.arc(sx,sy,0.8+p.z*1.4,0,7);ctx.fill();
+      ctx.restore();
+    }
+  }
+  // vessel bubbles: rim + glint, fading with age
+  for(const bb of G.bubbles){
+    const a=Math.max(0,1-bb.age/2),bx=bb.x,by=bb.y-camY;
+    ctx.strokeStyle=rgba([170,210,240],(a*0.45).toFixed(3));
+    ctx.beginPath();ctx.arc(bx,by,bb.r,0,7);ctx.stroke();
+    ctx.fillStyle=rgba([225,242,255],(a*0.5).toFixed(3));
+    ctx.beginPath();ctx.arc(bx-bb.r*0.35,by-bb.r*0.35,Math.max(0.5,bb.r*0.32),0,7);ctx.fill();
+  }
+  // vessel: halo + soft drop shadow + lit hull — same (G.x, H/2, R) footprint
+  const halo=ctx.createRadialGradient(G.x,dy,R*0.4,G.x,dy,R*3.4);
+  if(G.lamp){halo.addColorStop(0,"rgba(255,236,180,0.13)");halo.addColorStop(1,"rgba(255,236,180,0)");}
+  else{halo.addColorStop(0,"rgba(130,200,235,0.09)");halo.addColorStop(1,"rgba(130,200,235,0)");}
+  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(G.x,dy,R*3.4,0,7);ctx.fill();
+  ctx.fillStyle="rgba(0,0,0,0.5)";
+  ctx.beginPath();ctx.arc(G.x+3,dy+4,R,0,7);ctx.fill();
+  const sg=ctx.createLinearGradient(0,dy-R-6,0,dy-R-1); // sail
+  sg.addColorStop(0,"#7fd4ef");sg.addColorStop(1,"#2a8db3");
+  ctx.fillStyle=sg;ctx.fillRect(G.x-3,dy-R-6,6,5);
+  const hg=ctx.createRadialGradient(G.x-R*0.4,dy-R*0.45,R*0.2,G.x,dy,R);
+  hg.addColorStop(0,"#ffffff");hg.addColorStop(0.45,"#dfe9f2");hg.addColorStop(0.8,"#a8bccd");hg.addColorStop(1,"#6d8296");
+  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(G.x,dy,R,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.22)";ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(G.x,dy,R,0,7);ctx.stroke();
+  ctx.fillStyle="rgba(18,38,58,0.85)"; // viewport
+  ctx.beginPath();ctx.arc(G.x+2.5,dy-1,3.2,0,7);ctx.fill();
+  ctx.fillStyle="rgba(140,220,250,0.9)";
+  ctx.beginPath();ctx.arc(G.x+1.6,dy-2,1.1,0,7);ctx.fill();
+  // darkness: punch a hole around the vessel — radius formula UNCHANGED, colour depth-graded
   const lr=G.lamp?Math.max(40,170*G.lampB/100+30):34;
+  const pc=grade(PAL.punch,dk);
   const grd=ctx.createRadialGradient(G.x,dy,lr*0.25,G.x,dy,lr);
-  grd.addColorStop(0,"rgba(2,5,8,0)");grd.addColorStop(1,"rgba(2,5,8,0.97)");
+  grd.addColorStop(0,rgba(pc,0));grd.addColorStop(1,rgba(pc,0.97));
   ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
-  // lamp cone accent
+  // vignette: tunnel vision that deepens with depth
+  const vig=0.2+0.42*Math.min(1,G.depth/700);
+  const vg=ctx.createRadialGradient(W/2,H/2,H*0.32,W/2,H/2,H*0.78);
+  vg.addColorStop(0,"rgba(0,0,4,0)");vg.addColorStop(1,"rgba(0,0,4,"+vig.toFixed(3)+")");
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  // lamp cone accent (geometry unchanged)
   if(G.lamp){ctx.fillStyle="rgba(255,240,180,.06)";
     ctx.beginPath();ctx.moveTo(G.x,dy);ctx.arc(G.x,dy,lr,(-0.7),0.7);ctx.closePath();ctx.fill();}
-  if(G.msgT>0){ctx.fillStyle="#d7e3f0";ctx.font="700 14px system-ui";ctx.textAlign="center";
-    ctx.fillText(G.msg,G.x,dy-24);}
+  if(G.msgT>0){ctx.save();ctx.shadowColor="rgba(0,0,0,0.8)";ctx.shadowBlur=4;
+    ctx.fillStyle="#d7e3f0";ctx.font="700 14px system-ui";ctx.textAlign="center";
+    ctx.fillText(G.msg,G.x,dy-24);ctx.restore();}
 }
 
 // ---------- sound ----------

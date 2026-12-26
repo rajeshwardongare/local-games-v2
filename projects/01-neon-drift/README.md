@@ -36,3 +36,10 @@ You vs the clock and your own ghost, forever.
 ## Ideas if extended
 Engine hum pitched to speed, brake-zone hints, online-shareable ghost
 codes (already compact enough to paste).
+
+## Visuals
+Pseudo-3D look (2026-12-27 wave): deep gradient backdrop with a faint neon
+grid, the road rendered as a slab with an offset drop-shadow under-layer and
+gradient asphalt, and a drop-shadow copy under the car for volume.
+Render-only — physics, spline geometry, lap/ghost logic and touch steering
+are unchanged.

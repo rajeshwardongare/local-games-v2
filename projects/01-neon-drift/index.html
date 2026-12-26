@@ -201,19 +201,40 @@ function ghostPos(el){
 // ---------- render ----------
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
 function drawCar(x,y,a,col,alpha,glow){
+  // drop-shadow copy for volume (render-only)
+  ctx.save();ctx.translate(x+2,y+3);ctx.rotate(a);ctx.globalAlpha=alpha*.45;
+  ctx.fillStyle="#000";ctx.beginPath();
+  ctx.moveTo(11,0);ctx.lineTo(-8,-6);ctx.lineTo(-8,6);ctx.closePath();ctx.fill();
+  ctx.restore();ctx.globalAlpha=1;
   ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.globalAlpha=alpha;
   if(glow){ctx.shadowColor=col;ctx.shadowBlur=10;}
   ctx.fillStyle=col;ctx.beginPath();
   ctx.moveTo(11,0);ctx.lineTo(-8,-6);ctx.lineTo(-8,6);ctx.closePath();ctx.fill();
   ctx.restore();ctx.globalAlpha=1;
 }
+let bgGrad=null,roadGrad=null,vgGrad=null; // cached gradients (visuals only)
 function render(){
-  ctx.clearRect(0,0,W,H);
   const B=R.tr.built,N=R.N;
-  // road fill band
+  // backdrop: deep gradient + faint neon grid
+  if(!bgGrad){bgGrad=ctx.createLinearGradient(0,0,0,H);
+    bgGrad.addColorStop(0,"#0a0d14");bgGrad.addColorStop(1,"#0e1420");}
+  ctx.fillStyle=bgGrad;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(55,213,224,.045)";ctx.lineWidth=1;
+  ctx.beginPath();
+  for(let x=0;x<=W;x+=40){ctx.moveTo(x,0);ctx.lineTo(x,H)}
+  for(let y=0;y<=H;y+=40){ctx.moveTo(0,y);ctx.lineTo(W,y)}
+  ctx.stroke();
+  // road slab: offset shadow under-layer (thickness), then gradient surface
+  ctx.beginPath();
+  for(let i=0;i<=N;i++){const p=B.pts[i%N];i?ctx.lineTo(p[0],p[1]+4):ctx.moveTo(p[0],p[1]+4);}
+  ctx.closePath();ctx.lineWidth=ROAD_HALF*2;ctx.lineJoin="round";
+  ctx.strokeStyle="rgba(0,0,0,.5)";ctx.stroke();ctx.lineJoin="miter";
   ctx.beginPath();
   for(let i=0;i<=N;i++){const p=B.pts[i%N];i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);}
-  ctx.closePath();ctx.lineWidth=ROAD_HALF*2;ctx.lineJoin="round";ctx.strokeStyle="#1a2230";ctx.stroke();ctx.lineJoin="miter";
+  ctx.closePath();ctx.lineWidth=ROAD_HALF*2;ctx.lineJoin="round";
+  if(!roadGrad){roadGrad=ctx.createLinearGradient(0,0,0,H);
+    roadGrad.addColorStop(0,"#242f44");roadGrad.addColorStop(1,"#151c2a");}
+  ctx.strokeStyle=roadGrad;ctx.stroke();ctx.lineJoin="miter";
   // edges
   for(const side of[-1,1]){
     ctx.beginPath();

@@ -19,6 +19,14 @@ misses one. Fully offline — open `index.html` directly in any browser.
 - **Daily Hop** — platforms are seeded from today's date, so everyone gets the
   same layout. Its own best score is kept.
 
+## Visuals
+Pseudo-3D look (2026-12-27 wave): sky gradient with three parallax star
+layers and drifting cloud bands; platforms are extruded slabs (`PLAT_D`
+depth) with drop shadows, lit top lips and side shading via a `shade()`
+helper; the ember is a glowing radial-gradient sphere with a contact shadow;
+vignette for depth focus. Render-only — physics, platform spawning (including
+the daily seed) and touch steering are unchanged.
+
 ## Saved
 - `sh_best` — best altitude (free play)
 - `sh_daily` — best altitude (daily)

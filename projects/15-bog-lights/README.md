@@ -12,4 +12,12 @@ no question marks, flags only.
 
 **Sizes:** Small radius 3 (37 hexes, 5 wisps) · Medium 4 (61, 10) · Large 5 (91, 16).
 
+## Visuals
+Pseudo-3D look (2026-12-27): night-bog gradient backdrop with drifting mist
+layers, distant wisp glows and reed silhouettes; hex tiles are extruded with
+lit top faces and catch-light rims (revealed cells read sunken); flags and
+wisps glow via `shadowBlur`, plus a vignette and win/lose flash. Decor uses
+`Math.random` only. Render-only — hex geometry, picking, mine placement,
+safe-first-click, flood fill, daily seeding, scoring and storage unchanged.
+
 **Saved:** best time per size in `bl_best` (JSON), sound `bl_sound`.

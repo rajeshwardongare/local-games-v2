@@ -267,6 +267,8 @@ class Player {
 
     draw() {
         if (!this.alive) return;
+        // volume: dark offset drop shadow, then the lit cannon
+        drawSprite(PLAYER_BUFFER, this.x + 2, this.y + 3, SPRITE_SCALE, 'rgba(0,0,0,0.55)');
         drawSprite(PLAYER_BUFFER, this.x, this.y, SPRITE_SCALE, '#00ff00');
 
         // Flashing engine glow.
@@ -311,6 +313,8 @@ class Alien {
             this.spriteKey === 'row0' ? 'row1' : 'row0'
         );
         const colors = { row0: '#ff44aa', row1: '#44ddff', row2: '#ffdd44' };
+        // volume: dark offset copy reads as a drop shadow, lit sprite on top
+        drawSprite(ALIEN_BUFFERS[key], this.x + 2, this.y + 3, SPRITE_SCALE, 'rgba(0,0,0,0.55)');
         drawSprite(ALIEN_BUFFERS[key], this.x, this.y, SPRITE_SCALE, colors[key]);
     }
 }
@@ -338,8 +342,19 @@ class Bullet {
     }
 
     draw(ctx) {
-        ctx.fillStyle = this.isPlayerBullet ? '#00ffff' : '#ff3333';
+        const col = this.isPlayerBullet ? '#00ffff' : '#ff3333';
+        // fading trail opposite the direction of travel
+        const dir = this.speed < 0 ? 1 : -1;
+        ctx.globalAlpha = 0.3;
+        ctx.fillStyle = col;
+        ctx.fillRect(this.x, this.y + dir * this.height, this.width, this.height * 0.8);
+        ctx.globalAlpha = 1;
+        // glowing bolt
+        ctx.save();
+        ctx.shadowColor = col; ctx.shadowBlur = 10;
+        ctx.fillStyle = col;
         ctx.fillRect(this.x, this.y, this.width, this.height);
+        ctx.restore();
     }
 }
 
@@ -419,9 +434,11 @@ function setupAlienGrid() {
 function makeStars() {
     state.stars = [];
     for (let i = 0; i < 90; i++) {
+        const z = 0.35 + Math.random() * 0.65; // depth layer: 0.35 far/dim → 1 near/bright
         state.stars.push({
             x: Math.random() * CANVAS_WIDTH,
             y: Math.random() * CANVAS_HEIGHT,
+            z,
             phase: Math.random() * Math.PI * 2
         });
     }
@@ -504,11 +521,24 @@ function updateUI(ctx) {
     ctx.textAlign = 'left';
 }
 
+// Nebula backdrop: two soft colored glows give the void depth behind the starfield.
+function drawNebula(ctx) {
+    let g = ctx.createRadialGradient(CANVAS_WIDTH * 0.25, CANVAS_HEIGHT * 0.3, 0, CANVAS_WIDTH * 0.25, CANVAS_HEIGHT * 0.3, 320);
+    g.addColorStop(0, 'rgba(70,20,140,0.20)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    g = ctx.createRadialGradient(CANVAS_WIDTH * 0.8, CANVAS_HEIGHT * 0.62, 0, CANVAS_WIDTH * 0.8, CANVAS_HEIGHT * 0.62, 280);
+    g.addColorStop(0, 'rgba(0,90,140,0.16)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+}
+
+// Parallax starfield: near stars are bigger/brighter and drift faster (forward-motion depth).
 function drawStars(ctx, time) {
     for (const star of state.stars) {
-        const alpha = 0.25 + 0.25 * Math.sin(time * 0.003 + star.phase);
-        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-        ctx.fillRect(star.x, star.y, 2, 2);
+        const tw = 0.5 + 0.5 * Math.sin(time * 0.003 + star.phase);
+        const alpha = (0.15 + 0.45 * star.z) * (0.6 + 0.4 * tw);
+        const s = 1 + star.z * 1.6;
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        ctx.fillRect(star.x, star.y, s, s);
     }
 }
 
@@ -518,6 +548,7 @@ function draw(ctx, time) {
 
     if (!state.running) return;
 
+    drawNebula(ctx);
     drawStars(ctx, time);
 
     for (const explosion of state.explosions) explosion.draw(ctx);
@@ -538,6 +569,12 @@ function draw(ctx, time) {
 
 function update(dt) {
     if (!state.running || state.gameOver || state.waveCleared) return;
+
+    // parallax drift: near stars fall faster than far ones (depth cue)
+    for (const star of state.stars) {
+        star.y += star.z * 14 * dt;
+        if (star.y > CANVAS_HEIGHT) { star.y = 0; star.x = Math.random() * CANVAS_WIDTH; }
+    }
 
     state.player.handleInput(dt);
     moveAliens(dt);

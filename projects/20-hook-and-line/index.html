@@ -10,18 +10,18 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
 #toolbar{width:100%;max-width:560px;display:flex;gap:10px;align-items:center;padding:10px 14px}
 #toolbar b{font-size:17px;letter-spacing:2px}
-button{background:#16283a;color:var(--fg);border:1px solid #2c5070;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
-button:hover{background:#1e3a52}
+button{background:linear-gradient(#1d3450,#16283a);color:var(--fg);border:1px solid #2c5070;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 0 #0a1622}
+button:hover{background:linear-gradient(#26466a,#1e3a52)}
 section{width:100%;max-width:560px;padding:0 14px 24px}
 .hidden{display:none!important}
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:5}
-#obox{background:#10202e;border:1px solid #2c5070;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px}
+#obox{background:linear-gradient(#152a3c,#10202e);border:1px solid #2c5070;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 34px rgba(0,0,0,.5)}
 h1{font-size:24px;margin:4px 0}
 .dim{color:var(--dim)}
 kbd{background:#16283a;border:1px solid #2c5070;border-radius:4px;padding:1px 6px;font-family:inherit}
 #hud{display:flex;gap:16px;margin:8px 0;color:var(--dim)}
 #hud b{color:var(--fg);font-size:16px}
-canvas{background:#0d1a26;border:1px solid #2c5070;border-radius:6px}
+canvas{background:#0d1a26;border:1px solid #2c5070;border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05)}
 #msg{margin:6px 0;min-height:22px;font-weight:bold}
 table#coll{border-collapse:collapse;margin:10px 0;font-size:13px}
 table#coll td{border:1px solid #2c5070;padding:4px 10px}
@@ -158,39 +158,207 @@ function update(dt){
  }
  duckT-=dt;if(duckT<=0){duckT=3+Math.random()*4;if(phase==="wait")SFX.duck()}}
 
-function draw(){
+// --- pseudo-3D render decor (visuals only; never read by gameplay logic — all drift is Math.random/Date.now) ---
+const HZ=120; // horizon line (was the old sky/water split)
+const TINTS=["#a8bccd","#e08048","#9ab6d6","#c9a842","#b4bcc8","#7fa050","#c89455","#6f9c58","#7d6c58","#5d6d7c","#c2d4e2","#8d7250"]; // per-species shadow tint
+function shade(hex,amt){ // lighten (amt>0) / darken (amt<0) a #rrggbb
+ const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+ if(amt>=0){r+=(255-r)*amt;g+=(255-g)*amt;b+=(255-b)*amt}else{r*=1+amt;g*=1+amt;b*=1+amt}
+ return "rgb("+(r|0)+","+(g|0)+","+(b|0)+")";
+}
+let decor=null,splash=null,rPrev="";
+function initDecor(){
+ const clouds=[];for(let i=0;i<4;i++)clouds.push({bx:Math.random()*(W+160),y:14+Math.random()*58,s:.6+Math.random()*.7,sp:3+Math.random()*5,a:.05+Math.random()*.05});
+ const far=[],near=[];
+ for(let i=0;i<5;i++)far.push({x:(i+.5)*W/5+(Math.random()*30-15),r:30+Math.random()*26});
+ for(let i=0;i<4;i++)near.push({x:(i+.5)*W/4+(Math.random()*36-18),r:20+Math.random()*18});
+ const rays=[];for(let i=0;i<3;i++)rays.push({x:40+i*150+Math.random()*50,w:24+Math.random()*20,lean:Math.random()*28-14,ph:Math.random()*6.28});
+ const bubbles=[];for(let i=0;i<12;i++)bubbles.push({x:Math.random()*W,off:Math.random()*(H-HZ-14),r:1+Math.random()*2,sp:14+Math.random()*20,wob:Math.random()*6.28});
+ decor={clouds:clouds,far:far,near:near,rays:rays,bubbles:bubbles};
+}
+function label(txt,x,y){const g=c2;g.fillStyle="rgba(0,0,0,.55)";g.fillText(txt,x+1,y+1);g.fillStyle="#8ab0c8";g.fillText(txt,x,y)}
+function drawScene(now){
  const g=c2;
- g.fillStyle="#0d1a26";g.fillRect(0,0,W,H);
- const sky=g.createLinearGradient?null:null;
- g.fillStyle="#122434";g.fillRect(0,0,W,120);
- g.fillStyle="#0f1e2c";g.fillRect(0,120,W,H-120);
- // reeds
- g.fillStyle="#1c3a28";g.fillRect(0,96,60,28);g.fillRect(W-70,100,70,26);
- // float
+ // sky gradient — deep overhead, hazy toward the horizon
+ const sky=g.createLinearGradient(0,0,0,HZ);
+ sky.addColorStop(0,"#0d1e2e");sky.addColorStop(.72,"#132c40");sky.addColorStop(1,"#1c4258");
+ g.fillStyle=sky;g.fillRect(0,0,W,HZ);
+ // parallax clouds (time-based drift)
+ for(const cl of decor.clouds){
+  const span=W+160,x=((cl.bx+now*cl.sp)%span+span)%span-80;
+  g.fillStyle="rgba(150,190,215,"+cl.a.toFixed(3)+")";
+  g.beginPath();g.ellipse(x,cl.y,44*cl.s,11*cl.s,0,0,7);g.fill();
+  g.beginPath();g.ellipse(x-24*cl.s,cl.y+4*cl.s,24*cl.s,8*cl.s,0,0,7);g.fill();
+  g.beginPath();g.ellipse(x+26*cl.s,cl.y+5*cl.s,28*cl.s,9*cl.s,0,0,7);g.fill()}
+ // hills sunk below the horizon — far row hazier, near row darker (layered depth)
+ g.fillStyle="#1a3c50";for(const h of decor.far){g.beginPath();g.arc(h.x,HZ+8,h.r,0,7);g.fill()}
+ g.fillStyle="#12303f";for(const h of decor.near){g.beginPath();g.arc(h.x,HZ+10,h.r,0,7);g.fill()}
+ // horizon haze band
+ const hzg=g.createLinearGradient(0,HZ-64,0,HZ);
+ hzg.addColorStop(0,"rgba(140,190,215,0)");hzg.addColorStop(1,"rgba(140,190,215,.12)");
+ g.fillStyle=hzg;g.fillRect(0,HZ-64,W,64);
+ // water: lit at the horizon, darkening with depth toward the camera
+ const wg=g.createLinearGradient(0,HZ,0,H);
+ wg.addColorStop(0,"#1a4256");wg.addColorStop(.38,"#0e2634");wg.addColorStop(1,"#050c13");
+ g.fillStyle=wg;g.fillRect(0,HZ,W,H-HZ);
+ g.fillStyle="rgba(190,225,245,.28)";g.fillRect(0,HZ,W,1); // water-line glint
+ // sun rays through the water (slow shimmer)
+ for(const ry of decor.rays){
+  const a=.05+.03*Math.sin(now*.5+ry.ph),x0=ry.x+Math.sin(now*.3+ry.ph)*4;
+  const lg=g.createLinearGradient(0,HZ,0,H);
+  lg.addColorStop(0,"rgba(170,220,240,"+a.toFixed(3)+")");lg.addColorStop(1,"rgba(170,220,240,0)");
+  g.fillStyle=lg;
+  g.beginPath();g.moveTo(x0,HZ+2);g.lineTo(x0+ry.w,HZ+2);g.lineTo(x0+ry.w+ry.lean+16,H);g.lineTo(x0+ry.lean-8,H);g.closePath();g.fill()}
+ // bubbles rising (pure time-based wrap — decorative only)
+ for(const b of decor.bubbles){
+  const y=H-8-((b.off+now*b.sp)%(H-HZ-14)),x=b.x+Math.sin(now*1.6+b.wob)*5;
+  g.fillStyle="rgba(190,225,245,"+(.15*Math.min(1,(y-HZ)/26)).toFixed(3)+")";
+  g.beginPath();g.arc(x,y,b.r,0,7);g.fill()}
+ drawReeds(now);
+ drawDock();
+}
+function drawReeds(now){
+ const g=c2;
+ // base shade where the clumps meet the water
+ g.fillStyle="rgba(0,0,0,.25)";
+ g.beginPath();g.ellipse(30,HZ+4,32,4,0,0,7);g.fill();
+ g.beginPath();g.ellipse(W-36,HZ+5,36,4,0,0,7);g.fill();
+ for(const cl of[[2,56,122],[W-68,64,124]]){
+  for(let i=0;i<7;i++){
+   const bx=cl[0]+4+i*(cl[1]-8)/6,hgt=22+((i*53)%20),sw=Math.sin(now*.8+i*1.7)*.05;
+   g.save();g.translate(bx,cl[2]);g.rotate(sw);
+   const grd=g.createLinearGradient(0,0,0,-hgt);
+   grd.addColorStop(0,"#16301f");grd.addColorStop(1,"#2e5c3a");
+   g.strokeStyle=grd;g.lineWidth=2.4;g.lineCap="round";
+   g.beginPath();g.moveTo(0,2);g.quadraticCurveTo(3,-hgt*.6,7,-hgt);g.stroke();
+   g.restore()}}
+}
+function drawDock(){
+ const g=c2;
+ // water shadow under the far edge
+ g.fillStyle="rgba(0,0,0,.28)";g.beginPath();g.ellipse(52,346,62,7,0,0,7);g.fill();
+ // support posts into the water + surface rings
+ g.fillStyle=shade("#3a2c1e",-.2);g.fillRect(14,332,7,16);g.fillRect(84,332,7,14);
+ g.strokeStyle="rgba(190,225,245,.15)";g.lineWidth=1;
+ g.beginPath();g.ellipse(17,349,9,2.5,0,0,7);g.stroke();
+ g.beginPath();g.ellipse(87,347,9,2.5,0,0,7);g.stroke();
+ // extruded far-edge slab
+ g.fillStyle=shade("#4a3826",-.35);
+ g.beginPath();g.moveTo(6,330);g.lineTo(98,330);g.lineTo(104,342);g.lineTo(2,342);g.closePath();g.fill();
+ // deck top face — perspective trapezoid, lit toward the camera
+ const tg=g.createLinearGradient(0,330,0,H);
+ tg.addColorStop(0,shade("#5a4530",-.18));tg.addColorStop(1,shade("#5a4530",.12));
+ g.fillStyle=tg;
+ g.beginPath();g.moveTo(8,330);g.lineTo(98,330);g.lineTo(136,H);g.lineTo(-16,H);g.closePath();g.fill();
+ // plank seams (perspective spacing)
+ g.strokeStyle="rgba(0,0,0,.35)";g.lineWidth=1.5;
+ for(const py of[344,360,380,404]){const k=(py-330)/90;
+  g.beginPath();g.moveTo(8-24*k,py);g.lineTo(98+38*k,py);g.stroke()}
+ // lit far lip
+ g.fillStyle="rgba(255,235,200,.14)";
+ g.beginPath();g.moveTo(8,330);g.lineTo(98,330);g.lineTo(96,333.5);g.lineTo(10,333.5);g.closePath();g.fill();
+}
+function draw(){
+ const g=c2,now=Date.now()*.001;
+ if(!decor)initDecor();
+ drawScene(now);
+ // float — exact gameplay positions; shading/glow only
  let fx=W/2,fy=170,bob=Math.sin(t*3)*3;
  if(phase==="wait"&&t>=biteAt&&t<=biteAt+.5)bob=14+Math.sin(t*20)*3;
  if(phase==="reel"){fx=W/2;fy=190+Math.sin(t*6)*5}
+ if(phase==="wait"&&rPrev==="cast")splash={t0:now};
+ rPrev=phase;
+ if(splash){const k=(now-splash.t0)/.7;
+  if(k>=1)splash=null;
+  else{g.strokeStyle="rgba(190,225,245,"+(.4*(1-k)).toFixed(3)+")";g.lineWidth=1.5;
+   g.beginPath();g.ellipse(W/2,172,8+k*46,3+k*10,0,0,7);g.stroke();
+   g.beginPath();g.ellipse(W/2,172,4+k*24,1.5+k*5,0,0,7);g.stroke()}}
+ if(phase==="wait"||phase==="reel"){ // ambient surface ripples around the float
+  const bite=phase==="wait"&&t>=biteAt&&t<=biteAt+.5;
+  const rr=bite?10+Math.sin(t*20)*3:7+Math.sin(now*2.4)*2;
+  g.strokeStyle="rgba(190,225,245,"+(bite?.30:.16)+")";g.lineWidth=1;
+  g.beginPath();g.ellipse(fx,fy+bob+5,rr,rr*.32,0,0,7);g.stroke();
+  g.strokeStyle="rgba(190,225,245,"+(bite?.16:.08)+")";
+  g.beginPath();g.ellipse(fx,fy+bob+5,rr*1.8,rr*.55,0,0,7);g.stroke()}
+ if(phase==="reel"&&fish){ // fish shadow pulling below — species-tinted, radial volume + drop shadow
+  const fsx=fx+Math.sin(t*2.3)*34,fsy=fy+46+Math.cos(t*1.9)*10,tc=TINTS[fish.idx];
+  g.fillStyle="rgba(0,0,0,.22)";g.beginPath();g.ellipse(fsx+4,fsy+16,20,5,0,0,7);g.fill();
+  g.save();g.globalAlpha=.6;
+  const fg=g.createRadialGradient(fsx-6,fsy-5,2,fsx,fsy,22);
+  fg.addColorStop(0,shade(tc,.35));fg.addColorStop(.6,tc);fg.addColorStop(1,shade(tc,-.55));
+  g.fillStyle=fg;
+  g.beginPath();g.ellipse(fsx,fsy,19,7.5,Math.sin(t*2.3)*.18,0,7);g.fill();
+  const ta=Math.sin(t*9)*.5;
+  g.fillStyle=shade(tc,-.35);
+  g.beginPath();g.moveTo(fsx+16,fsy);g.lineTo(fsx+27,fsy-6+ta*6);g.lineTo(fsx+27,fsy+6+ta*6);g.closePath();g.fill();
+  g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(fsx,fsy+3,15,3.5,0,0,7);g.fill();
+  g.restore()}
  if(phase!=="done"){
+  // line: soft glow pass + exact core stroke
+  g.strokeStyle="rgba(190,220,240,.10)";g.lineWidth=3;g.beginPath();g.moveTo(W/2,60);g.lineTo(fx,fy-8+bob);g.stroke();
   g.strokeStyle="#5c7c9c";g.lineWidth=1;g.beginPath();g.moveTo(W/2,60);g.lineTo(fx,fy-8+bob);g.stroke();
-  g.fillStyle="#e04040";g.beginPath();g.arc(fx,fy+bob,6,0,7);g.fill();
-  g.fillStyle="#f0f0f0";g.beginPath();g.arc(fx,fy+bob-6,3,0,7);g.fill()}
- if(phase==="cast"){
-  g.fillStyle="#8ab0c8";g.font="14px sans-serif";g.fillText("Cast power",W/2-90,380);
+  // float body: red sphere with volume + white cap + glint + faint water reflection
+  const rg=g.createRadialGradient(fx-2,fy+bob-2,1,fx,fy+bob,6);
+  rg.addColorStop(0,"#ff9080");rg.addColorStop(.55,"#e04040");rg.addColorStop(1,"#7c1c1c");
+  g.fillStyle=rg;g.beginPath();g.arc(fx,fy+bob,6,0,7);g.fill();
+  g.fillStyle="rgba(224,64,64,.22)";g.beginPath();g.ellipse(fx,fy+bob+9,7,2.5,0,0,7);g.fill();
+  const cg=g.createRadialGradient(fx-1,fy+bob-7,.5,fx,fy+bob-6,3);
+  cg.addColorStop(0,"#ffffff");cg.addColorStop(1,"#b8c4cc");
+  g.fillStyle=cg;g.beginPath();g.arc(fx,fy+bob-6,3,0,7);g.fill();
+  g.fillStyle="rgba(255,255,255,.7)";g.beginPath();g.arc(fx-1.5,fy+bob-7.5,.9,0,7);g.fill()}
+ // vignette — depth focus (over scene, under UI chrome)
+ const vg=g.createRadialGradient(W/2,H/2,H*.42,W/2,H/2,H*.85);
+ vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.30)");
+ g.fillStyle=vg;g.fillRect(0,0,W,H);
+ if(phase==="cast"){ // power meter — exact geometry, extruded slab + gradient face + lit lip
+  g.font="14px sans-serif";label("Cast power",W/2-90,380);
+  g.fillStyle="rgba(0,0,0,.45)";g.fillRect(W/2-87,392,240,18); // drop shadow
+  const pg=g.createLinearGradient(0,388,0,406);
+  pg.addColorStop(0,"#0a1826");pg.addColorStop(1,"#13293c");
+  g.fillStyle=pg;g.fillRect(W/2-90,388,240,18); // groove
+  const fg=g.createLinearGradient(0,388,0,406);
+  fg.addColorStop(0,"#7cc8f0");fg.addColorStop(.5,"#48b0e0");fg.addColorStop(1,"#2a7ab0");
+  g.fillStyle=fg;g.fillRect(W/2-90,388,240*power,18);
+  g.fillStyle="rgba(255,255,255,.22)";g.fillRect(W/2-90,388,240*power,2); // lit lip on the fill
+  g.fillStyle="rgba(224,160,64,.30)";g.fillRect(W/2-90+240*dist-4,386,8,22); // marker glow
+  g.fillStyle="#e0a040";g.fillRect(W/2-90+240*dist-2,388,4,18); // distance marker
   g.strokeStyle="#2c5070";g.strokeRect(W/2-90,388,240,18);
-  g.fillStyle="#48b0e0";g.fillRect(W/2-90,388,240*power,18);
-  g.fillStyle="#e0a040";g.fillRect(W/2-90+240*dist-2,388,4,18)}
- else if(phase==="reel"){
+  g.fillStyle="rgba(255,255,255,.10)";g.fillRect(W/2-90,388,240,1)} // groove top rim light
+ else if(phase==="reel"){ // reel bar + gauges — exact geometry, depth styling only
   const bx=W-70,by=60,bh=300;
+  g.fillStyle="rgba(0,0,0,.45)";g.fillRect(bx+3,by+4,40,bh); // extruded drop
+  const bg=g.createLinearGradient(0,by,0,by+bh);
+  bg.addColorStop(0,"#10222f");bg.addColorStop(1,"#0a1620");
+  g.fillStyle=bg;g.fillRect(bx,by,40,bh);
+  g.fillStyle="rgba(0,0,0,.30)";g.fillRect(bx,by,3,bh);g.fillRect(bx+37,by,3,bh); // inner side shade
+  g.fillStyle="rgba(255,255,255,.12)";g.fillRect(bx,by,40,2); // lit top lip
+  const wh=(bh*.2),wy=by+bh-(wP*bh+wh/2);
+  g.fillStyle="rgba(90,220,140,.12)";g.fillRect(bx-3,wy-3,46,wh+6); // window glow
+  const wgg=g.createLinearGradient(0,wy,0,wy+wh);
+  wgg.addColorStop(0,"rgba(120,240,170,.55)");wgg.addColorStop(.5,"rgba(90,220,140,.35)");wgg.addColorStop(1,"rgba(60,180,110,.55)");
+  g.fillStyle=wgg;g.fillRect(bx,wy,40,wh);
+  g.fillStyle="rgba(190,255,215,.5)";g.fillRect(bx,wy,40,1.5);g.fillRect(bx,wy+wh-1.5,40,1.5); // lit window edges
   g.strokeStyle="#2c5070";g.strokeRect(bx,by,40,bh);
-  const wh=(bh*.2);
-  g.fillStyle="rgba(90,220,140,.35)";g.fillRect(bx,by+bh-(wP*bh+wh/2),40,wh);
-  g.fillStyle="#ffd860";g.beginPath();g.arc(bx+20,by+bh-fP*bh,8,0,7);g.fill();
-  g.fillStyle="#8ab0c8";g.font="14px sans-serif";g.fillText(SPECIES[fish.idx][0],20,40);
-  g.fillStyle="#22364a";g.fillRect(20,52,200,10);
-  g.fillStyle="#48c070";g.fillRect(20,52,200*Math.min(1,prog),10);
-  g.fillStyle="#22364a";g.fillRect(20,66,200,6);
-  g.fillStyle="#d05050";g.fillRect(20,66,200*Math.min(1,esc),6);
-  g.fillStyle="#8ab0c8";g.fillText("reel",20,48);g.fillText("tension",20,62)}
+  g.fillStyle="rgba(255,216,96,.18)";g.beginPath();g.arc(bx+20,by+bh-fP*bh,12,0,7);g.fill(); // fish glow
+  const mg=g.createRadialGradient(bx+17,by+bh-fP*bh-3,1,bx+20,by+bh-fP*bh,8);
+  mg.addColorStop(0,"#fff2b0");mg.addColorStop(.6,"#ffd860");mg.addColorStop(1,"#a87818");
+  g.fillStyle=mg;g.beginPath();g.arc(bx+20,by+bh-fP*bh,8,0,7);g.fill();
+  g.font="14px sans-serif";label(SPECIES[fish.idx][0],20,40);
+  // reel gauge — recessed groove, gradient fill, lit bottom lip
+  g.fillStyle="#0c1824";g.fillRect(20,52,200,10);
+  g.fillStyle="rgba(0,0,0,.5)";g.fillRect(20,52,200,2);
+  const rgg=g.createLinearGradient(0,52,0,62);
+  rgg.addColorStop(0,"#6fe090");rgg.addColorStop(1,"#2f9050");
+  g.fillStyle=rgg;g.fillRect(20,52,200*Math.min(1,prog),10);
+  g.fillStyle="rgba(255,255,255,.18)";g.fillRect(20,61,200,1);
+  // tension gauge
+  g.fillStyle="#0c1824";g.fillRect(20,66,200,6);
+  g.fillStyle="rgba(0,0,0,.5)";g.fillRect(20,66,200,1.5);
+  const tg2=g.createLinearGradient(0,66,0,72);
+  tg2.addColorStop(0,"#f07070");tg2.addColorStop(1,"#a03030");
+  g.fillStyle=tg2;g.fillRect(20,66,200*Math.min(1,esc),6);
+  g.fillStyle="rgba(255,255,255,.15)";g.fillRect(20,71,200,1);
+  label("reel",20,48);label("tension",20,62)}
 }
 let last=0;
 function frame(ts){requestAnimationFrame(frame);

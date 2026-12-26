@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#0a1016;--fg:#dfe8ee;--dim:#7e93a3}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+body{margin:0;background:linear-gradient(180deg,#0e1a21 0%,var(--bg) 46%);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
 #toolbar{width:100%;max-width:640px;display:flex;gap:10px;align-items:center;padding:10px 14px}
 #toolbar b{font-size:17px;letter-spacing:2px}
 button{background:#1a2836;color:var(--fg);border:1px solid #33506a;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
@@ -22,7 +22,7 @@ h1{font-size:24px;margin:4px 0}
 kbd{background:#1a2836;border:1px solid #33506a;border-radius:4px;padding:1px 6px;font-family:inherit}
 #hud{display:flex;gap:14px;align-items:center;margin:8px 0;color:var(--dim);flex-wrap:wrap}
 #hud b{color:var(--fg);font-size:16px}
-canvas{background:#0d141c;border:1px solid #24405a;border-radius:6px;cursor:pointer}
+canvas{background:#0d141c;border:1px solid #24405a;border-radius:6px;cursor:pointer;box-shadow:0 0 26px rgba(70,160,160,.14)}
 ul.keys{list-style:none;padding:0;line-height:2.1}
 </style>
 </head>
@@ -126,19 +126,94 @@ function hexPath(x,y,s){c2.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*
  const px=x+s*Math.cos(a),py=y+s*Math.sin(a);if(i)c2.lineTo(px,py);else c2.moveTo(px,py)}c2.closePath()}
 function px(c){return OX+Math.sqrt(3)*S*(c.q+c.r/2)}
 function py(c){return OY+1.5*S*c.r}
-function draw(){
- c2.fillStyle="#0d141c";c2.fillRect(0,0,cv.width,cv.height);
- OX=cv.width/2;OY=cv.height/2;
+/* --- pseudo-3D bog-at-night look (render-only: geometry, picking & gameplay untouched) --- */
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+ if(amt>=0){r+=(255-r)*amt;g+=(255-g)*amt;b+=(255-b)*amt}else{r*=1+amt;g*=1+amt;b*=1+amt}
+ return"rgb("+(r|0)+","+(g|0)+","+(b|0)+")"}
+const HEX_D=4; // tile extrusion depth px — render-only, hit-testing unchanged
+const fx={death:0,win:0}; // render-only flash clocks
+let mist=null,wisps=null,reeds=null,sparks=null; // decor (Math.random) — never read by gameplay
+function initDecor(){const W=cv.width,H=cv.height;
+ mist=[];for(let i=0;i<6;i++)mist.push({x:Math.random()*W,y:30+Math.random()*(H-40),r:55+Math.random()*65,sp:(6+Math.random()*10)*(i%2?1:-1),a:.05+Math.random()*.05,fg:i>=4});
+ wisps=[];for(let i=0;i<8;i++)wisps.push({x:Math.random()*W,y:20+Math.random()*(H-40),r:1.2+Math.random()*1.8,ph:Math.random()*6.28,sp:.3+Math.random()*.5});
+ reeds=[];for(let i=0;i<16;i++)reeds.push({x:Math.random()*W,h:16+Math.random()*30,lean:(Math.random()-.5)*12,ph:Math.random()*6.28});
+ sparks=[];for(let i=0;i<14;i++)sparks.push({x:Math.random()*W,y:H*.35+Math.random()*H*.65,ph:Math.random()*6.28})}
+function hexRim(x,y,s){ // catch-light along the two top edges (lit from above)
+ const a0=Math.PI/180*-30,a4=Math.PI/180*210;
+ c2.beginPath();c2.moveTo(x+s*Math.cos(a4),y+s*Math.sin(a4));c2.lineTo(x,y-s);c2.lineTo(x+s*Math.cos(a0),y+s*Math.sin(a0));c2.stroke()}
+function hexFloorRim(x,y,s){ // faint bounce light along the two bottom edges (sunken cells)
+ const a0=Math.PI/180*30,a4=Math.PI/180*150;
+ c2.beginPath();c2.moveTo(x+s*Math.cos(a0),y+s*Math.sin(a0));c2.lineTo(x,y+s);c2.lineTo(x+s*Math.cos(a4),y+s*Math.sin(a4));c2.stroke()}
+function draw(){const tNow=performance.now(),W=cv.width,H=cv.height;
+ const bg=c2.createLinearGradient(0,0,0,H); // night bog gradient backdrop
+ bg.addColorStop(0,"#0a1116");bg.addColorStop(.55,"#0d141c");bg.addColorStop(1,"#111d1a");
+ c2.fillStyle=bg;c2.fillRect(0,0,W,H);
+ if(!mist)initDecor();
+ for(const m of mist){if(m.fg)continue; // far mist drifting behind the grid (parallax speeds)
+  const L=W+2*m.r,dx=((m.x+tNow*.001*m.sp)%L+L)%L-m.r;
+  c2.save();c2.translate(dx,m.y);c2.scale(1,.38);
+  const g=c2.createRadialGradient(0,0,0,0,0,m.r);
+  g.addColorStop(0,"rgba(150,185,195,"+m.a+")");g.addColorStop(1,"rgba(150,185,195,0)");
+  c2.fillStyle=g;c2.beginPath();c2.arc(0,0,m.r,0,7);c2.fill();c2.restore()}
+ for(const w of wisps){const wx=w.x+Math.sin(tNow*.0003*w.sp+w.ph)*9,wy=w.y+Math.cos(tNow*.0004*w.sp+w.ph)*6; // distant will-o'-the-wisps
+  c2.save();c2.shadowColor="rgba(140,235,190,.8)";c2.shadowBlur=6;
+  c2.fillStyle="rgba(170,240,200,"+(.26+.14*Math.sin(tNow*.002*w.sp+w.ph))+")";
+  c2.beginPath();c2.arc(wx,wy,w.r,0,7);c2.fill();c2.restore()}
+ c2.strokeStyle="#081012";c2.lineWidth=2; // reed silhouettes on the bog floor
+ for(const rd of reeds){const sw=Math.sin(tNow*.0008+rd.ph)*1.6;
+  c2.beginPath();c2.moveTo(rd.x,H);c2.quadraticCurveTo(rd.x+rd.lean*.4,H-rd.h*.6,rd.x+rd.lean+sw,H-rd.h);c2.stroke()}
+ OX=W/2;OY=H/2;
+ if(!dead)fx.death=0;if(!ended)fx.win=0; // flash clocks self-reset with game state
+ if(dead&&!fx.death)fx.death=tNow;
+ if(ended&&!dead&&!fx.win&&cells.length)fx.win=tNow;
  for(const c of cells){const x=px(c),y=py(c);
-  if(!c.rev){c2.fillStyle=c.flag?"#3c2c1a":"#26313c";hexPath(x,y,S-1);c2.fill();
-   c2.strokeStyle="#3a4c60";c2.lineWidth=1;c2.stroke();
-   if(c.flag){c2.fillStyle="#e0a050";c2.font="16px sans-serif";c2.textAlign="center";c2.fillText("⚑",x,y+5)}}
-  else{c2.fillStyle=c.mine?"#5c2a20":"#141c24";hexPath(x,y,S-1);c2.fill();
-   c2.strokeStyle="#2a3a4a";c2.lineWidth=1;c2.stroke();
-   if(c.mine){c2.fillStyle="#f0c860";c2.font="17px sans-serif";c2.textAlign="center";c2.fillText("✦",x,y+6)}
-   else if(c.adj){c2.fillStyle=NUMCOL[c.adj];c2.font="bold "+(S>22?16:13)+"px sans-serif";c2.textAlign="center";c2.fillText(String(c.adj),x,y+5)}}}
+  if(!c.rev){const base=c.flag?"#3c2c1a":"#26313c";
+   c2.fillStyle=shade(base,-.6);hexPath(x,y+HEX_D,S-1);c2.fill(); // extruded dark side below
+   const g=c2.createLinearGradient(0,y-S,0,y+S); // lit top face
+   g.addColorStop(0,shade(base,.2));g.addColorStop(1,shade(base,-.22));
+   c2.fillStyle=g;hexPath(x,y,S-1);c2.fill();
+   c2.strokeStyle="rgba(110,145,175,.3)";c2.lineWidth=1;hexPath(x,y,S-1);c2.stroke();
+   c2.strokeStyle=c.flag?"rgba(255,190,110,.35)":"rgba(185,215,235,.25)";hexRim(x,y,S-1);
+   if(c.flag){const fg=c2.createRadialGradient(x,y,1,x,y,12); // lantern glow under the flag
+    fg.addColorStop(0,"rgba(255,180,90,.35)");fg.addColorStop(1,"rgba(255,180,90,0)");
+    c2.fillStyle=fg;c2.beginPath();c2.arc(x,y,12,0,7);c2.fill();
+    c2.save();c2.shadowColor="rgba(255,170,70,.95)";c2.shadowBlur=9;
+    c2.fillStyle="#ffc878";c2.font="16px sans-serif";c2.textAlign="center";c2.fillText("⚑",x,y+5);c2.restore()}}
+  else{const base=c.mine?"#5c2a20":"#141c24";
+   const g=c2.createLinearGradient(0,y-S,0,y+S); // revealed = sunken, top edge in shadow
+   g.addColorStop(0,shade(base,-.35));g.addColorStop(1,shade(base,.06));
+   c2.fillStyle=g;hexPath(x,y,S-1);c2.fill();
+   c2.strokeStyle="rgba(0,0,0,.5)";c2.lineWidth=1;hexPath(x,y,S-1);c2.stroke();
+   c2.strokeStyle="rgba(150,180,200,.1)";hexFloorRim(x,y,S-1);
+   if(c.mine){const mg=c2.createRadialGradient(x,y,1,x,y,13); // wisp glow
+    mg.addColorStop(0,"rgba(255,210,110,.4)");mg.addColorStop(1,"rgba(255,210,110,0)");
+    c2.fillStyle=mg;c2.beginPath();c2.arc(x,y,13,0,7);c2.fill();
+    c2.save();c2.shadowColor="rgba(255,200,90,.95)";c2.shadowBlur=11;
+    c2.fillStyle="#f0c860";c2.font="17px sans-serif";c2.textAlign="center";c2.fillText("✦",x,y+6);c2.restore()}
+   else if(c.adj){c2.save();c2.shadowColor="rgba(0,0,0,.7)";c2.shadowBlur=3; // number contrast; colors unchanged
+    c2.fillStyle=NUMCOL[c.adj];c2.font="bold "+(S>22?16:13)+"px sans-serif";c2.textAlign="center";c2.fillText(String(c.adj),x,y+5);c2.restore()}}}
+ for(const m of mist){if(!m.fg)continue; // near mist band over the grid (kept faint for readability)
+  const L=W+2*m.r,dx=((m.x+tNow*.001*m.sp)%L+L)%L-m.r;
+  c2.save();c2.translate(dx,m.y);c2.scale(1,.3);
+  const g=c2.createRadialGradient(0,0,0,0,0,m.r);
+  g.addColorStop(0,"rgba(150,185,195,"+(m.a*.55)+")");g.addColorStop(1,"rgba(150,185,195,0)");
+  c2.fillStyle=g;c2.beginPath();c2.arc(0,0,m.r,0,7);c2.fill();c2.restore()}
+ if(fx.death){const k=(tNow-fx.death)/650; // lose flash — draw-code only
+  if(k<1){c2.fillStyle="rgba(210,70,40,"+(.32*(1-k))+")";c2.fillRect(0,0,W,H);
+   c2.strokeStyle="rgba(255,150,80,"+(.5*(1-k))+")";c2.lineWidth=3;
+   c2.beginPath();c2.arc(W/2,H/2,20+k*230,0,7);c2.stroke()}}
+ if(fx.win){const k=(tNow-fx.win)/900; // win flash + rising lights
+  if(k<1){c2.fillStyle="rgba(150,235,190,"+(.15*(1-k))+")";c2.fillRect(0,0,W,H);
+   for(const sp of sparks){c2.fillStyle="rgba(255,235,160,"+((1-k)*.55)+")";
+    c2.beginPath();c2.arc(sp.x+Math.sin(k*6+sp.ph)*6,sp.y-k*90,1.6,0,7);c2.fill()}}}
+ const vg=c2.createRadialGradient(W/2,H/2,H*.34,W/2,H/2,H*.8); // night vignette
+ vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.38)");
+ c2.fillStyle=vg;c2.fillRect(0,0,W,H);
  c2.textAlign="start";
 }
+/* render-only repaint loop — advances no gameplay state, only redraws while the board is up */
+function frame(){requestAnimationFrame(frame);if(curScreen==="sPlay")draw()}
+requestAnimationFrame(frame);
 function pick(mx,my){
  const x=mx-OX,y=my-OY;
  const qf=(Math.sqrt(3)/3*x-y/3)/S,rf=(2/3*y)/S;

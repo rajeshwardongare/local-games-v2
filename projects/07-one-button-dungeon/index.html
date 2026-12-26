@@ -7,18 +7,32 @@
 <style>
   :root{ --paper:#f4f1e8; --ink:#161412; --red:#b5372a; --dim:#6d6a61; --line:#d8d4c7; }
   *{box-sizing:border-box;margin:0;padding:0;}
-  body{ background:var(--paper); color:var(--ink); font-family:Georgia,"Times New Roman",serif;
+  body{ background:radial-gradient(ellipse 120% 90% at 50% 12%, #fbf8ee 0%, var(--paper) 46%, #e4ddcb 78%, #d3cab2 100%);
+    color:var(--ink); font-family:Georgia,"Times New Roman",serif;
     display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:16px; }
+  /* decoration only: torch glows behind content, vignette on top — both pointer-events:none */
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+    background:radial-gradient(circle 34vmin at 6% 4%, rgba(255,176,64,.38), rgba(255,176,64,0) 70%),
+               radial-gradient(circle 34vmin at 94% 4%, rgba(255,176,64,.38), rgba(255,176,64,0) 70%);
+    animation:obdTorch 3.4s ease-in-out infinite;}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 52%, rgba(56,44,26,.16) 82%, rgba(40,30,16,.30) 100%);}
+  @keyframes obdTorch{0%,100%{opacity:.62}38%{opacity:.8}55%{opacity:.55}74%{opacity:.72}}
+  @media (prefers-reduced-motion:reduce){body::before{animation:none;opacity:.7;}}
   .wrap{width:100%;max-width:560px;}
-  h1{font-size:2rem;letter-spacing:.05em;font-weight:900;text-transform:uppercase;}
+  h1{font-size:2rem;letter-spacing:.05em;font-weight:900;text-transform:uppercase;
+    text-shadow:0 1px 0 rgba(255,255,255,.8), 0 3px 6px rgba(22,20,18,.18);}
   h1 .red{color:var(--red);}
   .tagline{color:var(--dim);font-style:italic;font-size:.9rem;margin:4px 0 14px;}
   .screen{display:block;}
   .hidden{display:none !important;}
   button{ font-family:inherit; background:var(--paper); color:var(--ink); border:2px solid var(--ink);
-    padding:10px 16px; font-size:1rem; cursor:pointer; font-weight:700; }
+    padding:10px 16px; font-size:1rem; cursor:pointer; font-weight:700;
+    box-shadow:0 3px 0 rgba(22,20,18,.5), 0 6px 12px rgba(22,20,18,.16), inset 0 1px 0 rgba(255,255,255,.55); }
   button:hover{background:var(--ink);color:var(--paper);}
-  button:disabled{opacity:.35;cursor:default;background:var(--paper);color:var(--ink);}
+  button:active{transform:translateY(3px);
+    box-shadow:0 0 0 rgba(22,20,18,.5), 0 2px 5px rgba(22,20,18,.14), inset 0 1px 0 rgba(255,255,255,.3);}
+  button:disabled{opacity:.35;cursor:default;background:var(--paper);color:var(--ink);box-shadow:none;transform:none;}
   button .hint{display:block;font-weight:400;font-size:.72rem;color:var(--dim);}
   button:hover .hint{color:var(--paper);}
   .classes,.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;}
@@ -26,11 +40,13 @@
   .classcard small{display:block;color:var(--dim);font-size:.8rem;margin-top:4px;}
   .rule{border-top:3px double var(--ink);margin:14px 0;}
   .statbar{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.85rem;font-family:ui-monospace,Consolas,monospace;
-    background:#fff;border:1px solid var(--line);padding:8px 10px;}
+    background:linear-gradient(#ffffff,#f6f2e7);border:1px solid var(--line);padding:8px 10px;
+    box-shadow:inset 0 1px 0 #fff, 0 2px 0 rgba(109,106,97,.28), 0 6px 14px rgba(22,20,18,.10);}
   .statbar .hp{color:var(--red);font-weight:700;}
   .depth{font-weight:900;font-family:Georgia,serif;font-size:1.05rem;margin:10px 0 2px;}
-  #log{background:#fff;border:1px solid var(--line);padding:12px 14px;min-height:220px;
-    font-size:1rem;line-height:1.55;}
+  #log{background:linear-gradient(#ffffff,#f8f5ec);border:1px solid var(--line);padding:12px 14px;min-height:220px;
+    font-size:1rem;line-height:1.55;
+    box-shadow:inset 0 2px 8px rgba(22,20,18,.05), 0 2px 0 rgba(109,106,97,.28), 0 8px 18px rgba(22,20,18,.10);}
   #log p{margin:0 0 6px;}
   #log .red{color:var(--red);font-weight:700;}
   #log .dim{color:var(--dim);font-style:italic;}
@@ -42,7 +58,7 @@
   footer{margin-top:auto;padding-top:16px;font-size:.72rem;color:var(--dim);}
   .mute{position:fixed;top:10px;right:10px;border-width:1px;padding:4px 8px;font-size:.8rem;}
   #home-btn{position:fixed;top:10px;left:10px;z-index:5;border-width:1px;padding:4px 8px;font-size:.8rem;
-    text-decoration:none;color:var(--ink);background:var(--paper);}
+    text-decoration:none;color:var(--ink);background:var(--paper);box-shadow:0 2px 6px rgba(22,20,18,.22);}
   #home-btn:hover{background:var(--ink);color:var(--paper);}
 </style>
 </head>

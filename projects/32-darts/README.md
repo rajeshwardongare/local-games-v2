@@ -21,6 +21,7 @@ Sports arcade throwing game. Aim with the pointer, hold to charge a steadiness m
 - `darts_w1`, `darts_w2` — win tallies.
 
 ## Implementation notes
+- **Pseudo-3D board & darts (2026-12-26 pilot):** the board gains an extruded rim (dark depth peeking below the face) plus a domed radial-gradient sheen with an upper-left catch-light; in-flight darts scale with perspective (1.5→0.8) over a converging shadow ellipse; landed darts render embedded, angled toward the viewer. Render-only: ring geometry and scoring untouched.
 - Dart flight: 0.55s ease-out lerp with an arc lift (`-sin(t·π)·30`), then ring-scored and flashed ('MISS', 'BULL 50!', 'TREBLE n!', …).
 - Scatter is a uniform disc (`sqrt(rng)` on radius) scaled by steadiness — pure skill game, no daily seed; rng is seeded per game from `Math.random`.
 - Charge meter renders the sweet band as a translucent green overlay; fill turns green while inside it.

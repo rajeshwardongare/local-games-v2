@@ -184,10 +184,26 @@ function wedge(r0,r1,i,color){
   ctx.lineTo(BCX+Math.cos(a+h)*r0,BCY+Math.sin(a+h)*r0);
   ctx.closePath(); ctx.fillStyle=color; ctx.fill();
 }
+/* 3D dart: point leads at (x,y), shaft + red flight trail behind, scaled by `s` for depth */
+function drawDart(x,y,ang,s){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(ang); ctx.scale(s,s);
+  ctx.strokeStyle='#c9c9da'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-22,0); ctx.lineTo(0,0); ctx.stroke();   // shaft
+  ctx.fillStyle='#eef0f8'; ctx.beginPath(); ctx.moveTo(0,-2); ctx.lineTo(7,0); ctx.lineTo(0,2); ctx.closePath(); ctx.fill(); // steel point
+  ctx.fillStyle='#e0455a'; ctx.beginPath(); ctx.moveTo(-20,0); ctx.lineTo(-30,-7); ctx.lineTo(-25,0); ctx.lineTo(-30,7); ctx.closePath(); ctx.fill(); // flight
+  ctx.restore();
+}
+/* dart embedded in the board: point at the mark, shaft/flight angled out toward the viewer */
+function drawStuckDart(x,y){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.PI*0.78);
+  ctx.strokeStyle='#c9c9da'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-15,0); ctx.stroke();
+  ctx.fillStyle='#e0455a'; ctx.beginPath(); ctx.moveTo(-14,0); ctx.lineTo(-23,-6); ctx.lineTo(-19,0); ctx.lineTo(-23,6); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
 function draw(now){
   ctx.fillStyle='#0e0e18'; ctx.fillRect(0,0,CW,CH);
   ctx.fillStyle='#10101c'; ctx.fillRect(0,0,CW,HUD);
-  // board base + rim
+  // board base + extruded rim (thickness) + face
+  ctx.fillStyle='#08080f'; ctx.beginPath(); ctx.arc(BCX,BCY+7,R+3,0,Math.PI*2); ctx.fill();   // board side/depth peeking below
   ctx.fillStyle='#141422'; ctx.beginPath(); ctx.arc(BCX,BCY,R,0,Math.PI*2); ctx.fill();
   ctx.strokeStyle='#2a2a44'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(BCX,BCY,R,0,Math.PI*2); ctx.stroke();
   // scoring wedges: singles alternate white/black; treble + double bands alternate red/green
@@ -199,6 +215,14 @@ function draw(now){
   // bulls
   ctx.fillStyle='#39ff88'; ctx.beginPath(); ctx.arc(BCX,BCY,R*0.16,0,Math.PI*2); ctx.fill();
   ctx.fillStyle='#e0455a'; ctx.beginPath(); ctx.arc(BCX,BCY,R*0.07,0,Math.PI*2); ctx.fill();
+  // domed lighting sheen (upper-left catch-light, edge falloff) — sells the 3D curve
+  ctx.save(); ctx.beginPath(); ctx.arc(BCX,BCY,R,0,Math.PI*2); ctx.clip();
+  const sh=ctx.createRadialGradient(BCX-R*0.35,BCY-R*0.42,R*0.08,BCX,BCY,R);
+  sh.addColorStop(0,'rgba(255,255,255,0.12)');
+  sh.addColorStop(0.55,'rgba(255,255,255,0)');
+  sh.addColorStop(1,'rgba(0,0,0,0.32)');
+  ctx.fillStyle=sh; ctx.fillRect(BCX-R,BCY-R,R*2,R*2);
+  ctx.restore();
   // wires
   ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1;
   const rr=[0.16,0.40,0.48,0.58,0.66];
@@ -220,10 +244,13 @@ function draw(now){
     ctx.moveTo(G.aimX,G.aimY+4); ctx.lineTo(G.aimX,G.aimY+16);
     ctx.stroke();
   }
-  // last landing mark
-  if(G.mark){ ctx.fillStyle='#ffd24d'; ctx.beginPath(); ctx.arc(G.mark.x,G.mark.y,3,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='rgba(255,210,77,0.35)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(G.mark.x,G.mark.y,8,0,Math.PI*2); ctx.stroke(); }
-  // dart in flight (shaft trails behind, head leads)
-  if(G.dart){ const d=G.dart, ang=Math.atan2(d.ty-d.y,d.tx-d.x); ctx.strokeStyle='#ffd24d'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(d.x-Math.cos(ang)*20,d.y-Math.sin(ang)*20); ctx.lineTo(d.x,d.y); ctx.stroke(); ctx.fillStyle='#e8e6f0'; ctx.beginPath(); ctx.arc(d.x,d.y,2.5,0,Math.PI*2); ctx.fill(); }
+  // last landing mark: ring + a dart embedded in the board
+  if(G.mark){ ctx.strokeStyle='rgba(255,210,77,0.35)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(G.mark.x,G.mark.y,8,0,Math.PI*2); ctx.stroke(); ctx.fillStyle='#ffd24d'; ctx.beginPath(); ctx.arc(G.mark.x,G.mark.y,2,0,Math.PI*2); ctx.fill(); drawStuckDart(G.mark.x,G.mark.y); }
+  // dart in flight — perspective scale (big near the thrower, small on the board) + converging shadow
+  if(G.dart){ const d=G.dart, ang=Math.atan2(d.ty-d.y,d.tx-d.x), s=1.5-0.7*d.t;
+    ctx.fillStyle='rgba(0,0,0,'+(0.28*(1-d.t)).toFixed(3)+')'; ctx.beginPath(); ctx.ellipse(d.x+6,d.y+9,11*s,4*s,0,0,Math.PI*2); ctx.fill();
+    drawDart(d.x,d.y,ang,s);
+  }
   // HUD text
   ctx.font='bold 15px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#ffcc00';
   if(G.mode==='1p'){ ctx.fillText('SCORE '+G.score,12,30); ctx.font='12px Segoe UI, sans-serif'; ctx.fillStyle='#9a98b0'; ctx.fillText('DARTS '+G.dartsLeft,140,30); }

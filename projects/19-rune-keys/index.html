@@ -8,25 +8,51 @@
 :root{--bg:#0d0a14;--fg:#e8e2f2;--dim:#9088a8}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+body{background-image:radial-gradient(900px 460px at 50% -6%,rgba(96,64,180,.16),transparent 70%),radial-gradient(700px 420px at 88% 112%,rgba(40,110,150,.10),transparent 70%);background-repeat:no-repeat}
 #toolbar{width:100%;max-width:520px;display:flex;gap:10px;align-items:center;padding:10px 14px}
-#toolbar b{font-size:17px;letter-spacing:2px}
-button{background:#1e1830;color:var(--fg);border:1px solid #3c3060;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
-button:hover{background:#282044}
+#toolbar b{font-size:17px;letter-spacing:2px;text-shadow:0 0 12px rgba(150,110,255,.5)}
+button{background:linear-gradient(#261e42,#1e1830);color:var(--fg);border:1px solid #3c3060;border-bottom-color:#241c3e;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit;box-shadow:0 2px 0 #0c081a,0 4px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+button:hover{background:linear-gradient(#322858,#282044)}
 section{width:100%;max-width:520px;padding:0 14px 24px}
 .hidden{display:none!important}
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:5}
-#obox{background:#171226;border:1px solid #3c3060;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px}
-h1{font-size:24px;margin:4px 0}
+#obox{background:linear-gradient(#1b1530,#171226);border:1px solid #3c3060;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px;box-shadow:0 0 34px rgba(96,64,180,.22),0 14px 34px rgba(0,0,0,.5)}
+h1{font-size:24px;margin:4px 0;text-shadow:0 0 18px rgba(150,110,255,.45)}
 .dim{color:var(--dim)}
-kbd{background:#1e1830;border:1px solid #3c3060;border-radius:4px;padding:1px 6px;font-family:inherit}
+kbd{background:linear-gradient(#2a2148,#1e1830);border:1px solid #3c3060;border-bottom:2px solid #120e20;border-radius:4px;padding:1px 6px;font-family:inherit;box-shadow:0 2px 3px rgba(0,0,0,.4)}
 #hud{display:flex;gap:16px;margin:8px 0;color:var(--dim)}
-#hud b{color:var(--fg);font-size:16px}
-#shaft{position:relative;width:440px;height:560px;background:linear-gradient(#171226 0%,#171226 78%,#123048 90%,#0d2a46 100%);border:1px solid #3c3060;border-radius:8px;overflow:hidden}
-#water{position:absolute;left:0;right:0;bottom:0;height:56px;background:#0d2a46;border-top:2px solid #3c6c9c;opacity:.8}
-.rune{position:absolute;font:bold 22px Georgia,serif;color:#c8b8f0;text-shadow:0 0 8px rgba(150,110,255,.6);letter-spacing:2px;white-space:nowrap}
-.rune .done{color:#7de0c0;text-shadow:0 0 8px rgba(80,220,180,.8)}
+#hud b{color:var(--fg);font-size:16px;text-shadow:0 0 10px rgba(150,110,255,.4)}
+/* Well shaft: arcane gradient + side-wall shading for depth + inner glow. Render-only. */
+#shaft{position:relative;width:440px;height:560px;background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 16%,transparent 84%,rgba(0,0,0,.45)),radial-gradient(360px 240px at 50% 16%,rgba(120,90,220,.12),transparent 70%),linear-gradient(#191330 0%,#171226 48%,#123048 82%,#0d2a46 100%);border:1px solid #3c3060;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 44px rgba(0,0,0,.5),0 0 26px rgba(96,64,180,.18)}
+/* Parallax motes: three dot layers drifting down at different speeds (decorative, CSS-only) */
+.motes{position:absolute;inset:0;pointer-events:none;background-repeat:repeat}
+.m1{background-image:radial-gradient(1px 1px at 30px 40px,rgba(200,184,240,.5),transparent 1.6px),radial-gradient(1px 1px at 150px 130px,rgba(170,150,230,.4),transparent 1.6px),radial-gradient(1px 1px at 225px 75px,rgba(200,184,240,.3),transparent 1.6px);background-size:260px 200px;animation:d1 32s linear infinite}
+.m2{background-image:radial-gradient(1.4px 1.4px at 60px 20px,rgba(210,190,255,.55),transparent 2px),radial-gradient(1.4px 1.4px at 140px 100px,rgba(160,200,255,.35),transparent 2px);background-size:190px 160px;animation:d2 21s linear infinite}
+.m3{background-image:radial-gradient(1.8px 1.8px at 40px 60px,rgba(220,200,255,.6),transparent 2.4px),radial-gradient(1.8px 1.8px at 120px 25px,rgba(190,170,255,.4),transparent 2.4px);background-size:150px 130px;animation:d3 13s linear infinite}
+@keyframes d1{to{background-position:0 200px}}
+@keyframes d2{to{background-position:0 160px}}
+@keyframes d3{to{background-position:0 130px}}
+/* Faint carved glyphs on the shaft walls */
+.glyphs{position:absolute;inset:0;pointer-events:none;overflow:hidden;font:bold 26px Georgia,serif;line-height:56px;letter-spacing:16px;word-break:break-all;color:rgba(150,120,255,.07)}
+/* Water: gradient pool with a shimmering surface line */
+#water{position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(#123a5c,#0d2a46 60%,#0a2036);border-top:2px solid #3c6c9c;opacity:.9;box-shadow:0 -6px 18px rgba(60,108,156,.35),inset 0 8px 14px rgba(0,0,0,.35)}
+#water::before{content:"";position:absolute;left:0;right:0;top:2px;height:3px;background:linear-gradient(90deg,transparent,rgba(140,200,255,.55),transparent);background-size:220px 100%;animation:shimmer 5s linear infinite}
+@keyframes shimmer{from{background-position:-220px 0}to{background-position:440px 0}}
+/* Runes as extruded key plates; spawn glow pulse; typed-progress bar via --p */
+.rune{position:absolute;font:bold 22px Georgia,serif;color:#c8b8f0;text-shadow:0 0 8px rgba(150,110,255,.6);letter-spacing:2px;white-space:nowrap;padding:2px 10px 3px;border-radius:6px;background:linear-gradient(#241c3e,#171226);border:1px solid #4a3c78;border-bottom-color:#2a2148;box-shadow:0 3px 0 #0c081a,0 5px 10px rgba(0,0,0,.5),0 0 14px rgba(150,110,255,.25),inset 0 1px 0 rgba(255,255,255,.08);animation:spawnGlow .8s ease-out}
+.rune::after{content:"";display:block;height:2px;margin-top:2px;border-radius:1px;width:calc(var(--p,0)*100%);background:linear-gradient(90deg,#7de0c0,#4aa8e0);box-shadow:0 0 6px rgba(125,224,192,.7);transition:width .12s}
+.rune.lit{border-color:#6a54b0;box-shadow:0 3px 0 #0c081a,0 5px 12px rgba(0,0,0,.5),0 0 20px rgba(150,110,255,.5),inset 0 1px 0 rgba(255,255,255,.1)}
+@keyframes spawnGlow{0%{box-shadow:0 3px 0 #0c081a,0 5px 10px rgba(0,0,0,.5),0 0 30px rgba(150,110,255,.8),inset 0 1px 0 rgba(255,255,255,.08)}100%{box-shadow:0 3px 0 #0c081a,0 5px 10px rgba(0,0,0,.5),0 0 14px rgba(150,110,255,.25),inset 0 1px 0 rgba(255,255,255,.08)}}
+.rune .done{color:#7de0c0;text-shadow:0 0 10px rgba(80,220,180,.9),0 0 22px rgba(80,220,180,.4)}
 .rune.shake{animation:shk .25s}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* Wave-up flash + shatter burst + vignette (decorative overlays) */
+#wflash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:4;background:radial-gradient(60% 40% at 50% 12%,rgba(150,110,255,.5),transparent 70%)}
+#wflash.wf{animation:wflash .7s ease-out}
+@keyframes wflash{0%{opacity:0}18%{opacity:.85}100%{opacity:0}}
+.burst{position:absolute;width:70px;height:70px;margin:-35px 0 0 -35px;pointer-events:none;z-index:4;border-radius:50%;background:radial-gradient(circle,rgba(190,160,255,.85) 0%,rgba(120,90,220,.35) 40%,transparent 70%);animation:burst .55s ease-out forwards}
+@keyframes burst{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}
+#shaft::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(120% 90% at 50% 30%,transparent 55%,rgba(4,2,10,.5) 100%)}
 ul.keys{list-style:none;padding:0;line-height:2.1}
 </style>
 </head>
@@ -47,7 +73,7 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
 <section id="sPlay" class="hidden">
  <div id="hud"><span>Score <b id="hScore">0</b></span><span>Wards <b id="hWards">♥♥♥</b></span>
  <span>Wave <b id="hWave">1</b></span><span>Best <b id="hBest">0</b></span></div>
- <div id="shaft"><div id="water"></div></div>
+ <div id="shaft"><div class="motes m1"></div><div class="motes m2"></div><div class="motes m3"></div><div class="glyphs">ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛋᛏᛒᛖᛗᛚᛜᛞᛟᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛋᛏᛒᛖᛗᛚᛜᛞᛟᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛋᛏᛒᛖᛗᛚᛜᛞᛟᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛋᛏᛒᛖᛗᛚᛜᛞᛟᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛋᛏᛒᛖᛗᛚᛜᛞᛟ</div><div id="wflash"></div><div id="water"></div></div>
 </section>
 
 <div id="overlay" class="hidden"><div id="obox">
@@ -94,16 +120,23 @@ function spawn(){const w=WORDS[Math.floor(rng()*WORDS.length)];
 function paint(r){r.el.innerHTML="";
  const s1=document.createElement("span");s1.textContent=r.w.slice(0,r.t);if(r.t)s1.className="done";
  const s2=document.createElement("span");s2.textContent=r.w.slice(r.t);
- r.el.appendChild(s1);r.el.appendChild(s2)}
-function removeRune(r){runes.splice(runes.indexOf(r),1);r.el.remove();if(typing===r)typing=null}
+ r.el.appendChild(s1);r.el.appendChild(s2);
+ r.el.style.setProperty("--p",r.t/r.w.length);r.el.classList.toggle("lit",r.t>0)}
+function burst(r){const b=document.createElement("div");b.className="burst";
+ b.style.left=r.el.style.left;b.style.top=r.el.style.top;shaft.appendChild(b);
+ setTimeout(()=>b.remove(),650)}
+function removeRune(r){burst(r);runes.splice(runes.indexOf(r),1);r.el.remove();if(typing===r)typing=null}
 
 function startGame(){const d=new Date();
  rng=mulberry32(hashStr("runekeys:"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()));
  for(const r of runes)r.el.remove();
  runes=[];typing=null;wards=3;score=0;shattered=0;over=false;spawnT=.6;wave=1;
  $("#overlay").classList.add("hidden");show("sPlay");hud();spawn()}
+let lastWave=1;
 function hud(){$("#hScore").textContent=score;$("#hWards").textContent="♥".repeat(wards);
- $("#hWave").textContent=wave;$("#hBest").textContent=best}
+ $("#hWave").textContent=wave;$("#hBest").textContent=best;
+ if(wave>lastWave){const f=$("#wflash");f.classList.remove("wf");void f.offsetWidth;f.classList.add("wf")}
+ lastWave=wave}
 function endGame(){over=true;
  if(score>best){best=score;localStorage.setItem("rk_best",String(score))}
  SFX.over();showOverlay("The well takes you.","Score "+score+" · "+shattered+" runes shattered · Best "+best);hud()}

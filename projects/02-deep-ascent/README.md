@@ -34,3 +34,22 @@ score; the trench narrows the deeper you go.
 ## Ideas if extended
 Pressure crush past 2 km, current pushes, a sonar ping that briefly
 reveals the map at battery cost.
+
+## Pseudo-3D visuals (2026-12-26)
+Render-only depth pass — trench generation, collision, scoring, seeded RNG,
+and the dt clamp are untouched; all new decorative randomness is
+`Math.random`-only.
+- **Parallax trench walls:** two receding rock layers behind the play wall
+  sample the same pure `wallXs()` at 0.5×/0.72× camera speed, inset inward so
+  they peek through the trench gap; near walls keep the exact collision
+  geometry plus a graded fill and a lamp-lit rim edge.
+- **Water & light:** depth-graded water column (black → indigo → abyssal
+  violet per the design doc); surface light shafts sway and fade out by
+  ~260 m; marine snow (back/front passes) and bioluminescent motes below
+  ~120 m scale size/alpha/speed per-particle z.
+- **Volume:** rocks, pickups, and the vessel get drop shadows + lit radial
+  gradients (drawn radii/footprints unchanged — hitboxes stay honest); the
+  lamp-punch radius formula is untouched, only its colour follows the depth
+  grade; a vignette deepens with depth for tunnel vision.
+- **UI chrome (CSS only):** meter fills get gradients + glow; canvas and
+  title get a soft cyan glow.

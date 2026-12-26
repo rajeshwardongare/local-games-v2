@@ -173,24 +173,72 @@ function physics(dt){
  }
 }
 
+// --- pseudo-3D render helpers (visuals only; physics/collision untouched) ---
+function shade(hex,amt){ // lighten (amt>0) / darken (amt<0) a #rrggbb
+ const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+ if(amt>=0){r+=(255-r)*amt;g+=(255-g)*amt;b+=(255-b)*amt}else{r*=1+amt;g*=1+amt;b*=1+amt}
+ return "rgb("+(r|0)+","+(g|0)+","+(b|0)+")";
+}
+const trail=[]; // render-only ball trail — never read by physics
+function drawBrick(bk){
+ const col=COLORS[bk.row%COLORS.length],D=4;
+ // drop shadow + extruded bottom face (slab thickness)
+ c2.fillStyle="rgba(0,0,0,.35)";c2.fillRect(bk.x+1,bk.y+bk.h+D+1,bk.w,3);
+ c2.fillStyle=shade(col,-.5);c2.fillRect(bk.x,bk.y+bk.h,bk.w,D);
+ // front face gradient
+ const g=c2.createLinearGradient(0,bk.y,0,bk.y+bk.h);
+ g.addColorStop(0,shade(col,.22));g.addColorStop(1,shade(col,-.3));
+ c2.fillStyle=g;c2.fillRect(bk.x,bk.y,bk.w,bk.h);
+ // lit top lip + side shading
+ c2.fillStyle=shade(col,.5);c2.fillRect(bk.x,bk.y,bk.w,2);
+ c2.fillStyle="rgba(0,0,0,.22)";
+ c2.fillRect(bk.x,bk.y,2,bk.h);c2.fillRect(bk.x+bk.w-2,bk.y,2,bk.h);
+ if(bk.hp>1){c2.strokeStyle="#e8e8f0";c2.lineWidth=1.5;c2.strokeRect(bk.x+.5,bk.y+.5,bk.w-1,bk.h-1)}
+}
 function draw(){
- c2.fillStyle="#0d1220";c2.fillRect(0,0,W,H);
- for(const bk of bricks){
-  c2.fillStyle=COLORS[bk.row%COLORS.length];c2.fillRect(bk.x,bk.y,bk.w,bk.h);
-  if(bk.hp>1){c2.strokeStyle="#e8e8f0";c2.lineWidth=1.5;c2.strokeRect(bk.x+.5,bk.y+.5,bk.w-1,bk.h-1)}
- }
+ // background gradient
+ const bg=c2.createLinearGradient(0,0,0,H);
+ bg.addColorStop(0,"#0a0e1a");bg.addColorStop(1,"#131b30");
+ c2.fillStyle=bg;c2.fillRect(0,0,W,H);
+ for(const bk of bricks)drawBrick(bk);
+ // drops: glowing shaded orbs
  for(const d of drops){
   const col=d.type==="W"?"#50a0e0":d.type==="S"?"#9070e0":"#60c060";
-  c2.fillStyle=col;c2.beginPath();c2.arc(d.x,d.y,9,0,7);c2.fill();
+  c2.save();c2.shadowColor=col;c2.shadowBlur=10;
+  const g=c2.createRadialGradient(d.x-3,d.y-3,1,d.x,d.y,9);
+  g.addColorStop(0,shade(col,.55));g.addColorStop(1,shade(col,-.25));
+  c2.fillStyle=g;c2.beginPath();c2.arc(d.x,d.y,9,0,7);c2.fill();
+  c2.restore();
   c2.fillStyle="#0d1220";c2.font="700 10px sans-serif";c2.textAlign="center";
   c2.fillText(d.type,d.x,d.y+3.5);c2.textAlign="start"}
- // paddle
- c2.fillStyle="#4a6cb0";c2.fillRect(pad.x,PADY,pad.w,PADH);
- c2.fillStyle="#8ab0e8";c2.fillRect(pad.x,PADY,pad.w,3);
- // ball
+ // paddle: extruded slab, lit top lip, soft glow
+ c2.fillStyle="rgba(0,0,0,.4)";c2.fillRect(pad.x+2,PADY+PADH+2,pad.w,4);
+ c2.fillStyle=shade("#4a6cb0",-.5);c2.fillRect(pad.x,PADY+PADH,pad.w,4);
+ const pg=c2.createLinearGradient(0,PADY,0,PADY+PADH);
+ pg.addColorStop(0,shade("#4a6cb0",.2));pg.addColorStop(1,shade("#4a6cb0",-.3));
+ c2.fillStyle=pg;c2.fillRect(pad.x,PADY,pad.w,PADH);
+ c2.save();c2.shadowColor="rgba(138,176,232,.7)";c2.shadowBlur=8;
+ c2.fillStyle="#8ab0e8";c2.fillRect(pad.x,PADY,pad.w,3);c2.restore();
+ // ball: fading trail + glowing shaded sphere
  if(ball){
-  c2.fillStyle="#d8e0f0";c2.beginPath();c2.arc(ball.x,ball.y,BR,0,7);c2.fill();
-  c2.fillStyle="rgba(255,255,255,.5)";c2.beginPath();c2.arc(ball.x-2,ball.y-2,2.5,0,7);c2.fill()}
+  const tl=trail[trail.length-1];
+  if(tl&&Math.hypot(ball.x-tl.x,ball.y-tl.y)>60)trail.length=0; // respawn/serve jump
+  trail.push({x:ball.x,y:ball.y});if(trail.length>10)trail.shift();
+  for(let i=0;i<trail.length;i++){
+   const f=(i+1)/trail.length;
+   c2.fillStyle="rgba(160,200,255,"+(f*.28).toFixed(3)+")";
+   c2.beginPath();c2.arc(trail[i].x,trail[i].y,BR*(.4+.6*f),0,7);c2.fill();
+  }
+  c2.save();c2.shadowColor="rgba(216,224,240,.9)";c2.shadowBlur=12;
+  const g=c2.createRadialGradient(ball.x-2,ball.y-2,1,ball.x,ball.y,BR);
+  g.addColorStop(0,"#ffffff");g.addColorStop(.6,"#d8e0f0");g.addColorStop(1,"#8898b8");
+  c2.fillStyle=g;c2.beginPath();c2.arc(ball.x,ball.y,BR,0,7);c2.fill();
+  c2.restore();
+ }
+ // vignette for depth focus
+ const vg=c2.createRadialGradient(W/2,H/2,H*.4,W/2,H/2,H*.85);
+ vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.3)");
+ c2.fillStyle=vg;c2.fillRect(0,0,W,H);
  if(state==="serve"){
   if(Date.now()%1200<700){c2.fillStyle="#a8b4cc";c2.font="700 13px sans-serif";c2.textAlign="center";
    c2.fillText("SPACE or TAP to launch the beam",W/2,PADY-40);c2.textAlign="start"}}

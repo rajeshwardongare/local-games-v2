@@ -33,6 +33,7 @@ const BW=60,BH=20,GAP=6,LVLS=18,COLS=3;
 const TW=COLS*BW+(COLS-1)*GAP;          // tower width 192
 const TX=(CW-TW)/2;                     // tower left 224
 const TBY=CH-64;                        // tower bottom y 616
+const DX=15,DY=-11;                     // pseudo-3D extrusion vector (up & right) — render-only, hit-testing unchanged
 const WOBBLE_MAX=36;
 const NAMES=['P1','P2'];
 /* ===== AUDIO (synthesized only) ===== */
@@ -194,15 +195,37 @@ function update(dt){
   }
 }
 /* ===== DRAW ===== */
+/* Pseudo-3D cuboid: lit top face + dark right face + gradient front face, extruded by (DX,DY).
+   Geometry (x,y,BW,BH) and hit-testing are unchanged — this is render-only. */
 function drawBlock(x,y,hovered,isSel){
+  // right (shadow) face
+  ctx.fillStyle='#0c0c18';
+  ctx.beginPath();
+  ctx.moveTo(x+BW,y);ctx.lineTo(x+BW+DX,y+DY);ctx.lineTo(x+BW+DX,y+BH+DY);ctx.lineTo(x+BW,y+BH);
+  ctx.closePath();ctx.fill();
+  // top (lit) face
+  const tg=ctx.createLinearGradient(x,y+DY,x,y);
+  tg.addColorStop(0,'#4c4c80');tg.addColorStop(1,'#34345c');
+  ctx.fillStyle=tg;
+  ctx.beginPath();
+  ctx.moveTo(x,y);ctx.lineTo(x+BW,y);ctx.lineTo(x+BW+DX,y+DY);ctx.lineTo(x+DX,y+DY);
+  ctx.closePath();ctx.fill();
+  // front face
   const g=ctx.createLinearGradient(x,y,x,y+BH);
-  g.addColorStop(0,'#262640');g.addColorStop(1,'#141422');
+  g.addColorStop(0,'#2c2c4c');g.addColorStop(1,'#141422');
   ctx.fillStyle=g;ctx.fillRect(x,y,BW,BH);
-  ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(x,y,BW,3);      // top highlight (3D lip)
-  ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(x,y+BH-3,BW,3);      // bottom shade
-  ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;
-  ctx.beginPath();ctx.moveTo(x+8,y+BH/2);ctx.lineTo(x+BW-8,y+BH/2);ctx.stroke(); // grain
-  ctx.strokeStyle='#0b0b14';ctx.lineWidth=1.5;ctx.strokeRect(x+0.5,y+0.5,BW-1,BH-1);
+  ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(x,y,BW,2);       // top lip catch-light
+  ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(x,y+BH-2,BW,2);        // bottom seam shade (separates stacked blocks)
+  ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=1;            // wood grain
+  ctx.beginPath();ctx.moveTo(x+8,y+BH/2);ctx.lineTo(x+BW-8,y+BH/2);ctx.stroke();
+  // silhouette + face seams
+  ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(x+DX,y+DY);ctx.lineTo(x+BW+DX,y+DY);ctx.lineTo(x+BW+DX,y+BH+DY); // back-top & back-right edges
+  ctx.moveTo(x,y);ctx.lineTo(x+DX,y+DY);                                    // left-top seam
+  ctx.moveTo(x+BW,y);ctx.lineTo(x+BW,y+BH);                                 // front-right seam
+  ctx.stroke();
+  ctx.strokeRect(x+0.5,y+0.5,BW-1,BH-1);
   if(hovered||isSel){
     ctx.strokeStyle=hovered?'#ffd24d':'#44d7ff';ctx.lineWidth=2;
     ctx.strokeRect(x-1.5,y-1.5,BW+3,BH+3);
@@ -264,12 +287,19 @@ function draw(now){
   ctx.fillStyle='rgba(0,0,0,0.35)';
   ctx.beginPath();ctx.ellipse(CW/2,TBY+8,TW*0.62,10,0,0,Math.PI*2);ctx.fill();
   if(G.phase==='fall'){
-    // tumbling debris
+    // tumbling debris — each piece is a 3D cuboid that rotates as it falls
     for(const b of G.fallBlocks){
       ctx.save();ctx.translate(b.x+b.w/2,b.y+b.h/2);ctx.rotate(b.rot);
-      ctx.fillStyle='#1e1e34';ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h);
-      ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(-b.w/2,-b.h/2,b.w,3);
-      ctx.strokeStyle='#0b0b14';ctx.lineWidth=1.5;ctx.strokeRect(-b.w/2+0.5,-b.h/2+0.5,b.w-1,b.h-1);
+      const w=b.w,h=b.h,x=-w/2,y=-h/2;
+      ctx.fillStyle='#0f0f1e';                                   // right face
+      ctx.beginPath();ctx.moveTo(x+w,y);ctx.lineTo(x+w+DX,y+DY);ctx.lineTo(x+w+DX,y+h+DY);ctx.lineTo(x+w,y+h);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#33335a';                                   // top face
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w+DX,y+DY);ctx.lineTo(x+DX,y+DY);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#1e1e34';ctx.fillRect(x,y,w,h);             // front face
+      ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(x,y,w,2);
+      ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(x+DX,y+DY);ctx.lineTo(x+w+DX,y+DY);ctx.lineTo(x+w+DX,y+h+DY);ctx.stroke();
+      ctx.strokeRect(x+0.5,y+0.5,w-1,h-1);
       ctx.restore();
     }
   }else{

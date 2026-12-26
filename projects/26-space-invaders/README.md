@@ -83,6 +83,12 @@ Both versions feature alien formations that sweep and descend, player and alien
 bullets, scoring, increasingly fast waves, explosion effects, and
 game-over/win screens. Open `index.html` in a browser to play that version.
 
+The HTML5 version carries a **pseudo-3D space look (2026-12-26 pilot):** a nebula
+backdrop with colored glows, a depth-layered parallax starfield (per-star `z`
+drives size, alpha and drift speed), offset drop-shadow copies under the player
+and aliens for volume, and glowing bullet bolts with fading trails. Render-only —
+formation logic, collisions and scoring are unchanged.
+
 Design doc: [`ideas/26-space-invaders.md`](../../ideas/26-space-invaders.md) — retroactive, written from the shipped game.
 
 Enjoy playing Space Invaders! 🚀👾

@@ -19,6 +19,14 @@ neighbours become one bigger tile. Fully offline — open `index.html` directly.
 - **Daily Yard** — spawns seeded from today's date; same sequence for everyone.
   Its own best score is kept.
 
+## Visuals
+Pseudo-3D look (2026-12-27 wave): vignette; the yard is an extruded tray with
+rim thickness and inset cells; tiles render as gradient slabs with drop
+shadows and an easeOutBack pop-scale on merge (visual only — animations are
+read inside `draw()`, progressed outside it); glossy button/canvas chrome via
+CSS. Render-only — board logic, undo depth, swipe input and the daily RNG
+order are unchanged.
+
 ## Saved
 - `my_best` — best score (free play)
 - `my_daily` — best score (daily)

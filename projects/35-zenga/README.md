@@ -28,4 +28,4 @@ Pull a block from anywhere in a 54-block tower (18 levels × 3) and stack it on 
 - `requestAnimationFrame` loop with clamped dt (`Math.min(0.05, Math.max(0, …))`) — tab-return safe.
 - Storage via guarded `loadNum`/`saveNum` (try/catch + type/finite validation).
 - Container `pointerdown` guards `BUTTON`/`A` targets so the launcher link isn't swallowed.
-- Blocks drawn 3D-style: vertical gradient, lighter top lip, darker bottom shade, grain line, elliptical tower shadow.
+- **Pseudo-3D blocks (2026-12-26 pilot):** every block renders as an oblique cuboid — `DX=15, DY=-11` extrusion vector gives a lit top-face gradient, a dark right face, a gradient front face, top-lip catch-light, bottom seam shade, wood grain and silhouette/seam strokes. Collapsing debris tumbles as rotated cuboids too. Render-only: grid geometry, hit-testing and the stability model are unchanged.

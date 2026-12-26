@@ -7,33 +7,50 @@
 <style>
 :root{--bg:#14100c;--fg:#f0e8dc;--dim:#a89880}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+body{margin:0;background:radial-gradient(120% 85% at 50% -10%,#281d11 0%,var(--bg) 55%,#0c0906 100%) fixed,var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+body::after{content:"";position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(115% 95% at 50% 38%,transparent 55%,rgba(0,0,0,.45) 100%)}
 #toolbar{width:100%;max-width:640px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px}
 #toolbar b{font-size:17px;letter-spacing:2px}
-button{background:#2c2318;color:var(--fg);border:1px solid #57462f;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
-button:hover:not(:disabled){background:#3b2f20}
+button{background:linear-gradient(180deg,#332918,#241c11);color:var(--fg);border:1px solid #57462f;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit;box-shadow:0 2px 4px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,235,200,.12)}
+button:hover:not(:disabled){background:linear-gradient(180deg,#443622,#332818)}
 button:disabled{opacity:.35;cursor:default}
 section{width:100%;max-width:640px;padding:0 14px 24px}
 .hidden{display:none!important}
-#overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:5}
-#obox{background:#221a10;border:1px solid #57462f;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:5;animation:ovFade .3s ease-out}
+#obox{background:linear-gradient(180deg,#2a2013,#1c150c);border:1px solid #57462f;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px;box-shadow:0 10px 34px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,235,200,.14);animation:ovPop .45s ease-out}
+@keyframes ovFade{from{opacity:0}}
+@keyframes ovPop{0%{transform:scale(.86);box-shadow:0 0 0 rgba(255,208,90,0)}45%{transform:scale(1.05);box-shadow:0 0 48px rgba(255,208,90,.38)}100%{transform:scale(1);box-shadow:0 10px 34px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,235,200,.14)}}
 h1{font-size:24px;margin:4px 0}
 .dim{color:var(--dim)}
 kbd{background:#2c2318;border:1px solid #57462f;border-radius:4px;padding:1px 6px;font-family:inherit}
 #hud{display:flex;gap:16px;align-items:center;margin:8px 0;color:var(--dim);flex-wrap:wrap}
 #hud b{color:var(--fg)}
-#grid{display:grid;grid-template-columns:repeat(10,min(44px,9.2vw));grid-auto-rows:min(44px,9.2vw);border:2px solid #57462f;border-radius:6px;user-select:none;touch-action:none}
-.cell{display:flex;align-items:center;justify-content:center;font-size:clamp(15px,5.2vw,26px)}
-.wall{background:#3a2f20}
-.floor{background:#181410}
-.plate{background:#181410}
-.plate::after{content:"◉";color:#c8902a;font-size:18px}
-.crate{background:#181410}
-.crate::after{content:"▣";color:#d8a850}
-.onplate{background:#241c10}
-.onplate::after{content:"▣";color:#7de07d}
-.play{background:#181410}
-.play::after{content:"☻";color:#88b8e8;font-size:22px}
+/* Warehouse cellar: warm backdrop gradient + vignette above; grid geometry untouched —
+   overflow:hidden only clips stray extrusions at the border, box-shadow adds floor depth. */
+#grid{display:grid;grid-template-columns:repeat(10,min(44px,9.2vw));grid-auto-rows:min(44px,9.2vw);border:2px solid #57462f;border-radius:6px;user-select:none;touch-action:none;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 0 26px rgba(0,0,0,.45)}
+.cell{position:relative}
+.ta{background:#1a1611}
+.tb{background:#151110}
+.floor{box-shadow:inset 0 0 7px rgba(0,0,0,.3)}
+.wall{background:repeating-linear-gradient(0deg,transparent 0 12px,rgba(0,0,0,.22) 12px 13px),linear-gradient(180deg,#4a3a24,#332818 55%,#271e12);box-shadow:inset 0 2px 0 rgba(255,235,200,.16),inset 0 -3px 0 rgba(0,0,0,.45),inset 2px 0 0 rgba(255,235,200,.05),inset -2px 0 0 rgba(0,0,0,.3)}
+.plate{background:radial-gradient(circle at 50% 42%,#231b0f,#151110 72%);box-shadow:inset 0 0 7px rgba(0,0,0,.3)}
+.plate::after{content:"";position:absolute;inset:20%;border-radius:50%;border:2px solid rgba(200,144,42,.75);box-shadow:0 0 9px rgba(200,144,42,.3),inset 0 0 7px rgba(200,144,42,.28);animation:plateGlow 2.4s ease-in-out infinite}
+@keyframes plateGlow{50%{box-shadow:0 0 14px rgba(200,144,42,.5),inset 0 0 9px rgba(200,144,42,.42)}}
+/* Crate = oblique cuboid at cell scale (Zenga idiom): gradient front face with plank
+   seams + catch-light, skewed lit top face, dark skewed right side face, drop shadow.
+   z-index:2 lifts extrusions over later siblings (correct occlusion) — render-only. */
+.crate,.onplate{z-index:2;--f1:#b8873f;--f2:#7a5423;--t1:#e2ba76;--t2:#b28544;--s1:#6d4a20;--s2:#4a3113;--ed:#4f3618;
+ background:repeating-linear-gradient(180deg,transparent 0 8px,rgba(0,0,0,.15) 8px 10px),linear-gradient(180deg,var(--f1),var(--f2));
+ border:1px solid var(--ed);
+ box-shadow:inset 0 2px 0 rgba(255,240,210,.28),inset 0 -2px 0 rgba(0,0,0,.35),0 5px 8px rgba(0,0,0,.45)}
+.crate::before,.onplate::before{content:"";position:absolute;left:0;right:0;top:-7px;height:7px;background:linear-gradient(180deg,var(--t1),var(--t2));transform:skewX(-45deg);transform-origin:0 100%;border:1px solid var(--ed);border-bottom:none}
+.crate::after,.onplate::after{content:"";position:absolute;top:0;bottom:0;right:-7px;width:7px;background:linear-gradient(90deg,var(--s1),var(--s2));transform:skewY(-45deg);transform-origin:0 0;border:1px solid var(--ed);border-left:none}
+.onplate{--f1:#69a468;--f2:#3e6f3e;--t1:#a2d6a0;--t2:#669e66;--s1:#37613a;--s2:#27492a;--ed:#2b512c;
+ box-shadow:inset 0 2px 0 rgba(230,255,230,.3),inset 0 -2px 0 rgba(0,0,0,.35),0 0 12px rgba(125,224,125,.4),0 5px 8px rgba(0,0,0,.45)}
+/* Pusher: shaded sphere (lit upper-left) + contact shadow ellipse */
+.play{background:radial-gradient(circle at 50% 40%,#1d1812,#151110 72%)}
+.play::before{content:"";position:absolute;z-index:1;left:50%;top:47%;width:58%;height:58%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#dce9f7 0%,#88b8e8 40%,#4a7ab0 75%,#2f5580 100%);box-shadow:0 4px 6px rgba(0,0,0,.5),inset -3px -4px 6px rgba(0,0,0,.35),inset 2px 3px 4px rgba(255,255,255,.35)}
+.play::after{content:"";position:absolute;z-index:0;left:50%;bottom:9%;width:64%;height:14%;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.5);filter:blur(1.5px)}
 .lvbtn{margin:3px;width:44px}
 #lvrow{display:flex;flex-wrap:wrap;gap:2px;margin:10px 0}
 </style>
@@ -155,7 +172,8 @@ function render(){const g=$("#grid");g.innerHTML="";
   else if(player.x===x&&player.y===y)d.classList.add("play");
   else if(plates.has(k))d.classList.add("plate");
   else d.classList.add("floor");
-  g.appendChild(d)}}
+ d.classList.add((x+y)%2?"ta":"tb"); // decorative floor checker parity — render only, no gameplay reads it
+ g.appendChild(d)}}
 function hud(){const n=lvl+1;$("#hLv").textContent=n;$("#hMoves").textContent=moves;$("#hPushes").textContent=pushes;
  $("#hPar").textContent=LEVELS[lvl].par;
  $("#hBest").textContent=best[n]?best[n][0]+"/"+best[n][1]:"–"}

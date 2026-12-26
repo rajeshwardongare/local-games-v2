@@ -145,23 +145,82 @@ function physics(dt){
  }
 }
 
-function draw(){
- c2.fillStyle="#0d1220";c2.fillRect(0,0,W,H);
- // faint stars keyed to altitude band so climbing feels like motion
- c2.fillStyle="#2a3a58";
- for(let i=0;i<14;i++){const sx=(i*97+Math.floor(alt/3))%W,sy=(i*173)%H;c2.fillRect(sx,sy,2,2)}
- for(const p of plats){
-  c2.fillStyle=p.type==="static"?"#3a7c50":p.type==="move"?"#4a6cb0":"#8a5a30";
-  c2.fillRect(p.x,p.y,p.w,p.h);
-  if(p.type==="frag"){c2.strokeStyle="#c8a070";c2.lineWidth=1;
-   c2.beginPath();c2.moveTo(p.x+p.w*.3,p.y);c2.lineTo(p.x+p.w*.45,p.y+p.h);
-   c2.moveTo(p.x+p.w*.65,p.y);c2.lineTo(p.x+p.w*.55,p.y+p.h);c2.stroke()}
-  if(p.type==="move"){c2.fillStyle="#8ab0e8";c2.fillRect(p.x,p.y,p.w,2)}
+// --- pseudo-3D render helpers (visuals only; physics/hit-tests untouched) ---
+function shade(hex,amt){ // lighten (amt>0) / darken (amt<0) a #rrggbb
+ const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+ if(amt>=0){r+=(255-r)*amt;g+=(255-g)*amt;b+=(255-b)*amt}else{r*=1+amt;g*=1+amt;b*=1+amt}
+ return "rgb("+(r|0)+","+(g|0)+","+(b|0)+")";
+}
+const PLAT_D=7; // platform extrusion depth (px, render-only)
+function drawPlat(p){
+ const base=p.type==="static"?"#3a7c50":p.type==="move"?"#4a6cb0":"#8a5a30";
+ if(p.type==="move"){ // soft motion glow behind the slab
+  c2.fillStyle="rgba(110,160,255,.16)";c2.fillRect(p.x-4,p.y-3,p.w+8,p.h+PLAT_D+6);
  }
- // player
- c2.fillStyle="#e0d050";c2.beginPath();c2.arc(player.x,player.y,PR,0,7);c2.fill();
+ // drop shadow on the "floor" below
+ c2.fillStyle="rgba(0,0,0,.35)";c2.fillRect(p.x+2,p.y+p.h+PLAT_D+2,p.w,4);
+ // extruded bottom face (darkest) — slab thickness
+ c2.fillStyle=shade(base,-.5);c2.fillRect(p.x,p.y+p.h,p.w,PLAT_D);
+ // front face gradient
+ const g=c2.createLinearGradient(0,p.y,0,p.y+p.h);
+ g.addColorStop(0,shade(base,.18));g.addColorStop(1,shade(base,-.28));
+ c2.fillStyle=g;c2.fillRect(p.x,p.y,p.w,p.h);
+ // lit top lip
+ c2.fillStyle=p.type==="move"?"#8ab0e8":shade(base,.45);
+ c2.fillRect(p.x,p.y,p.w,2);
+ // side shading for volume
+ c2.fillStyle="rgba(0,0,0,.25)";
+ c2.fillRect(p.x,p.y,2,p.h+PLAT_D);
+ c2.fillRect(p.x+p.w-2,p.y,2,p.h+PLAT_D);
+ if(p.type==="frag"){ // visible cracks — brittle reads as crumbling
+  c2.strokeStyle="#c8a070";c2.lineWidth=1;
+  c2.beginPath();c2.moveTo(p.x+p.w*.3,p.y);c2.lineTo(p.x+p.w*.45,p.y+p.h);
+  c2.moveTo(p.x+p.w*.65,p.y);c2.lineTo(p.x+p.w*.55,p.y+p.h);c2.stroke();
+ }
+}
+function drawPlayer(){
+ // contact shadow just below the ember
+ c2.fillStyle="rgba(0,0,0,.3)";
+ c2.beginPath();c2.ellipse(player.x,player.y+PR+6,PR*.9,4,0,0,7);c2.fill();
+ // glowing ember sphere
+ c2.save();
+ c2.shadowColor="rgba(255,190,80,.75)";c2.shadowBlur=14;
+ const g=c2.createRadialGradient(player.x-3,player.y-4,2,player.x,player.y,PR);
+ g.addColorStop(0,"#fff0b0");g.addColorStop(.5,"#e0d050");g.addColorStop(1,"#a08820");
+ c2.fillStyle=g;c2.beginPath();c2.arc(player.x,player.y,PR,0,7);c2.fill();
+ c2.restore();
  c2.fillStyle="#0d1220";c2.beginPath();c2.arc(player.x+3,player.y-3,3,0,7);c2.fill();
  c2.fillStyle="rgba(255,255,255,.4)";c2.beginPath();c2.arc(player.x-3,player.y-4,3.5,0,7);c2.fill();
+}
+function draw(){
+ // sky gradient: deeper altitudes read darker below
+ const sky=c2.createLinearGradient(0,0,0,H);
+ sky.addColorStop(0,"#0a0e1a");sky.addColorStop(.55,"#0d1220");sky.addColorStop(1,"#141b30");
+ c2.fillStyle=sky;c2.fillRect(0,0,W,H);
+ // parallax star layers — depth drives size, alpha and scroll speed
+ const layers=[[.3,1.4,"#2a3a58"],[.8,2,"#4a5f88"],[1.6,2.6,"#7d92b8"]];
+ for(let li=0;li<layers.length;li++){
+  c2.globalAlpha=.5+li*.25;c2.fillStyle=layers[li][2];
+  const n=8+li*4;
+  for(let i=0;i<n;i++){
+   const sx=(i*97+li*53+Math.floor(alt*layers[li][0]))%W,sy=(i*173+li*61)%H;
+   c2.fillRect(sx,sy,layers[li][1],layers[li][1]);
+  }
+ }
+ c2.globalAlpha=1;
+ // distant cloud bands drifting down as you climb (slow parallax)
+ c2.fillStyle="rgba(70,90,140,.10)";
+ for(let i=0;i<3;i++){
+  const cy=((i*260+alt*.12)%(H+200))-100,cx=(i*160)%W;
+  c2.beginPath();c2.ellipse(cx,cy,120,24,0,0,7);c2.fill();
+  c2.beginPath();c2.ellipse(cx+70,cy+13,88,18,0,0,7);c2.fill();
+ }
+ for(const p of plats)drawPlat(p);
+ drawPlayer();
+ // vignette for depth focus
+ const vg=c2.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.78);
+ vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.32)");
+ c2.fillStyle=vg;c2.fillRect(0,0,W,H);
 }
 let last=0;
 function frame(t){requestAnimationFrame(frame);

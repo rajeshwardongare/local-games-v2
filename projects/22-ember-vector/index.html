@@ -173,39 +173,85 @@ function update(dt){
  }else nextWaveT=0;
 }
 
-function draw(){
+// --- pseudo-3D render state (visuals only; never read by physics) ---
+const starLayers=(()=>{ // depth layers: parallax factor, size, alpha, color
+ const defs=[[.3,1,"#3a3a58",.55,26],[.65,1.6,"#7a7aa0",.75,18],[1.1,2.4,"#cdd3ee",.95,10]];
+ return defs.map(d=>{const stars=[];
+  for(let i=0;i<d[4];i++)stars.push({x:Math.random()*S,y:Math.random()*S,tw:Math.random()*7});
+  return{f:d[0],sz:d[1],col:d[2],a:d[3],stars}});
+})();
+let parX=0,parY=0; // parallax offset accumulator
+let nebG=null,vgG=null; // cached backdrop gradients
+function draw(dt){
  const g=c2;g.fillStyle="#0a0a14";g.fillRect(0,0,S,S);
- // stars
- g.fillStyle="#181828";
- for(let i=0;i<40;i++){const x=(i*97)%S,y=(i*151)%S;g.fillRect(x,y,2,2)}
- g.lineWidth=1.5;
- // rocks
- g.strokeStyle="#9a9ab8";
+ // nebula glows
+ if(!nebG){
+  nebG=[g.createRadialGradient(S*.3,S*.25,10,S*.3,S*.25,S*.55),
+        g.createRadialGradient(S*.75,S*.8,10,S*.75,S*.8,S*.5)];
+  nebG[0].addColorStop(0,"rgba(90,60,160,.10)");nebG[0].addColorStop(1,"rgba(90,60,160,0)");
+  nebG[1].addColorStop(0,"rgba(40,110,150,.09)");nebG[1].addColorStop(1,"rgba(40,110,150,0)");
+ }
+ g.fillStyle=nebG[0];g.fillRect(0,0,S,S);
+ g.fillStyle=nebG[1];g.fillRect(0,0,S,S);
+ // depth starfield: drifts opposite ship velocity by layer depth + gentle twinkle
+ if(ship&&!over&&!paused){parX-=ship.vx*dt*.03;parY-=ship.vy*dt*.03}
+ const tw=Date.now()*.002;
+ for(const L of starLayers){
+  const ox=((parX*L.f)%S+S)%S,oy=((parY*L.f)%S+S)%S;
+  g.fillStyle=L.col;
+  for(const st of L.stars){
+   g.globalAlpha=L.a*(.65+.35*Math.sin(tw+st.tw));
+   g.fillRect((st.x+ox)%S,(st.y+oy)%S,L.sz,L.sz);
+  }
+ }
+ g.globalAlpha=1;
+ // rocks: shaded volume + drop shadow, same polygon geometry as before
  for(const r of rocks){
   g.beginPath();
   const n=r.verts.length;
   for(let i=0;i<n;i++){const a=r.rot+i/n*Math.PI*2,rr=r.r*r.verts[i];
    const px=r.x+Math.cos(a)*rr,py=r.y+Math.sin(a)*rr;
    i?g.lineTo(px,py):g.moveTo(px,py)}
-  g.closePath();g.stroke();
+  g.closePath();
+  g.save();
+  g.shadowColor="rgba(0,0,0,.55)";g.shadowOffsetX=2.5;g.shadowOffsetY=3.5;g.shadowBlur=4;
+  const rg=g.createRadialGradient(r.x-r.r*.4,r.y-r.r*.4,r.r*.15,r.x,r.y,r.r*1.25);
+  rg.addColorStop(0,"#3c3c56");rg.addColorStop(1,"#15151f");
+  g.fillStyle=rg;g.fill();
+  g.restore();
+  g.strokeStyle="#9a9ab8";g.lineWidth=1.5;g.stroke();
  }
- // bullets
- g.fillStyle="#ffd860";
- for(const b of bullets){g.beginPath();g.arc(b.x,b.y,2.5,0,7);g.fill()}
+ // bullets: glowing bolts with short trails opposite travel
+ for(const b of bullets){
+  const m=Math.hypot(b.vx,b.vy)||1;
+  g.strokeStyle="rgba(255,216,96,.35)";g.lineWidth=2;
+  g.beginPath();g.moveTo(b.x-b.vx/m*10,b.y-b.vy/m*10);g.lineTo(b.x,b.y);g.stroke();
+  g.save();g.shadowColor="rgba(255,216,96,.9)";g.shadowBlur=8;
+  g.fillStyle="#ffd860";g.beginPath();g.arc(b.x,b.y,2.5,0,7);g.fill();g.restore();
+ }
  // pieces
  for(const p of pieces){g.fillStyle="rgba(255,"+(120+Math.floor(p.t*200))+",60,"+Math.min(1,p.t*2)+")";
   g.fillRect(p.x-1,p.y-1,3,3)}
- // ship
+ // ship: glowing hull + faint body fill + thruster glow
  if(!over){
   if(invuln>0&&Math.floor(invuln*8)%2===0){}
   else{
    g.save();g.translate(ship.x,ship.y);g.rotate(ship.a);
-   g.strokeStyle="#6ad0ff";g.beginPath();
+   g.strokeStyle="#6ad0ff";g.lineWidth=2;
+   g.shadowColor="rgba(106,208,255,.8)";g.shadowBlur=10;
+   g.beginPath();
    g.moveTo(14,0);g.lineTo(-10,-9);g.lineTo(-5,0);g.lineTo(-10,9);g.closePath();g.stroke();
-   if(keys.thrust){g.strokeStyle="#ff9040";g.beginPath();g.moveTo(-6,-4);g.lineTo(-14-Math.random()*6,0);g.lineTo(-6,4);g.stroke()}
+   g.shadowBlur=0;g.fillStyle="rgba(106,208,255,.12)";g.fill();
+   if(keys.thrust){g.strokeStyle="#ff9040";
+    g.shadowColor="rgba(255,144,64,.9)";g.shadowBlur=8;
+    g.beginPath();g.moveTo(-6,-4);g.lineTo(-14-Math.random()*6,0);g.lineTo(-6,4);g.stroke()}
    g.restore();
   }
  }
+ // vignette for depth focus
+ if(!vgG){vgG=g.createRadialGradient(S/2,S/2,S*.4,S/2,S/2,S*.78);
+  vgG.addColorStop(0,"rgba(0,0,0,0)");vgG.addColorStop(1,"rgba(0,0,0,.35)")}
+ g.fillStyle=vgG;g.fillRect(0,0,S,S);
  if(paused){g.fillStyle="rgba(0,0,0,.5)";g.fillRect(0,0,S,S);
   g.fillStyle="#e8e6f0";g.font="28px sans-serif";g.textAlign="center";
   g.fillText("PAUSED",S/2,S/2);g.textAlign="left"}
@@ -216,7 +262,7 @@ let last=0;
 function frame(ts){requestAnimationFrame(frame);
  if(curScreen!=="sPlay")return;
  const dt=Math.min(.04,(ts-last)/1000);last=ts;
- update(dt);draw()}
+ update(dt);draw(dt)}
 requestAnimationFrame(frame);
 
 document.addEventListener("keydown",e=>{

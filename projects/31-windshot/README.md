@@ -29,3 +29,10 @@ Archery range shooter — charge the bow, read the wind, ring the target.
 - dt clamped to 0.05 s (tab-return safe); audio synthesized via lazy Web Audio oscillators; localStorage guarded (`loadNum` validates type/range, `saveNum` try/catch).
 - Charge gated while an arrow is in flight; `keyup`/`pointerup` release works from anywhere (window-level listeners).
 - `← Back to Launcher` link to `../../index.html`; wrap pointerdown ignores BUTTON/A targets.
+
+## Pseudo-3D visuals (render-only)
+
+- **Background depth:** vertical sky gradient (deep overhead → hazy violet horizon), twinkling stars, slow time-drifting parallax clouds, two hill ridge layers (far hazier, near darker) sunk below the ground line, a horizon haze band, and a perspective ground gradient (lit at the horizon, dark near the camera).
+- **Target:** stands on a pole with base plate + ground shadow; extruded dark rim disc, domed radial face gradient with upper-left catch-light sheen (darts-style), and distance haze scaled from the rolled `dist` — farther targets sit deeper in the atmosphere.
+- **Arrow:** two-pass glow trail (wide soft pass + bright core), soft ground shadow that tightens as the arrow descends, plus head/fletching detail. Archer and stand get grounding shadow ellipses.
+- All decor randomness (`initDecor`) uses `Math.random` only; hit-testing, physics, wind, scoring, RNG draw order, and the daily seed are untouched. Wind streaks, charge-preview dots, and the aim guide are unchanged for gameplay readability.
