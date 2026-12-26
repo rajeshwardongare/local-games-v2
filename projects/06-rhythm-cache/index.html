@@ -13,7 +13,7 @@
   h1{font-size:1.5rem;font-weight:900;letter-spacing:.12em;color:var(--gold);text-shadow:0 0 18px rgba(226,182,76,.35);}
   .sub{color:#8b8880;font-size:.83rem;margin:3px 0 10px;}
   .hidden{display:none !important;}
-  button{font-family:inherit;background:linear-gradient(#20202a,#16161e);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-weight:700;font-size:.85rem;cursor:pointer;color:var(--ink);
+  button{min-height:44px;font-family:inherit;background:linear-gradient(#20202a,#16161e);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-weight:700;font-size:.85rem;cursor:pointer;color:var(--ink);
     box-shadow:0 2px 0 rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);}
   button:hover{border-color:var(--gold);}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;}
@@ -41,7 +41,7 @@
 <div class="sub">the song plays what you catch &middot; missed notes are simply gone</div>
 
 <div class="toolbar">
-  <a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a>
+  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style>
   <button id="btnMenu">Menu</button>
   <button id="muteBtn">&#9834; on</button>
 </div>

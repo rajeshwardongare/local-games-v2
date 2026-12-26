@@ -10,6 +10,9 @@ body{background:radial-gradient(1100px 700px at 50% 18%, #15152b 0%, #0b0b14 62%
 #wrap{position:relative;width:min(96vw,640px)}
 canvas{display:block;width:100%;height:auto;background:#0e0e18;border-radius:12px;touch-action:none;box-shadow:0 8px 40px rgba(0,0,0,0.6)}
 #home-btn{position:absolute;top:10px;left:10px;z-index:5;color:#9a98b0;font-size:13px;text-decoration:none;padding:10px 14px;border:1px solid #2a2a44;border-radius:8px;background:rgba(14,14,24,0.7)}
+  /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
+  #home-btn .home-ic{font-size:1.4rem;line-height:1}
+  @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
 #home-btn:hover{color:#e0455a;border-color:#e0455a}
 #overlay{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(11,11,20,0.88);border-radius:12px;text-align:center;padding:20px}
 #overlay.hide{display:none}
@@ -24,7 +27,7 @@ canvas{display:block;width:100%;height:auto;background:#0e0e18;border-radius:12p
 </head>
 <body>
 <div id="wrap">
-  <a id="home-btn" href="../../index.html">&#8592; Back to Launcher</a>
+  <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <canvas id="game" width="640" height="680"></canvas>
   <div id="overlay">
     <h1 id="ov-title">LUDO</h1>

@@ -8,7 +8,7 @@ Pull a block from anywhere in a 54-block tower (18 levels × 3) and stack it on 
 - **Keys:** arrows move the blue selection cursor, Space/Enter pulls the cursor block.
 - **Menu:** click ▶ 1 PLAYER / ⚔ 2 PLAYER (or press 1 / 2, Enter, Space). **ESC** → menu.
 - **Over screen:** click or any key restarts the same mode.
-- **← Back to Launcher** top-left on every screen.
+- 🏠 Launcher home link (icon + label; icon-only pill on phones) top-left on every screen.
 
 ## Rules
 

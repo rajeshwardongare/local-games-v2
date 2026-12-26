@@ -11,7 +11,7 @@ body{background:radial-gradient(1100px 700px at 50% 18%,#16241a 0%,#0b0b14 68%);
 h1{font-size:1.4rem;font-weight:900;letter-spacing:.12em;color:var(--gold);text-shadow:0 2px 8px rgba(0,0,0,.6);}
 .sub{color:#9a98b0;font-size:.82rem;margin:3px 0 10px;}
 .hidden{display:none !important;}
-button{font-family:inherit;background:#16162a;border:1px solid #7d6ff0;color:var(--ink);border-radius:8px;padding:8px 14px;font-weight:700;font-size:.85rem;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.4);transition:transform .12s ease,background .12s ease,border-color .12s ease;}
+button{min-height:44px;font-family:inherit;background:#16162a;border:1px solid #7d6ff0;color:var(--ink);border-radius:8px;padding:8px 14px;font-weight:700;font-size:.85rem;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.4);transition:transform .12s ease,background .12s ease,border-color .12s ease;}
 button:hover{background:#1a1a2c;border-color:var(--gold);transform:translateY(-1px);}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px;}
 #hud{display:flex;gap:14px;font-weight:700;font-size:.88rem;margin-bottom:10px;flex-wrap:wrap;justify-content:center;color:#c8c6d8;}
@@ -54,7 +54,7 @@ footer{margin-top:auto;padding-top:12px;font-size:.72rem;color:#7a7890;}
 <div class="sub">40 cards · 3 modes · hints · auto-play · one trail that counts up (or down), forever</div>
 
 <div class="toolbar">
-  <a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a>
+  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style>
   <button id="btnUndo">Undo (U)</button>
   <button id="btnHint">Hint (H)</button>
   <button id="btnAuto">Auto (A)</button>

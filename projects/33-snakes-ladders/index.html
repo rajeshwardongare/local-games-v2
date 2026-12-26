@@ -2,20 +2,24 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Snakes &amp; Ladders</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#0b0b14;color:#e8e6f0;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
 #wrap{position:relative}
-canvas{display:block;background:#0e0e18;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,0.6)}
+canvas{display:block;width:min(96vw,640px,90vh);height:auto;touch-action:manipulation;background:#0e0e18;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,0.6)}
 #home-btn{position:absolute;top:10px;left:10px;z-index:5;color:#9a98b0;font-size:13px;text-decoration:none;padding:6px 10px;border:1px solid #2a2a44;border-radius:8px;background:rgba(14,14,24,0.7)}
+  /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
+  #home-btn .home-ic{font-size:1.4rem;line-height:1}
+  @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
 #home-btn:hover{color:#e0455a;border-color:#e0455a}
 #overlay{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(11,11,20,0.88);border-radius:12px;text-align:center;padding:20px}
 #overlay.hide{display:none}
 #ov-title{font-size:40px;font-weight:800;background:linear-gradient(90deg,#ffd24d,#e0455a);-webkit-background-clip:text;background-clip:text;color:transparent}
 #ov-sub{color:#9a98b0;font-size:14px;line-height:1.6;max-width:460px}
 #ov-btns{display:flex;gap:12px}
-#ov-btns button{background:#1a1a2c;border:1px solid #2a2a44;color:#e8e6f0;font-size:15px;font-weight:700;padding:10px 22px;border-radius:10px;cursor:pointer}
+#ov-btns button{min-height:44px;background:#1a1a2c;border:1px solid #2a2a44;color:#e8e6f0;font-size:15px;font-weight:700;padding:10px 22px;border-radius:10px;cursor:pointer}
 #ov-btns button:hover{border-color:#ffd24d;color:#ffd24d}
 #ov-score{color:#ffd24d;font-size:14px;font-weight:700}
 #ov-hint{color:#7a7890;font-size:12px}
@@ -23,7 +27,7 @@ canvas{display:block;background:#0e0e18;border-radius:12px;box-shadow:0 8px 40px
 </head>
 <body>
 <div id="wrap">
-  <a id="home-btn" href="../../index.html">&#8592; Back to Launcher</a>
+  <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <canvas id="game" width="640" height="680"></canvas>
   <div id="overlay">
     <h1 id="ov-title">SNAKES &amp; LADDERS</h1>

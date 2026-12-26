@@ -8,9 +8,9 @@
 :root{--bg:#0b0d14;--fg:#e2e6f0;--dim:#8290a8}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
-#toolbar{width:100%;max-width:520px;display:flex;gap:10px;align-items:center;padding:10px 14px}
+#toolbar{width:100%;max-width:520px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px
 #toolbar b{font-size:17px;letter-spacing:2px}
-button{background:linear-gradient(#232c42,#1b2233);color:var(--fg);border:1px solid #34405c;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit;box-shadow:0 2px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+button{min-height:44px;background:linear-gradient(#232c42,#1b2233);color:var(--fg);border:1px solid #34405c;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit;box-shadow:0 2px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
 button:hover{background:linear-gradient(#2b3652,#242e46)}
 button:active{transform:translateY(2px);box-shadow:0 0 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
 section{width:100%;max-width:520px;padding:0 14px 24px}
@@ -28,7 +28,7 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
 </style>
 </head>
 <body>
-<div id="toolbar"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a><button id="btnMenu">Menu</button><b>MERGE YARD</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>MERGE YARD</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
 
 <section id="sMenu">
  <h1>Merge Yard</h1>
