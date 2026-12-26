@@ -741,7 +741,7 @@ document.addEventListener('keyup', handleKeyUp);
 const touch = { active: false, id: null, lastX: 0, moved: 0, scale: 1 };
 
 document.getElementById('game-container').addEventListener('pointerdown', (e) => {
-    if (e.target.id === 'home-btn') return; // Home button handles its own click
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A') return; // buttons/links handle their own clicks (CLAUDE.md guard pattern)
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (!state.running || state.gameOver || state.waveCleared) {
         startOrAdvance();
@@ -759,17 +759,20 @@ document.getElementById('game-container').addEventListener('pointerdown', (e) =>
 
 document.addEventListener('pointermove', (e) => {
     if (!touch.active || e.pointerId !== touch.id || !state.running) return;
-    const dx = (e.clientX - touch.lastX) * touch.scale;
+    const rawDx = e.clientX - touch.lastX;
     touch.lastX = e.clientX;
-    touch.moved += Math.abs(dx);
+    touch.moved += Math.abs(rawDx); // client px — tap tolerance must be screen-relative
+    const dx = rawDx * touch.scale; // game px for cannon movement
     state.player.x = clamp(state.player.x + dx, 0, CANVAS_WIDTH - state.player.width);
 });
 
 function endTouch(e) {
     if (!touch.active || e.pointerId !== touch.id) return;
     touch.active = false;
-    // Barely moved = tap → fire one shot (dragging never fires).
-    if (touch.moved < 14 && state.running && !state.gameOver && !state.waveCleared) shoot();
+    // Barely moved = tap → fire one shot (dragging never fires). Threshold is in
+    // client px: on a phone the canvas is scaled down, so a game-px threshold
+    // (~6 screen px) misreads normal finger jitter as a drag and eats the tap.
+    if (touch.moved < 12 && state.running && !state.gameOver && !state.waveCleared) shoot();
 }
 document.addEventListener('pointerup', endTouch);
 document.addEventListener('pointercancel', endTouch);

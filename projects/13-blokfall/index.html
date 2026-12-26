@@ -190,8 +190,10 @@ cv.addEventListener("pointermove",e=>{if(!tActive||curScreen!=="sPlay"||over||pa
  if(Math.abs(dx)>Math.abs(dy)){if(Math.abs(dx)>cs){moveP(Math.sign(dx));tX=e.clientX;tY=e.clientY}}
  else if(dy>0){if(dy>cs*6){hard();tX=e.clientX;tY=e.clientY}else if(dy>cs){soft();tX=e.clientX;tY=e.clientY}}
  else if(dy<-cs){rot(1);tX=e.clientX;tY=e.clientY}});
-cv.addEventListener("pointerup",e=>{if(tActive&&Math.hypot(e.clientX-sX,e.clientY-sY)<14&&curScreen==="sPlay"&&!over&&!paused)rot(1);tActive=false});
-cv.addEventListener("pointercancel",()=>tActive=false);
+// Window-level so a drag released outside the canvas can't strand tActive=true
+// (mouse has no implicit pointer capture; touch does). Matches games 14/16/01/02.
+addEventListener("pointerup",e=>{if(tActive&&Math.hypot(e.clientX-sX,e.clientY-sY)<14&&curScreen==="sPlay"&&!over&&!paused)rot(1);tActive=false});
+addEventListener("pointercancel",()=>tActive=false);
 $("#btnPlay").addEventListener("click",()=>startGame());
 $("#btnResume").addEventListener("click",()=>{if(started&&!over){paused=false;show("sPlay")}});
 $("#btnAgain").addEventListener("click",()=>startGame());

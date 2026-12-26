@@ -172,20 +172,25 @@ document.addEventListener("keydown",e=>{
  if(K==="u"||K==="U"){doUndo();return}
  if(K==="r"||K==="R"){resetLevel();return}
  if(K==="Enter"&&won)nextLevel()});
-$("#grid").addEventListener("click",e=>{
- const i=[...$("#grid").children].indexOf(e.target);if(i<0)return;
- const x=i%W,y=Math.floor(i/W),dx=x-player.x,dy=y-player.y;
- if(Math.abs(dx)+Math.abs(dy)===1)move(dx,dy)});
-// Touch: drag across the cellar — each cell-width of drag steps one square
+// Touch/mouse: drag across the cellar — each cell-width of drag steps one square
 // (pushing crates too). The origin resets per step, so one drag chains moves.
-let gActive=false,gX=0,gY=0;
-$("#grid").addEventListener("pointerdown",e=>{if(curScreen!=="sPlay"||won)return;gActive=true;gX=e.clientX;gY=e.clientY;e.preventDefault()});
+// A press that barely moves is a tap on that square — detected here on pointerup
+// instead of via `click`, which pointerdown's preventDefault() suppresses on
+// touch devices (and a post-drag click could double-move).
+let gActive=false,gDragged=false,gCell=-1,gX=0,gY=0,gSX=0,gSY=0;
+$("#grid").addEventListener("pointerdown",e=>{if(curScreen!=="sPlay"||won)return;
+ gActive=true;gDragged=false;gX=gSX=e.clientX;gY=gSY=e.clientY;
+ gCell=[...$("#grid").children].indexOf(e.target);e.preventDefault()});
 $("#grid").addEventListener("pointermove",e=>{if(!gActive||won)return;
  const cs=$("#grid").getBoundingClientRect().width/W;
  const dx=e.clientX-gX,dy=e.clientY-gY;
  if(Math.abs(dx)>cs||Math.abs(dy)>cs){const horiz=Math.abs(dx)>Math.abs(dy);
-  move(horiz?Math.sign(dx):0,horiz?0:Math.sign(dy));gX=e.clientX;gY=e.clientY}});
-addEventListener("pointerup",()=>gActive=false);
+  move(horiz?Math.sign(dx):0,horiz?0:Math.sign(dy));gX=e.clientX;gY=e.clientY;gDragged=true}});
+addEventListener("pointerup",e=>{
+ if(gActive&&!gDragged&&gCell>=0&&Math.hypot(e.clientX-gSX,e.clientY-gSY)<12&&curScreen==="sPlay"&&!won){
+  const x=gCell%W,y=Math.floor(gCell/W),dx=x-player.x,dy=y-player.y;
+  if(Math.abs(dx)+Math.abs(dy)===1)move(dx,dy)}
+ gActive=false});
 addEventListener("pointercancel",()=>gActive=false);
 $("#btnUndo").addEventListener("click",doUndo);
 $("#btnReset").addEventListener("click",resetLevel);
