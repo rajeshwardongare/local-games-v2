@@ -7,24 +7,27 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   body { background:#0b0b14; color:#e8e6f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; }
-  #wrap { position:relative; width:640px; height:600px; }
-  canvas { display:block; background:#0e0e18; border:1px solid #2a2a40; border-radius:8px; }
+  #wrap { position:relative; width:min(96vw,640px); touch-action:none; }
+  canvas { display:block; width:100%; height:auto; background:#0e0e18; border:1px solid #2a2a40; border-radius:8px; }
   #overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:rgba(8,8,16,0.88); border-radius:8px; text-align:center; padding:24px; }
   #overlay.hidden { display:none; }
   h1 { font-size:42px; letter-spacing:4px; background:linear-gradient(135deg,#ffd24d,#e0455a); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; }
   .sub { color:#9a98b0; font-size:15px; line-height:1.7; }
   .btnrow { margin-top:18px; display:flex; gap:12px; }
-  button { padding:10px 22px; background:#1e1e30; color:#e8e6f0; border:1px solid #7d6ff0; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; }
+  button {min-height:44px; padding:10px 22px; background:#1e1e30; color:#e8e6f0; border:1px solid #7d6ff0; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; }
   button:hover { background:#7d6ff0; color:#fff; }
   .score-line { color:#ffcc00; font-size:20px; margin-top:12px; }
   .hint { color:#7a7890; font-size:13px; margin-top:10px; }
   #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:6px 12px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
+  /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
+  #home-btn .home-ic{font-size:1.4rem;line-height:1}
+  @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
   #home-btn:hover { background:#e0455a; color:#fff; }
 </style>
 </head>
 <body>
 <div id="wrap">
-  <a id="home-btn" href="../../index.html">← Back to Launcher</a>
+  <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <canvas id="game" width="640" height="600"></canvas>
   <div id="overlay">
     <h1 id="ov-title">DARTS</h1>

@@ -12,7 +12,7 @@
   h1{font-size:1.4rem;letter-spacing:.08em;font-weight:900;}
   .sub{color:#5a7186;font-size:.82rem;margin:3px 0 10px;text-align:center;}
   .hidden{display:none !important;}
-  button{font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 14px;
+  button{min-height:44px;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 14px;
     font-weight:700;font-size:.9rem;cursor:pointer;color:var(--ink);}
   button:hover{border-color:var(--accent);}
   .toolbar{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;justify-content:center;}
@@ -35,7 +35,7 @@
 <div class="sub">the ball is pudding &middot; the course is wire &middot; the hole is patience</div>
 
 <div class="toolbar">
-  <a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a>
+  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style>
   <button id="btnLevels">Levels</button>
   <button id="btnReset">Reset ball (R)</button>
   <button id="btnHelp">How to play</button>

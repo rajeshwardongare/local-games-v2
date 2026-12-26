@@ -20,12 +20,15 @@
   .score-line { color:#ffcc00; font-size:20px; margin-top:12px; }
   .hint { color:#7a7890; font-size:13px; margin-top:10px; }
   #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:10px 14px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
+  /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
+  #home-btn .home-ic{font-size:1.4rem;line-height:1}
+  @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
   #home-btn:hover { background:#7d6ff0; color:#fff; }
 </style>
 </head>
 <body>
 <div id="wrap">
-  <a id="home-btn" href="../../index.html">← Back to Launcher</a>
+  <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <canvas id="game" width="608" height="544"></canvas>
   <div id="overlay">
     <h1 id="ov-title">LUMEN MAZE</h1>

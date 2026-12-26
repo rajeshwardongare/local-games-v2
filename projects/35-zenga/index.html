@@ -2,23 +2,31 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Zenga — Tower Stacking</title>
 <style>
   html,body{margin:0;height:100%;background:#0b0b14;overflow:hidden;font-family:Segoe UI,system-ui,sans-serif;}
-  #wrap{position:relative;width:640px;height:680px;margin:0 auto;}
-  canvas{display:block;background:#0e0e18;}
+  #wrap{position:relative;width:min(96vw,640px,90vh);margin:0 auto;touch-action:none;}
+  canvas{display:block;width:100%;height:auto;background:#0e0e18;}
   #home-btn{position:absolute;top:8px;left:10px;color:#9a98b0;text-decoration:none;font-size:13px;z-index:5;}
+  /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
+  #home-btn .home-ic{font-size:1.4rem;line-height:1}
+  @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
   #home-btn:hover{color:#e0455a;}
-  .btn{position:absolute;z-index:5;background:#16162a;border:1px solid #7d6ff0;color:#e8e6f0;padding:10px 22px;font-size:15px;cursor:pointer;border-radius:6px;}
+  .btn{position:absolute;z-index:5;background:#16162a;border:1px solid #7d6ff0;color:#e8e6f0;padding:10px 22px;min-height:44px;font-size:15px;cursor:pointer;border-radius:6px;}
   .btn:hover{background:#1a1a2c;border-color:#ffd24d;}
-  #btn-1p{left:180px;top:430px;}
-  #btn-2p{left:340px;top:430px;}
+  #btn-1p{left:28.1%;top:63.2%;}
+  #btn-2p{left:53.1%;top:63.2%;}
+  @media(max-width:520px){
+    #btn-1p{left:4%;padding:10px 12px;font-size:13px;}
+    #btn-2p{left:auto;right:4%;padding:10px 12px;font-size:13px;}
+  }
   .hidden{display:none;}
 </style>
 </head>
 <body>
 <div id="wrap">
-  <a id="home-btn" href="../../index.html">← Back to Launcher</a>
+  <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <canvas id="cv" width="640" height="680"></canvas>
   <button class="btn" id="btn-1p">▶ 1 PLAYER</button>
   <button class="btn hidden" id="btn-2p">⚔ 2 PLAYER</button>
@@ -339,7 +347,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 /* ===== INPUT ===== */
-function canvasPos(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+function canvasPos(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
 canvas.addEventListener('mousemove',function(e){
   const p=canvasPos(e);
   G.hover=(G.screen==='play')?cellAt(p.x,p.y):null;

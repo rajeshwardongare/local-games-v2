@@ -18,7 +18,7 @@
   h1{color:var(--amber);letter-spacing:.2em;font-size:1.4rem;text-transform:uppercase;text-shadow:0 0 12px rgba(232,185,60,.4);}
   .sub{color:var(--dim);font-size:.8rem;margin:4px 0 10px;text-align:center;}
   .hidden{display:none !important;}
-  button{font-family:inherit;background:linear-gradient(180deg,#1b231b,#121712);color:#cfe0cf;border:1px solid var(--line);
+  button{min-height:44px;font-family:inherit;background:linear-gradient(180deg,#1b231b,#121712);color:#cfe0cf;border:1px solid var(--line);
     padding:7px 13px;font-size:.82rem;cursor:pointer;border-radius:5px;
     box-shadow:inset 0 1px 0 rgba(190,220,190,.08),0 2px 4px rgba(0,0,0,.4);}
   button:hover{border-color:var(--amber);color:var(--amber);
@@ -62,7 +62,7 @@
 <div class="sub">find the emitters &middot; read the clues &middot; no luck required</div>
 
 <div class="toolbar">
-  <a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a>
+  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style>
   <button id="btnMenu">Menu</button>
   <button id="btnNew">New puzzle</button>
   <button id="btnDaily">Daily</button>

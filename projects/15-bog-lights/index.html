@@ -8,9 +8,9 @@
 :root{--bg:#0a1016;--fg:#dfe8ee;--dim:#7e93a3}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(180deg,#0e1a21 0%,var(--bg) 46%);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
-#toolbar{width:100%;max-width:640px;display:flex;gap:10px;align-items:center;padding:10px 14px}
+#toolbar{width:100%;max-width:640px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px
 #toolbar b{font-size:17px;letter-spacing:2px}
-button{background:#1a2836;color:var(--fg);border:1px solid #33506a;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button{min-height:44px;background:#1a2836;color:var(--fg);border:1px solid #33506a;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
 button:hover{background:#22374c}
 button.on{background:#3c5a2a;border-color:#5e8840}
 section{width:100%;max-width:640px;padding:0 14px 24px}
@@ -22,12 +22,12 @@ h1{font-size:24px;margin:4px 0}
 kbd{background:#1a2836;border:1px solid #33506a;border-radius:4px;padding:1px 6px;font-family:inherit}
 #hud{display:flex;gap:14px;align-items:center;margin:8px 0;color:var(--dim);flex-wrap:wrap}
 #hud b{color:var(--fg);font-size:16px}
-canvas{background:#0d141c;border:1px solid #24405a;border-radius:6px;cursor:pointer;box-shadow:0 0 26px rgba(70,160,160,.14)}
+canvas{background:#0d141c;border:1px solid #24405a;border-radius:6px;cursor:pointer;box-shadow:0 0 26px rgba(70,160,160,.14);width:min(96vw,384px);height:auto;touch-action:manipulation}
 ul.keys{list-style:none;padding:0;line-height:2.1}
 </style>
 </head>
 <body>
-<div id="toolbar"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a><button id="btnMenu">Menu</button><b>BOG LIGHTS</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>BOG LIGHTS</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
 
 <section id="sMenu">
  <h1>Bog Lights</h1>
@@ -227,10 +227,10 @@ let timerIv=null;
 function startTimer(){if(timerIv)return;timerIv=setInterval(()=>{if(!ended)$("#hTime").textContent=Math.round((performance.now()-t0)/1000)},250)}
 function stopTimer(){$("#hTime").textContent=Math.round((performance.now()-t0)/1000);if(timerIv){clearInterval(timerIv);timerIv=null}}
 
-cv.addEventListener("click",e=>{const rc=cv.getBoundingClientRect();const c=pick(e.clientX-rc.left,e.clientY-rc.top);if(!c||ended)return;
+cv.addEventListener("click",e=>{const rc=cv.getBoundingClientRect();const c=pick((e.clientX-rc.left)*cv.width/rc.width,(e.clientY-rc.top)*cv.height/rc.height);if(!c||ended)return;
  if(flagMode)toggleFlag(c);else reveal(c);
  if(placed&&!ended)startTimer()});
-cv.addEventListener("contextmenu",e=>{e.preventDefault();const rc=cv.getBoundingClientRect();const c=pick(e.clientX-rc.left,e.clientY-rc.top);if(c&&!ended)toggleFlag(c)});
+cv.addEventListener("contextmenu",e=>{e.preventDefault();const rc=cv.getBoundingClientRect();const c=pick((e.clientX-rc.left)*cv.width/rc.width,(e.clientY-rc.top)*cv.height/rc.height);if(c&&!ended)toggleFlag(c)});
 
 $("#btn3").addEventListener("click",()=>start(3,false));
 $("#btn4").addEventListener("click",()=>start(4,false));

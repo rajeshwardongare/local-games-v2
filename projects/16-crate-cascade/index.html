@@ -11,7 +11,7 @@ body{margin:0;background:radial-gradient(120% 85% at 50% -10%,#281d11 0%,var(--b
 body::after{content:"";position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(115% 95% at 50% 38%,transparent 55%,rgba(0,0,0,.45) 100%)}
 #toolbar{width:100%;max-width:640px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px}
 #toolbar b{font-size:17px;letter-spacing:2px}
-button{background:linear-gradient(180deg,#332918,#241c11);color:var(--fg);border:1px solid #57462f;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit;box-shadow:0 2px 4px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,235,200,.12)}
+button{min-height:44px;background:linear-gradient(180deg,#332918,#241c11);color:var(--fg);border:1px solid #57462f;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit;box-shadow:0 2px 4px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,235,200,.12)}
 button:hover:not(:disabled){background:linear-gradient(180deg,#443622,#332818)}
 button:disabled{opacity:.35;cursor:default}
 section{width:100%;max-width:640px;padding:0 14px 24px}
@@ -56,7 +56,7 @@ kbd{background:#2c2318;border:1px solid #57462f;border-radius:4px;padding:1px 6p
 </style>
 </head>
 <body>
-<div id="toolbar"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a><button id="btnMenu">Menu</button><b>CRATE CASCADE</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>CRATE CASCADE</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
 
 <section id="sMenu">
  <h1>Crate Cascade</h1>

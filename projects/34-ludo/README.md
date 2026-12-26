@@ -8,7 +8,7 @@ Classic Indian Ludo on a 15×15 cross board, simplified to a verified **56-cell 
 - **Play:** click the board or press Space/Enter to roll the die. Moves resolve automatically (best-legal-move chooser).
 - **Touch:** fully tap-driven — tap the board to roll, tap the menu buttons; no keyboard needed at any point.
 - **ESC** returns to the menu. After a game ends, any key/click restarts the same mode.
-- **← Back to Launcher** top-left on every screen.
+- 🏠 Launcher home link (icon + label; icon-only pill on phones) top-left on every screen.
 
 ## Rules
 

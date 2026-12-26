@@ -28,7 +28,7 @@ Archery range shooter — charge the bow, read the wind, ring the target.
 - Daily mode: Mulberry32 seeded from FNV-1a of the date + `'ws_'` prefix; every rng draw happens in `rollWind`/`rollTarget`, so flight is fully deterministic and daily runs reproduce.
 - dt clamped to 0.05 s (tab-return safe); audio synthesized via lazy Web Audio oscillators; localStorage guarded (`loadNum` validates type/range, `saveNum` try/catch).
 - Charge gated while an arrow is in flight; `keyup`/`pointerup` release works from anywhere (window-level listeners).
-- `← Back to Launcher` link to `../../index.html`; wrap pointerdown ignores BUTTON/A targets.
+- 🏠 Launcher home link (icon + "Launcher" label, label hidden ≤640px → icon-only ≥44px pill) to `../../index.html`; wrap pointerdown ignores BUTTON/A targets.
 
 ## Pseudo-3D visuals (render-only)
 
