@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brain Lab</title>
+<style>
+  :root{ --bg1:#16241a; --bg2:#0b0b14; --ink:#e8e6f0; --dim:#9a98b0; --dim2:#7a7890;
+    --gold:#ffd24d; --purple:#7d6ff0; --green:#39ff88; --red:#e0455a; --cyan:#44d7ff;
+    --panel:#1a2433; --panel2:#121a26; --edge:#2c3a52; --edge2:#3a4a63; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{ background:radial-gradient(1200px 800px at 50% 18%,var(--bg1),var(--bg2)); color:var(--ink);
+    font-family:"Segoe UI",system-ui,sans-serif; min-height:100vh; display:flex; flex-direction:column;
+    align-items:center; padding:14px; }
+  .wrap{ width:100%; max-width:740px; display:flex; flex-direction:column; flex:1; }
+  h1{ font-size:1.9rem; font-weight:900; letter-spacing:.04em; text-align:center; }
+  h1 .g{color:var(--green);} h1 .c{color:var(--cyan);} h1 .p{color:var(--purple);}
+  .sub{ color:var(--dim); font-style:italic; text-align:center; font-size:.9rem; margin:4px 0 14px; }
+  .screen{ display:block; }
+  .hidden{ display:none !important; }
+  #home-btn{ position:fixed; top:10px; left:10px; z-index:60; color:var(--dim); text-decoration:none;
+    border:1px solid var(--edge2); border-radius:8px; padding:5px 10px; font-size:.82rem; background:var(--panel2); }
+  #home-btn:hover{ color:var(--ink); border-color:var(--gold); box-shadow:0 0 10px rgba(255,210,77,.25); }
+  button{ font-family:inherit; background:linear-gradient(160deg,#232c3b,#1a2230); color:var(--ink);
+    border:1px solid var(--edge2); border-radius:10px; padding:9px 14px; font-size:.95rem; cursor:pointer; font-weight:600; }
+  button:hover{ border-color:var(--gold); box-shadow:0 0 12px rgba(255,210,77,.22); }
+  button:disabled{ opacity:.4; cursor:default; }
+  button .hint{ display:block; font-weight:400; font-size:.72rem; color:var(--dim); }
+  button:hover .hint{ color:var(--ink); }
+  .panel{ background:linear-gradient(160deg,var(--panel),var(--panel2)); border:1px solid var(--edge);
+    border-radius:14px; box-shadow:0 10px 28px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06); padding:14px; }
+  .row{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  .trackbtn{ flex:1; min-width:180px; text-align:center; padding:14px 10px; }
+  .trackbtn svg{ display:block; margin:0 auto 6px; }
+  .trackbtn small{ display:block; color:var(--dim); font-size:.78rem; margin-top:5px; }
+  .chip{ min-width:52px; text-align:center; padding:8px 6px; font-size:.85rem; }
+  .chip .st{ display:block; font-size:.75rem; letter-spacing:2px; color:var(--gold); }
+  .chip.locked{ opacity:.35; cursor:default; }
+  .chip .lk{ display:block; font-size:.7rem; color:var(--dim2); }
+  .bitrow{ display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; }
+  .bitsp{ flex:0 0 auto; }
+  .bubble{ flex:1; background:#1e2a3d; border:1px solid #35507a; border-radius:12px; padding:10px 12px;
+    font-size:.95rem; line-height:1.5; position:relative; }
+  .bubble:before{ content:""; position:absolute; left:-9px; top:14px; border:9px solid transparent;
+    border-right:12px solid #35507a; }
+  .bubble .say{ animation:fadein .3s ease; }
+  @keyframes fadein{ from{opacity:0;transform:translateY(4px);} to{opacity:1;transform:none;} }
+  .statbar{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:.85rem; font-family:ui-monospace,Consolas,monospace;
+    background:#0d1420; border:1px solid var(--edge); border-radius:10px; padding:8px 10px; }
+  .statbar .hp{ color:var(--green); font-weight:700; }
+  .statbar .hd{ color:var(--gold); font-weight:700; }
+  #cv{ display:block; width:100%; border-radius:12px; background:#0d1420; border:1px solid var(--edge); }
+  .ctlrow{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:10px; }
+  .sbox{ display:flex; flex-direction:column; gap:2px; min-width:130px; }
+  .sbox label{ font-size:.75rem; color:var(--dim); font-family:ui-monospace,Consolas,monospace; }
+  input[type=range]{ width:100%; accent-color:var(--cyan); background:transparent; }
+  input[type=range].gold{ accent-color:var(--gold); }
+  input[type=range].purple{ accent-color:var(--purple); }
+  input[type=range].green{ accent-color:var(--green); }
+  footer{ margin-top:auto; padding-top:14px; font-size:.72rem; color:var(--dim2); text-align:center; }
+  /* math track */
+  .tilebox{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .tile{ padding:10px 14px; font-size:1.1rem; font-weight:800; border-radius:10px; }
+  .tile.op{ color:var(--cyan); }
+  .tile.used{ opacity:.35; cursor:default; }
+  .slotrow{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+  .slot{ min-width:44px; height:44px; border:2px dashed var(--edge2); border-radius:10px; display:flex;
+    align-items:center; justify-content:center; font-size:1.1rem; font-weight:800; background:#0d1420; }
+  .slot.filled{ border-style:solid; border-color:var(--green); }
+  .slot.bad{ border-color:var(--red); animation:shake .35s; }
+  @keyframes shake{ 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+  .scalebox{ margin-top:10px; text-align:center; }
+  .beam{ width:220px; height:6px; margin:0 auto; background:linear-gradient(90deg,var(--purple),var(--cyan));
+    border-radius:3px; transition:transform .5s ease; transform-origin:center; }
+  .pans{ display:flex; justify-content:space-between; width:260px; margin:-2px auto 0; }
+  .pan{ min-width:90px; padding:8px; border:1px solid var(--edge2); border-radius:10px; background:#0d1420;
+    font-size:1rem; font-weight:700; }
+  .pan.l{ border-top:3px solid var(--purple); } .pan.r{ border-top:3px solid var(--cyan); }
+  .pan.right-glow{ border-color:var(--green); box-shadow:0 0 12px rgba(57,255,136,.4); }
+  .fulcrum{ width:0; height:0; border:8px solid transparent; border-bottom:12px solid var(--dim2); margin:2px auto 0; }
+  .timerbar{ height:8px; background:#0d1420; border:1px solid var(--edge); border-radius:6px; margin-top:10px; overflow:hidden; }
+  .timerbar .fill{ height:100%; background:linear-gradient(90deg,var(--green),var(--gold)); transition:width .2s linear; }
+  .timerbar.low .fill{ background:var(--red); }
+  /* science track */
+  .cardgrid{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .scard{ min-width:120px; max-width:180px; padding:10px 8px; text-align:center; font-size:.9rem; font-weight:600;
+    background:linear-gradient(160deg,#232c3b,#1a2230); border:1px solid var(--edge2); border-radius:12px;
+    transition:transform .3s, opacity .3s, box-shadow .3s; }
+  .scard.sel{ border-color:var(--gold); box-shadow:0 0 12px rgba(255,210,77,.35); transform:translateY(-4px); }
+  .scard.matched{ opacity:.3; transform:rotateY(90deg); pointer-events:none; }
+  .scard.wrong{ border-color:var(--red); animation:shake .35s; }
+  .scard .cat{ display:block; font-size:.72rem; color:var(--dim); margin-top:4px; }
+  .binrow{ display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+  .bin{ flex:1; min-width:140px; min-height:90px; border:2px dashed var(--edge2); border-radius:12px; padding:8px;
+    background:#0d1420; text-align:center; }
+  .bin.hover{ border-color:var(--cyan); box-shadow:0 0 14px rgba(68,215,255,.3); }
+  .bin .blabel{ font-size:.8rem; color:var(--dim); font-weight:700; margin-bottom:6px; }
+  .bin .in{ font-size:.85rem; }
+  /* concept card overlay */
+  #ovCard{ position:fixed; inset:0; background:rgba(6,10,18,.74); display:flex; align-items:center;
+    justify-content:center; z-index:50; padding:14px; }
+  .cardpanel{ max-width:480px; width:100%; background:linear-gradient(160deg,var(--panel),var(--panel2));
+    border:1px solid var(--gold); border-radius:16px; padding:18px; box-shadow:0 14px 40px rgba(0,0,0,.6), 0 0 24px rgba(255,210,77,.15);
+    animation:flipin .55s cubic-bezier(.2,.9,.3,1.2); text-align:center; }
+  @keyframes flipin{ from{ transform:rotateX(70deg) translateY(30px); opacity:0; } to{ transform:none; opacity:1; } }
+  .cardicon{ margin:0 auto 8px; }
+  .cardtitle{ font-size:1.25rem; font-weight:900; color:var(--gold); letter-spacing:.03em; }
+  .cardrule{ margin:8px 0; font-size:.98rem; line-height:1.55; }
+  .cardformula{ font-family:ui-monospace,Consolas,monospace; font-size:1.05rem; margin:8px 0; background:#0d1420;
+    border:1px solid var(--edge); border-radius:10px; padding:8px; }
+  .cardformula .fa{ color:var(--gold); font-weight:700; }   /* angle */
+  .cardformula .fg{ color:var(--cyan); font-weight:700; }    /* gravity */
+  .cardformula .fm{ color:var(--purple); font-weight:700; }  /* mass */
+  .cardformula .fd{ color:var(--green); font-weight:700; }   /* drag / answer */
+  .cardlife{ font-size:.88rem; color:var(--dim); font-style:italic; margin:8px 0; }
+  .carddiag{ margin:6px auto; }
+  .cardrow{ display:flex; gap:10px; margin-top:12px; justify-content:center; flex-wrap:wrap; }
+  @keyframes drawarc{ from{ stroke-dashoffset:120; } to{ stroke-dashoffset:0; } }
+  .diagarc path{ stroke-dasharray:120; animation:drawarc 1.6s ease forwards; }
+  @keyframes tiltbeam{ from{ transform:rotate(-14deg); } to{ transform:rotate(0deg); } }
+  .diagbeam{ transform-origin:12px 20px; animation:tiltbeam 1.4s ease forwards; }
+  @keyframes statemove{ from{ transform:translateX(-6px); opacity:.4; } to{ transform:none; opacity:1; } }
+  .diagstate circle{ animation:statemove 1.2s ease forwards; }
+  .howto{ font-size:.92rem; line-height:1.6; }
+  .howto kbd{ font-family:ui-monospace,monospace; background:#0d1420; border:1px solid var(--edge2);
+    border-bottom-width:3px; border-radius:4px; padding:1px 6px; font-size:.8rem; }
+  .msgline{ font-size:.9rem; margin-top:8px; font-family:ui-monospace,Consolas,monospace; }
+  .msgline .ok{ color:var(--green); } .msgline .bad{ color:var(--red); } .msgline .info{ color:var(--cyan); }
+</style>
+</head>
+<body>
+<a id="home-btn" href="../../index.html">&#8592; Back to Launcher</a>
+<button id="muteBtn" style="position:fixed;top:10px;right:10px;z-index:60;padding:4px 8px;font-size:.8rem;">&#9834; on</button>
+<div class="wrap">
+  <h1>Brain <span class="g">Lab</span></h1>
+  <div class="sub">learn by doing — physics · math · science</div>
+
+  <!-- TITLE -->
+  <section id="title" class="screen">
+    <div class="panel">
+      <div class="row" id="trackRow">
+        <button class="trackbtn" data-track="physics"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M12 2c3 3 5 7 5 11l-2 5-3-2-3 2-2-5C7 9 9 5 12 2z" fill="none" stroke="#ffd24d" stroke-width="1.5"/><circle cx="12" cy="9" r="2" fill="none" stroke="#ffd24d"/><path d="M7 18l-3 4M17 18l3 4" stroke="#ffd24d"/></svg>Physics<small>Launch Lab · angle &amp; power puzzles</small></button>
+        <button class="trackbtn" data-track="math"><svg width="34" height="34" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2" fill="none" stroke="#7d6ff0" stroke-width="1.5"/><rect x="6.5" y="4" width="11" height="4" fill="none" stroke="#7d6ff0"/><circle cx="8" cy="12" r="1.4" fill="#7d6ff0"/><circle cx="12" cy="12" r="1.4" fill="#7d6ff0"/><circle cx="16" cy="12" r="1.4" fill="#7d6ff0"/><circle cx="8" cy="16.5" r="1.4" fill="#7d6ff0"/><circle cx="12" cy="16.5" r="1.4" fill="#7d6ff0"/><circle cx="16" cy="16.5" r="1.4" fill="#7d6ff0"/></svg>Math<small>Number Run · tiles, scales &amp; bonds</small></button>
+        <button class="trackbtn" data-track="sci"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M9 2v6.5L4.5 17a3.2 3.2 0 002.9 4.6h9.2a3.2 3.2 0 002.9-4.6L15 8.5V2" fill="none" stroke="#39ff88" stroke-width="1.5"/><path d="M7 2h10" stroke="#39ff88"/><path d="M6.2 14.5h11.6" stroke="#39ff88" opacity=".45"/></svg>Science<small>Match Lab · pairs &amp; bins</small></button>
+      </div>
+      <div class="statbar" style="margin-top:10px">★ <span id="tStars">0</span>/30 · daily streak <span id="tStreak" class="hd">0</span></div>
+    </div>
+    <div class="row"><button id="btnHelpTitle">How to play<span class="hint">read me once</span></button></div>
+  </section>
+
+  <!-- LEVELS -->
+  <section id="levels" class="screen hidden">
+    <div class="panel">
+      <div class="statbar"><span id="lvTrack" class="hd"></span><span id="lvProg"></span></div>
+      <div class="row" id="chipRow"></div>
+      <div class="row">
+        <button id="btnDaily">Daily challenge<span class="hint">same level for everyone today</span></button>
+        <button id="btnLvBack">Back</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAY -->
+  <section id="play" class="screen hidden">
+    <div class="statbar">
+      <span id="pTrack" class="hd"></span><span id="pLevel"></span><span id="pStars"></span><span id="pHints"></span>
+    </div>
+    <div class="bitrow" style="margin-top:10px">
+      <span class="bitsp"><svg width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="28" r="14" fill="#1e2a3d" stroke="#44d7ff" stroke-width="2"/><circle cx="18" cy="25" r="3" fill="#39ff88"/><circle cx="30" cy="25" r="3" fill="#39ff88"/><path d="M18 33q6 4 12 0" stroke="#44d7ff" fill="none"/><path d="M24 14V8" stroke="#44d7ff"/><circle cx="24" cy="6" r="3" fill="#ffd24d"/></svg></span>
+      <div class="bubble"><span class="say" id="say"></span></div>
+    </div>
+    <div id="cvwrap" class="hidden" style="margin-top:10px"><canvas id="cv" width="700" height="380"></canvas></div>
+    <div id="mathArea" class="hidden" style="margin-top:10px"></div>
+    <div id="sciArea" class="hidden" style="margin-top:10px"></div>
+    <div class="ctlrow" id="ctlRow"></div>
+    <div class="msgline" id="msgLine"></div>
+    <div class="row" id="actRow">
+      <button id="btnHint">Hint ?<span class="hint">H — nudges, never answers</span></button>
+      <button id="btnShow">Show me<span class="hint">costs this level's stars</span></button>
+      <button id="btnRetry">Retry</button>
+      <button id="btnPlayBack">Back</button>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section id="help" class="screen hidden">
+    <div class="panel howto">
+      <p>Every level runs <b>Show → Try → Explain → Remix</b>. Bit states the mission in plain words; you adjust and act; failure explains itself visually (ghost shots, tipping scales, bounce-backs); the win flips over a <b>concept card</b> that says <i>why</i> it worked.</p>
+      <p><kbd>Enter</kbd>/<kbd>Space</kbd> fire or confirm · <kbd>H</kbd> hint (press again for a bigger nudge) · <kbd>Esc</kbd> back · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> pick a track from the menu.</p>
+      <p>Stars: finish under par time with no hints = ★★★. <b>Show me</b> replays the level's solution once — helpful, but it costs that level's stars. <b>Daily challenge</b>: one seeded level per track per day; complete any of them to keep your streak alive.</p>
+      <p>Everything is generated at build time: inline-SVG icons, code-drawn canvas art, synthesized sound. No images, no fonts, no network — ever.</p>
+    </div>
+    <div class="row"><button id="btnHelpBack">Back</button></div>
+  </section>
+
+  <!-- CONCEPT CARD -->
+  <div id="ovCard" class="hidden">
+    <div class="cardpanel">
+      <div class="cardicon" id="cardIcon"></div>
+      <div class="cardtitle" id="cardTitle"></div>
+      <div class="cardrule" id="cardRule"></div>
+      <div class="cardformula hidden" id="cardFormula"></div>
+      <div class="carddiag" id="cardDiag"></div>
+      <div class="cardlife" id="cardLife"></div>
+      <div class="cardrow">
+        <button id="btnRemix">Remix it<span class="hint">practice a fresh variant</span></button>
+        <button id="btnNext">Next level<span class="hint">Enter</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+<footer>Brain Lab — single file, no network, ever.</footer>
+<script>
+"use strict";
+/* ---------- utils + storage + audio ---------- */
+const $=s=>document.querySelector(s);
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function yestStr(){const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fnv1a(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry32(a){return function(){a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function shuffle(arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function loadNum(k,d){try{const v=localStorage.getItem(k);const n=+v;if(v===null||!Number.isFinite(n))return d;return n;}catch(e){return d;}}
+function putStr(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
+function loadArr(k){try{const a=JSON.parse(localStorage.getItem(k));if(Array.isArray(a))return a.slice(0,10).map(x=>Math.max(0,Math.min(3,Math.floor(+x)||0)));}catch(e){}return[0,0,0,0,0,0,0,0,0,0];}
+function putArr(k,a){try{localStorage.setItem(k,JSON.stringify(a.slice(0,10)));}catch(e){}}
+const SFX=(()=>{let ctx=null,on=true;try{on=localStorage.getItem("bl_sound")!=="off";}catch(e){}
+function tone(f,d,ty,v){if(!on)return;try{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.type=ty||"sine";o.frequency.value=f;g.gain.setValueAtTime(v||0.12,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d+0.02);}catch(e){}}
+return{tone:tone,toggle(){on=!on;putStr("bl_sound",on?"on":"off");return on;}};})();
+const TRACKS=["physics","math","sci"];
+const TNAME={physics:"Physics Launch Lab",math:"Math Number Run",sci:"Science Match Lab"};
+const prog={physics:loadArr("bl_physics"),math:loadArr("bl_math"),sci:loadArr("bl_sci")};
+let streak=loadNum("bl_streak",0);
+let streakDate=null;try{streakDate=localStorage.getItem("bl_streakDate");}catch(e){}
+function bitSay(t){const b=$("#say");b.textContent=t;b.classList.remove("say");void b.offsetWidth;b.classList.add("say");}
+function show(id){const ids=["title","levels","play","help"];for(const s of ids)$("#"+s).classList.toggle("hidden",s!==id);}
+/* ---------- inline-SVG concept icons (hand-written, ~0.2KB each) ---------- */
+const ICONS={
+arc:'<svg width="40" height="40" viewBox="0 0 24 24"><path d="M2 20Q9 3 22 9" fill="none" stroke="#ffd24d" stroke-width="1.6"/><circle cx="22" cy="9" r="2" fill="#39ff88"/><path d="M2 20h20" stroke="#7a7890" stroke-width="1.2"/></svg>',
+moon:'<svg width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#44d7ff" stroke-width="1.5"/><circle cx="9.5" cy="10" r="5.5" fill="#121a26"/></svg>',
+weight:'<svg width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.4" fill="none" stroke="#ffd24d" stroke-width="1.5"/><path d="M9 8L5.5 20h13L15 8" fill="none" stroke="#ffd24d" stroke-width="1.5"/></svg>',
+wind:'<svg width="40" height="40" viewBox="0 0 24 24"><path d="M3 8h11a3.5 3.5 0 100-7M3 12h15a3.5 3.5 0 110 7M3 16h9" fill="none" stroke="#44d7ff" stroke-width="1.4"/></svg>',
+wall:'<svg width="40" height="40" viewBox="0 0 24 24"><rect x="10" y="6" width="8" height="14" fill="none" stroke="#e0455a" stroke-width="1.5"/><path d="M2 20h20" stroke="#7a7890"/><path d="M2 12Q6 4 10 6" fill="none" stroke="#ffd24d" stroke-width="1.4"/></svg>',
+bounce:'<svg width="40" height="40" viewBox="0 0 24 24"><path d="M3 4q5 12 9 12t9-8" fill="none" stroke="#ffd24d" stroke-width="1.4"/><path d="M2 20h20" stroke="#39ff88" stroke-width="1.6"/></svg>',
+target:'<svg width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#39ff88" stroke-width="1.4"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#39ff88" stroke-width="1.4"/><circle cx="12" cy="12" r="1.6" fill="#39ff88"/></svg>',
+rocket:'<svg width="40" height="40" viewBox="0 0 24 24"><path d="M12 2c3 3 5 7 5 11l-2 5-3-2-3 2-2-5C7 9 9 5 12 2z" fill="none" stroke="#ffd24d" stroke-width="1.5"/><circle cx="12" cy="9" r="2" fill="none" stroke="#ffd24d"/></svg>',
+beam:'<svg width="40" height="40" viewBox="0 0 24 24"><path d="M3 14h18" stroke="#7d6ff0" stroke-width="2"/><path d="M4 14v5M20 14v5" stroke="#7d6ff0" stroke-width="1.4"/><circle cx="4" cy="20.5" r="2.4" fill="none" stroke="#7d6ff0"/><circle cx="20" cy="20.5" r="2.4" fill="none" stroke="#44d7ff"/><path d="M12 14v4" stroke="#44d7ff"/></svg>',
+bond:'<svg width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3.2" fill="none" stroke="#7d6ff0" stroke-width="1.5"/><circle cx="5.5" cy="18" r="3.2" fill="none" stroke="#39ff88" stroke-width="1.5"/><circle cx="18.5" cy="18" r="3.2" fill="none" stroke="#39ff88" stroke-width="1.5"/><path d="M10.4 7.6L7 15.4M13.6 7.6L17 15.4" stroke="#7d6ff0" stroke-width="1.3"/></svg>',
+clock:'<svg width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#44d7ff" stroke-width="1.5"/><path d="M12 7v5l3.5 2" fill="none" stroke="#44d7ff" stroke-width="1.5"/></svg>',
+atom:'<svg width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2" fill="#39ff88"/><ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="#39ff88" stroke-width="1.2"/><ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="#39ff88" stroke-width="1.2" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="#39ff88" stroke-width="1.2" transform="rotate(-60 12 12)"/></svg>',
+magnet:'<svg width="40" height="40" viewBox="0 0 24 24"><path d="M5 4v9a7 7 0 0014 0V4" fill="none" stroke="#e0455a" stroke-width="2.4"/><path d="M5 8.5h3.6M15.4 8.5H19" stroke="#7d6ff0" stroke-width="2"/></svg>',
+flask:'<svg width="40" height="40" viewBox="0 0 24 24"><path d="M9 2v6.5L4.5 17a3.2 3.2 0 002.9 4.6h9.2a3.2 3.2 0 002.9-4.6L15 8.5V2" fill="none" stroke="#39ff88" stroke-width="1.5"/><path d="M7 2h10" stroke="#39ff88"/><path d="M6.2 14.5h11.6" stroke="#39ff88" opacity=".45"/></svg>',
+bolt:'<svg width="40" height="40" viewBox="0 0 24 24"><path d="M13 2L6 13h5l-2 9 8-12h-5l1-8z" fill="none" stroke="#ffd24d" stroke-width="1.4"/></svg>',
+sun:'<svg width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="none" stroke="#ffd24d" stroke-width="1.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#ffd24d" stroke-width="1.2"/></svg>'
+};
+/* ---------- Bit's speech banks (curious, encouraging, never scolding) ---------- */
+const SAY={
+physics:{
+mission:["My mission: hit the glowing target! Set the angle and power, watch the preview dots, then press Launch.","Launch Lab time! Angle decides the arc's shape, power decides its speed. Adjust, then Launch!"],
+win:["Bullseye! The arc peaked right where it needed to — that's physics working for you.","Direct hit! Now try nudging one slider and watch how the whole arc reshapes."],
+failShort:["It landed short — see the ghost shot? That's exactly where it fell. Try more power or a different angle."],
+failLong:["Overshot! The ghost arc sailed past the target. Less power, or a steeper angle, next time."],
+failWall:["The wall blocked it! A steeper arc can hop right over the top."],
+failOut:["That one flew off the map! Keep the landing inside the grid."],
+hint1:["Look at the grid: is the target higher or farther than where your last shot landed?"],
+hint2:["High target means a steeper angle (60-75 degrees). Far and low means a flatter, faster shot."],
+sandbox:["Sandbox mode! Every slider is yours and there's no score to beat — just experiment."],
+showme:["Here's one setup that works — watch it fly, then hit Remix it to make it yours."]
+},
+math:{
+mission:["Fill the slots with number tiles — we check together the moment they're all in.","Help me balance this! Pick tiles (or an operation) so both sides match."],
+win:["Perfect balance! Both sides equal — you just wrote a real equation.","Nailed it! That's math you can use anywhere."],
+fail:["Not quite — the slots shake red and reset. Nothing is lost; try different tiles."],
+reveal:["Time's up — no problem! The answer lights up now. Read it, then try the next one yourself."],
+hint1:["Which tile gets you closest to the target without going over?"],
+hint2:["Break it apart: what two numbers could add up (or multiply) to the target?"],
+showme:["Watch how I fill it in — then Remix it for another go at the same idea."]
+},
+sci:{
+mission:["Match Lab! Click one card from the left column, then its partner on the right.","Sort time! Click an item, then drop it in the bin that fits. Wrong drops bounce back with a clue."],
+win:["All matched! You're officially a lab assistant.","Clean sorting! Every item found its home."],
+fail:["Not that pair — see the red shake? Try again, no penalty at all."],
+hint1:["Start with the pair you're most sure about; the rest get easier."],
+hint2:["Read each card out loud — the category is hiding right in the words."],
+showme:["Here's every match, one by one. Remix it when you're ready to try solo."]
+}
+};
+/* ---------- physics track: Launch Lab ---------- */
+const cv=$("#cv"),cx2=cv.getContext("2d");
+const U=50,OFFX=20,GROUND=340,LX=1;
+const Xw=x=>OFFX+x*U,Yw=y=>GROUND-y*U;
+const PLV=[
+{name:"First Launch",tx:8,ty:3,g:10,dots:true,par:14},
+{name:"Climb the Shelf",tx:8,ty:6,g:10,dots:true,par:14},
+{name:"Read the Grid",tx:10,ty:4,g:10,dots:false,par:16},
+{name:"Moon Gravity",tx:8,ty:4,g:3,dots:false,par:16,fixedG:true},
+{name:"Heavy Cargo",tx:7,ty:3,g:10,dots:false,par:16,mass:true,drag:0.1},
+{name:"Air Resistance",tx:9,ty:3,g:10,dots:false,par:18,dragSlider:true,drag:0.12},
+{name:"Over the Wall",tx:9,ty:2,g:10,dots:false,par:16,wall:{x:5,h:4}},
+{name:"Bounce Shot",tx:10,ty:1,g:10,dots:false,par:18,rest:0.55},
+{name:"Moving Target",tx:10,ty:3,g:10,dots:false,par:18,moving:{amp:1.5,freq:1.2}},
+{name:"Final Exam",tx:12,ty:5,g:10,dots:false,par:22,wall:{x:6,h:3},drag:0.06,gSlider:true}
+];
+function simShot(p){
+const dt=1/120;let x=p.x0,y=p.y0;
+let vx=p.v*Math.cos(p.a*Math.PI/180),vy=p.v*Math.sin(p.a*Math.PI/180);
+const pts=[[x,y]];let hit=false,reason="out";
+for(let i=1;i<=960;i++){
+const t=i*dt,px=x,py=y;
+vx-=p.drag*p.mass*vx*dt;
+vy+=(-p.g-p.drag*p.mass*vy)*dt;
+x+=vx*dt;y+=vy*dt;
+const tyc=p.moving?p.ty+p.moving.amp*Math.sin((p.ph||0)+t*p.moving.freq):p.ty;
+if(Math.hypot(x-p.tx,y-tyc)<0.55){hit=true;reason="hit";break;}
+if(p.wall&&px<p.wall.x&&x>=p.wall.x&&y<=p.wall.h){reason="wall";break;}
+if(y<0){if(p.rest>0&&Math.abs(vy)>0.5){y=0;vy=-vy*p.rest;}else{reason="land";break;}}
+if(x>13.2||x<0||y>7.5){reason="out";break;}
+if(i%4===0)pts.push([x,y]);
+}
+return{pts,hit,reason,ex:x,ey:y};
+}
+let P=null;
+function startPhysics(idx,seed,daily,remix){
+const lv=PLV[idx];const rng=mulberry32(seed);
+const cfg={a:45,v:10,g:lv.g,mass:1,drag:lv.drag||0,rest:lv.rest||0};
+P={track:"physics",idx,lv,daily:!!daily,remix:!!remix,seed,cfg,phase:"aim",shots:0,hints:0,t0:performance.now(),showed:false,ghost:null,flight:null,
+tx:daily?6+Math.floor(rng()*7):lv.tx,ty:daily?2+Math.floor(rng()*5):lv.ty,
+wall:daily?null:(lv.wall?{x:lv.wall.x,h:lv.wall.h}:null),moving:daily?null:(lv.moving?{amp:lv.moving.amp,freq:lv.moving.freq}:null),
+gSlider:!!lv.gSlider||!!daily,fixedG:!!lv.fixedG,massSlider:!!lv.mass||!!remix,dragSlider:!!lv.dragSlider||!!remix,restSlider:!!lv.rest||!!remix,
+dots:lv.dots||!!remix||!!daily,par:daily?18:lv.par};
+$("#cvwrap").classList.remove("hidden");$("#mathArea").classList.add("hidden");$("#sciArea").classList.add("hidden");
+buildPhysicsControls();renderPhysics();
+bitSay(pick(SAY.physics.mission));
+msgSet("");
+}
+function msgSet(html,cls){const m=$("#msgLine");m.innerHTML=html?('<span class="'+(cls||"info")+'">'+html+"</span>"):"";}
+function sboxInto(row,label,id,min,max,step,val,cls){
+const box=document.createElement("div");box.className="sbox";
+box.innerHTML='<label>'+label+'</label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"'+(cls?' class="'+cls+'"':"")+'>';
+row.appendChild(box);return box.querySelector("input");
+}
+function buildPhysicsControls(){
+const row=$("#ctlRow");row.innerHTML="";
+const ang=sboxInto(row,"angle (deg)","rAngle",5,85,1,P.cfg.a,"gold");
+const pow=sboxInto(row,"power","rPow",5,20,0.5,P.cfg.v,"");
+let grav=null,mass=null,drag=null,rest=null;
+if(P.gSlider&&!P.fixedG)grav=sboxInto(row,"gravity","rGrav",3,20,0.5,P.cfg.g,"purple");
+if(P.massSlider)mass=sboxInto(row,"mass","rMass",0.5,3,0.1,P.cfg.mass,"purple");
+if(P.dragSlider)drag=sboxInto(row,"air drag","rDrag",0,0.3,0.01,P.cfg.drag,"green");
+if(P.restSlider)rest=sboxInto(row,"bounciness","rRest",0,0.8,0.05,P.cfg.rest,"green");
+const btn=document.createElement("button");btn.id="btnLaunch";btn.innerHTML="Launch<span class='hint'>Enter / Space</span>";row.appendChild(btn);
+btn.onclick=launchPhysics;
+ang.oninput=()=>{P.cfg.a=+ang.value;if(P.phase==="aim")renderPhysics();};
+pow.oninput=()=>{P.cfg.v=+pow.value;if(P.phase==="aim")renderPhysics();};
+if(grav)grav.oninput=()=>{P.cfg.g=+grav.value;};
+if(mass)mass.oninput=()=>{P.cfg.mass=+mass.value;};
+if(drag)drag.oninput=()=>{P.cfg.drag=+drag.value;};
+if(rest)rest.oninput=()=>{P.cfg.rest=+rest.value;};
+}
+function launchPhysics(){
+if(!P||P.phase!=="aim")return;
+const a=P.cfg.a*Math.PI/180;
+P.ph=(performance.now()-P.t0)/1000*(P.moving?P.moving.freq:0);
+P.flight={x:LX,y:0,vx:P.cfg.v*Math.cos(a),vy:P.cfg.v*Math.sin(a),t:0,ph:P.ph,trail:[[LX,0]]};
+P.phase="flight";P.shots++;SFX.tone(150,0.18,"square",0.16);
+}
+function renderPhysics(){
+if(!P)return;
+const g=cx2,now=(performance.now()-P.t0)/1000;
+g.clearRect(0,0,700,380);g.fillStyle="#0d1420";g.fillRect(0,0,700,380);
+g.strokeStyle="#1a2536";g.lineWidth=1;
+for(let x=0;x<=13;x++){const px=OFFX+x*U;g.beginPath();g.moveTo(px,8);g.lineTo(px,GROUND);g.stroke();}
+for(let y=0;y<=7;y++){const py=GROUND-y*U;g.beginPath();g.moveTo(OFFX,py);g.lineTo(696,py);g.stroke();}
+g.fillStyle="#6a7f9a";g.font="10px monospace";
+for(let x=0;x<=13;x+=2)g.fillText(String(x),OFFX+x*U+2,GROUND+13);
+for(let y=2;y<=7;y+=2)g.fillText(String(y),3,GROUND-y*U+3);
+g.strokeStyle="#3a4a63";g.lineWidth=2;g.beginPath();g.moveTo(0,GROUND);g.lineTo(700,GROUND);g.stroke();
+const a=P.cfg.a*Math.PI/180,len=10+P.cfg.v*1.8,ax=Xw(LX),ay=Yw(0);
+g.fillStyle="#ffd24d";g.beginPath();g.moveTo(ax-6,ay);g.lineTo(ax+6,ay);g.lineTo(ax,ay-9);g.closePath();g.fill();
+g.strokeStyle="#ffd24d";g.lineWidth=2;g.beginPath();g.moveTo(ax,ay-7);g.lineTo(ax+Math.cos(a)*len,ay-7-Math.sin(a)*len);g.stroke();
+if(P.wall){const wx=Xw(P.wall.x),wy=Yw(P.wall.h);g.fillStyle="#2a1420";g.fillRect(wx,wy,8,P.wall.h*U);g.strokeStyle="#e0455a";g.lineWidth=1.5;g.strokeRect(wx,wy,8,P.wall.h*U);}
+const tyv=P.ty+(P.moving?P.moving.amp*Math.sin(now*P.moving.freq):0);
+const txp=Xw(P.tx),typ=Yw(tyv);
+g.strokeStyle="rgba(57,255,136,.3)";g.lineWidth=2;g.beginPath();g.arc(txp,typ,0.55*U+6,0,Math.PI*2);g.stroke();
+g.strokeStyle="#39ff88";g.lineWidth=2;g.beginPath();g.arc(txp,typ,0.55*U,0,Math.PI*2);g.stroke();
+g.fillStyle="#39ff88";g.beginPath();g.arc(txp,typ,4,0,Math.PI*2);g.fill();
+if(P.pulse&&performance.now()-P.pulse<2500){const pp=(performance.now()-P.pulse)/1000;g.strokeStyle="rgba(68,215,255,"+(0.85-pp*0.3).toFixed(2)+")";g.lineWidth=2;g.beginPath();g.arc(txp,typ,0.55*U+10+7*Math.sin(pp*9),0,Math.PI*2);g.stroke();}
+if(P.phase==="aim"&&P.dots){
+const r=simShot({a:P.cfg.a,v:P.cfg.v,g:P.cfg.g,mass:P.cfg.mass,drag:P.cfg.drag,rest:P.cfg.rest,wall:P.wall,x0:LX,y0:0,tx:P.tx,ty:P.ty,moving:P.moving,ph:now*(P.moving?P.moving.freq:0)});
+for(let i=0;i<r.pts.length;i++){const al=1-i/Math.max(1,r.pts.length);const pxx=Xw(r.pts[i][0]),pyy=Yw(r.pts[i][1]);g.fillStyle="rgba(68,215,255,"+(0.12+0.55*al).toFixed(2)+")";g.beginPath();g.arc(pxx,pyy,2.4,0,Math.PI*2);g.fill();}
+if(!r.hit){const ex=Xw(r.ex),ey=Yw(Math.max(0,r.ey));g.strokeStyle="#e0455a";g.lineWidth=1.5;g.beginPath();g.moveTo(ex-5,ey-5);g.lineTo(ex+5,ey+5);g.moveTo(ex+5,ey-5);g.lineTo(ex-5,ey+5);g.stroke();}
+}
+if(P.ghost){g.strokeStyle="rgba(154,152,176,.55)";g.lineWidth=1.5;g.beginPath();for(let i=0;i<P.ghost.length;i++){const pxx=Xw(P.ghost[i][0]),pyy=Yw(P.ghost[i][1]);if(i===0)g.moveTo(pxx,pyy);else g.lineTo(pxx,pyy);}g.stroke();}
+if(P.phase==="flight"&&P.flight){
+const f=P.flight;
+g.strokeStyle="#44d7ff";g.lineWidth=2.5;g.beginPath();
+for(let i=0;i<f.trail.length;i++){const pxx=Xw(f.trail[i][0]),pyy=Yw(f.trail[i][1]);if(i===0)g.moveTo(pxx,pyy);else g.lineTo(pxx,pyy);}g.stroke();
+const fx=Xw(f.x),fy=Yw(f.y),vs=Math.hypot(f.vx,f.vy)||1;
+g.strokeStyle="#ffd24d";g.lineWidth=1.5;g.beginPath();g.moveTo(fx,fy);g.lineTo(fx+f.vx/vs*24,fy-f.vy/vs*24);g.stroke();
+g.fillStyle="rgba(255,210,77,.25)";g.beginPath();g.arc(fx,fy,11,0,Math.PI*2);g.fill();
+g.fillStyle="#ffd24d";g.beginPath();g.arc(fx,fy,6,0,Math.PI*2);g.fill();
+}
+}
+function tickPhysics(dt){
+if(!P)return;
+if(P.phase==="flight"&&P.flight){
+const f=P.flight,h=1/120;let n=Math.ceil(dt/h);if(n>30)n=30;const st=dt/n;
+for(let i=0;i<n;i++){
+const px=f.x,py=f.y;
+f.vx-=P.cfg.drag*P.cfg.mass*f.vx*st;
+f.vy+=(-P.cfg.g-P.cfg.drag*P.cfg.mass*f.vy)*st;
+f.x+=f.vx*st;f.y+=f.vy*st;f.t+=st;
+if(i%2===0)f.trail.push([f.x,f.y]);
+const tyc=P.moving?P.ty+P.moving.amp*Math.sin(f.ph+f.t*P.moving.freq):P.ty;
+if(Math.hypot(f.x-P.tx,f.y-tyc)<0.55){P.phase="aim";physicsHit();return;}
+if(P.wall&&px<P.wall.x&&f.x>=P.wall.x&&f.y<=P.wall.h){P.phase="aim";physicsMiss("wall");return;}
+if(f.y<0){if(P.cfg.rest>0&&Math.abs(f.vy)>0.5){f.y=0;f.vy=-f.vy*P.cfg.rest;}else{P.phase="aim";physicsMiss("land");return;}}
+if(f.x>13.2||f.x<0||f.y>7.5){P.phase="aim";physicsMiss("out");return;}
+}
+}
+renderPhysics();
+}
+function physicsHit(){
+SFX.tone(880,0.12,"triangle",0.14);SFX.tone(1318,0.18,"triangle",0.1);
+if(P.remix){msgSet('<span class="ok">Nice arc!</span>');bitSay(pick(SAY.physics.win));return;}
+msgSet('<span class="ok">Direct hit!</span>');
+finishLevel("physics");
+}
+function physicsMiss(kind){
+const f=P.flight;P.ghost=f.trail.slice();SFX.tone(110,0.2,"sawtooth",0.09);
+if(kind==="wall"){msgSet('<span class="bad">Blocked by the wall!</span>');bitSay(pick(SAY.physics.failWall));return;}
+if(kind==="out"){msgSet('<span class="bad">That flew off the map!</span>');bitSay(pick(SAY.physics.failOut));return;}
+const d=f.x-P.tx;
+if(d<-0.55){msgSet('<span class="bad">Short of the target!</span>');bitSay(pick(SAY.physics.failShort));}
+else if(d>0.55){msgSet('<span class="bad">Overshot the target!</span>');bitSay(pick(SAY.physics.failLong));}
+else{msgSet('<span class="info">Landed right beside it — nudge one slider!</span>');bitSay(pick(SAY.physics.failShort));}
+}
+function findPhysicsSol(){
+const ph0=(performance.now()-P.t0)/1000*(P.moving?P.moving.freq:0);
+for(let a=15;a<=75;a+=5){for(let v=6;v<=20;v+=1){
+const r=simShot({a:a,v:v,g:P.cfg.g,mass:P.cfg.mass,drag:P.cfg.drag,rest:P.cfg.rest,wall:P.wall,x0:LX,y0:0,tx:P.tx,ty:P.ty,moving:P.moving,ph:ph0});
+if(r.hit)return{a:a,v:v};
+}}
+return null;
+}
+function showMePhysics(){
+if(!P||P.phase==="flight")return;
+const sol=findPhysicsSol();P.showed=true;
+if(!sol){msgSet('<span class="bad">No clean solution for this layout — hit Remix and experiment!</span>');bitSay(SAY.physics.showme);return;}
+P.cfg.a=sol.a;P.cfg.v=sol.v;
+const ra=$("#rAngle"),rp=$("#rPow");if(ra)ra.value=P.cfg.a;if(rp)rp.value=P.cfg.v;
+bitSay(SAY.physics.showme);SFX.tone(660,0.12,"triangle",0.1);
+launchPhysics();
+}
+/* ---------- math track: Number Run ---------- */
+const MLV=[
+{kind:"tiles",op:"+",par:12},
+{kind:"bonds",par:10},
+{kind:"tiles",op:"-",par:12},
+{kind:"scale",op:"+",par:12},
+{kind:"table",t:2,par:10},
+{kind:"bonds",par:10},
+{kind:"tiles",op:"*",par:15},
+{kind:"scale",op:"-",par:14},
+{kind:"table",t:3,par:12},
+{kind:"tiles",op:"+",par:15}
+];
+let M=null;
+function setupMath(idx,seed,daily,remix){
+const lv=MLV[idx],rng=mulberry32(seed);
+M={track:"math",idx,lv,daily:!!daily,remix:!!remix,seed,hints:0,t0:performance.now(),showed:false,revealed:false,done:false,
+par:daily?14:lv.par,used:[],timer:null};
+$("#cvwrap").classList.add("hidden");$("#mathArea").classList.remove("hidden");$("#sciArea").classList.add("hidden");
+if(lv.kind==="tiles"){
+const a=lv.op==="*"?2+Math.floor(rng()*5):2+Math.floor(rng()*9);
+const b=lv.op==="*"?2+Math.floor(rng()*6):2+Math.floor(rng()*9);
+const hi=Math.max(a,b),lo=Math.min(a,b);
+const target=lv.op==="+"?a+b:lv.op==="-"?hi-lo:a*b;
+const dummies=[];
+while(dummies.length<2){const d=Math.max(1,target+(Math.floor(rng()*7)-3));if(d!==a&&d!==b&&dummies.indexOf(d)<0)dummies.push(d);}
+M.puzzle={a,b,target,op:lv.op,need:2};
+M.tiles=shuffle([a,b].concat(dummies));
+}else if(lv.kind==="bonds"){
+const total=4+Math.floor(rng()*12),part=1+Math.floor(rng()*(total-1));
+const pool=[total-part,part,total];
+let extra=1+Math.floor(rng()*15);while(pool.indexOf(extra)<0)extra=1+Math.floor(rng()*15);
+pool.push(extra);
+M.puzzle={total,part,miss:total-part,need:1};
+M.tiles=shuffle(pool);
+}else if(lv.kind==="scale"){
+const hi=2+Math.floor(rng()*9),lo=1+Math.floor(rng()*8);
+M.puzzle={a:hi,b:lo,op:lv.op,target:lv.op==="+"?hi+lo:hi-lo,need:1};
+}else{
+const a=2+Math.floor(rng()*9),ans=a*lv.t;
+const opts=[ans];
+while(opts.length<4){const d=ans+(Math.floor(rng()*9)-4);if(d>0&&opts.indexOf(d)<0)opts.push(d);}
+M.puzzle={q:a+" × "+lv.t,ans:ans,opts:shuffle(opts),need:0};
+M.timer={dur:15,end:performance.now()+15000};
+}
+renderMath();wireMath();
+bitSay(pick(SAY.math.mission));msgSet("");
+}
+function renderMath(){
+const area=$("#mathArea"),lv=M.lv;let html="";
+if(lv.kind==="tiles"){
+html+='<div class="slotrow"><span style="color:var(--dim)">Make <b style="color:var(--ink)">'+M.puzzle.target+"</b> using "+M.puzzle.need+" tiles with "+M.puzzle.op+":</span></div>";
+html+='<div class="slotrow" id="slotRow">';
+for(let i=0;i<M.puzzle.need;i++)html+='<div class="slot" data-slot="'+i+'"></div>';
+html+="</div><div class=\"tilebox\">";
+for(let i=0;i<M.tiles.length;i++)html+='<button class="tile" data-tile="'+i+'">'+M.tiles[i]+"</button>";
+html+="</div>";
+}else if(lv.kind==="bonds"){
+html+='<div class="carddiag">'+ICONS.bond+"</div>";
+html+='<div class="slotrow"><span style="color:var(--dim)">'+M.puzzle.total+" is "+M.puzzle.part+" and… ?</span></div>";
+html+='<div class="slotrow" id="slotRow"><div class="slot" data-slot="0"></div></div><div class="tilebox">';
+for(let i=0;i<M.tiles.length;i++)html+='<button class="tile" data-tile="'+i+'">'+M.tiles[i]+"</button>";
+html+="</div>";
+}else if(lv.kind==="scale"){
+html+='<div class="scalebox"><div class="beam" id="beam"></div><div class="pans"><div class="pan l">'+M.puzzle.a+'</div><div class="pan r">'+M.puzzle.b+'</div></div><div class="fulcrum"></div></div>';
+html+='<div class="slotrow" id="slotRow" style="justify-content:center"><span style="color:var(--dim)">Which operation balances the scale to '+M.puzzle.target+'?</span><div class="slot" data-slot="0"></div></div><div class="tilebox" style="justify-content:center">';
+const ops=["+","-","×"];
+for(let i=0;i<3;i++)html+='<button class="tile op" data-op="'+i+'">'+ops[i]+"</button>";
+html+="</div>";
+}else{
+html+='<div class="timerbar" id="tbar"><div class="fill" id="tfill" style="width:100%"></div></div>';
+html+='<div class="slotrow" style="justify-content:center;font-size:1.4rem;font-weight:800">'+M.puzzle.q+" = ?</div>";
+html+='<div class="tilebox" id="optRow" style="justify-content:center">';
+for(let i=0;i<M.puzzle.opts.length;i++)html+='<button class="tile" data-opt="'+i+'">'+M.puzzle.opts[i]+"</button>";
+html+="</div>";
+}
+area.innerHTML=html;
+}
+function wireMath(){
+const area=$("#mathArea");
+area.onclick=e=>{
+const slot=e.target.closest(".slot");
+if(slot){slotClick(+slot.dataset.slot);return;}
+const btn=e.target.closest("button");
+if(!btn)return;
+if(btn.dataset.tile!==undefined)tileClick(+btn.dataset.tile);
+else if(btn.dataset.op!==undefined)opClick(+btn.dataset.op);
+else if(btn.dataset.opt!==undefined)optClick(+btn.dataset.opt);
+};
+}
+function mathSlots(){return Array.from($("#mathArea").querySelectorAll("#slotRow .slot"));}
+function tileClick(i){
+if(M.done||M.used[i])return;
+const slots=mathSlots();let s=null;
+for(const x of slots){if(!x.textContent){s=x;break;}}
+if(!s)return;
+s.textContent=M.tiles[i];s.classList.add("filled");M.used[i]=true;
+const tb=$("#mathArea").querySelector('[data-tile="'+i+'"]');
+if(tb)tb.classList.add("used");
+SFX.tone(520,0.07,"triangle",0.08);
+let all=true;for(const x of slots){if(!x.textContent)all=false;}
+if(all)mathCheck();
+}
+function slotClick(i){
+if(M.done)return;
+const slots=mathSlots(),s=slots[i];
+if(!s||!s.textContent)return;
+const val=s.textContent;
+for(let k=0;k<M.tiles.length;k++){if(M.used[k]&&String(M.tiles[k])===val){M.used[k]=false;const tb=$("#mathArea").querySelector('[data-tile="'+k+'"]');if(tb)tb.classList.remove("used");break;}}
+s.textContent="";s.classList.remove("filled","bad");
+}
+function mathEval(op,v0,v1){if(op==="+")return v0+v1;if(op==="-")return Math.abs(v0-v1);return v0*v1;}
+function mathCheck(){
+if(M.done)return;
+const p=M.puzzle,vals=mathSlots().map(s=>+s.textContent);
+const ok=p.miss!==undefined?vals[0]===p.miss:mathEval(p.op,vals[0],vals[1])===p.target;
+const slots=mathSlots();
+if(ok){mathComplete();}
+else{
+slots.forEach(s=>s.classList.add("bad"));
+SFX.tone(150,0.18,"sawtooth",0.09);
+msgSet('<span class="bad">Not that combination — try again!</span>');
+bitSay(pick(SAY.math.fail));
+setTimeout(mathResetSlots,450);
+}
+}
+function mathResetSlots(){
+const slots=mathSlots();
+for(const s of slots){s.textContent="";s.classList.remove("filled","bad");}
+for(let k=0;k<M.tiles.length;k++)M.used[k]=false;
+const tbs=$("#mathArea").querySelectorAll(".tile");
+for(const t of tbs)t.classList.remove("used");
+}
+function opClick(i){
+if(M.done)return;
+const ops=["+","-","×"],slot=$("#mathArea").querySelector("#slotRow .slot");
+slot.textContent=ops[i];slot.classList.add("filled");
+const beam=$("#beam"),pan=$("#mathArea").querySelector(".pan.r");
+const ok=ops[i]===M.puzzle.op;
+SFX.tone(ok?700:150,ok?0.12:0.18,ok?"triangle":"sawtooth",0.1);
+if(ok){pan.classList.add("right-glow");msgSet('<span class="ok">Balanced!</span>');mathComplete();}
+else{
+beam.style.transform="rotate(-9deg)";slot.classList.add("bad");
+msgSet('<span class="bad">The scale tips the wrong way!</span>');
+bitSay(pick(SAY.math.fail));
+setTimeout(()=>{beam.style.transform="";slot.textContent="";slot.classList.remove("filled","bad");},600);
+}
+}
+function optClick(i){
+if(M.done)return;
+const btn=$("#mathArea").querySelector('[data-opt="'+i+'"]');
+const ok=M.puzzle.opts[i]===M.puzzle.ans;
+if(ok){btn.style.border="1px solid var(--green)";btn.style.boxShadow="0 0 10px rgba(57,255,136,.35)";SFX.tone(880,0.12,"triangle",0.14);mathComplete();}
+else{btn.classList.add("wrong");SFX.tone(150,0.18,"sawtooth",0.09);msgSet('<span class="bad">Not that one — keep trying!</span>');setTimeout(()=>btn.classList.remove("wrong"),400);}
+}
+function mathComplete(){
+if(M.done)return;M.done=true;
+SFX.tone(660,0.1,"triangle",0.12);SFX.tone(880,0.14,"triangle",0.12);SFX.tone(1318,0.2,"triangle",0.1);
+bitSay(pick(SAY.math.win));
+finishLevel("math");
+}
+function tickMath(){
+if(!M||M.done||!M.timer||M.revealed)return;
+const left=Math.max(0,M.timer.end-performance.now());
+const bar=$("#tbar"),fill=$("#tfill");
+if(!bar||!fill)return;
+const pct=left/(M.timer.dur*1000)*100;
+fill.style.width=pct.toFixed(1)+"%";
+bar.classList.toggle("low",pct<30);
+if(left<=0)mathReveal();
+}
+function mathReveal(){
+if(!M||M.revealed)return;M.revealed=true;
+SFX.tone(300,0.2,"sine",0.1);
+msgSet('<span class="info">Time is up — the answer is lit up now.</span>');
+bitSay(SAY.math.reveal);
+const btn=$("#mathArea").querySelector('[data-opt="'+M.puzzle.opts.indexOf(M.puzzle.ans)+'"]');
+if(btn){btn.style.border="1px solid var(--green)";btn.style.boxShadow="0 0 10px rgba(57,255,136,.35)";}
+}
+function showMeMath(){
+if(!M||M.done)return;
+M.showed=true;bitSay(SAY.math.showme);SFX.tone(660,0.1,"triangle",0.1);
+const lv=M.lv,p=M.puzzle;
+if(lv.kind==="table"){mathReveal();mathComplete();return;}
+if(lv.kind==="scale"){
+const slot=$("#mathArea").querySelector("#slotRow .slot"),pan=$("#mathArea").querySelector(".pan.r");
+slot.textContent=p.op;slot.classList.add("filled");pan.classList.add("right-glow");
+msgSet('<span class="ok">Balanced with '+p.op+'.</span>');mathComplete();return;
+}
+const slots=mathSlots();
+if(lv.kind==="bonds"){
+for(let k=0;k<M.tiles.length;k++){if(M.tiles[k]===p.miss){const s=slots[0];s.textContent=M.tiles[k];s.classList.add("filled");M.used[k]=true;const tb=$("#mathArea").querySelector('[data-tile="'+k+'"]');if(tb)tb.classList.add("used");break;}}
+msgSet('<span class="ok">'+p.total+" = "+p.part+" + "+p.miss+"</span>");mathComplete();return;
+}
+for(let i=0;i<M.tiles.length;i++)for(let j=i+1;j<M.tiles.length;j++){
+if(mathEval(p.op,M.tiles[i],M.tiles[j])===p.target){
+const s0=slots[0],s1=slots[1];
+s0.textContent=M.tiles[i];s1.textContent=M.tiles[j];s0.classList.add("filled");s1.classList.add("filled");
+M.used[i]=true;M.used[j]=true;
+const t1=$("#mathArea").querySelector('[data-tile="'+i+'"]');if(t1)t1.classList.add("used");
+const t2=$("#mathArea").querySelector('[data-tile="'+j+'"]');if(t2)t2.classList.add("used");
+msgSet('<span class="ok">'+M.tiles[i]+" "+p.op+" "+M.tiles[j]+" = "+p.target+"</span>");
+mathComplete();return;
+}
+}
+}
+/* ---------- science track: Match Lab ---------- */
+const SPB=[
+{name:"Lab Tools",pairs:[["Ruler","Length"],["Scale","Weight"],["Thermometer","Temperature"],["Stopwatch","Time"]]},
+{name:"States of Matter",pairs:[["Ice","Solid"],["Water","Liquid"],["Steam","Gas"]]},
+{name:"Forces",pairs:[["Gravity","Pulls things down"],["Magnets","Attract metals"],["Friction","Slows things down"],["Wind","Pushes air around"]]},
+{name:"Simple Machines",pairs:[["Lever","Pries things open"],["Pulley","Lifts with a rope"],["Ramp","Rolls things up"],["Screw","Fastens things"]]},
+{name:"Energy Paths",pairs:[["Solar panel","Light becomes electricity"],["Battery","Stores chemical energy"],["Motor","Electricity becomes motion"],["Generator","Motion becomes electricity"]]}
+];
+const SBB=[
+{name:"States",bins:["Solid","Liquid","Gas"],items:[["Ice","Solid"],["Rain","Liquid"],["Steam","Gas"],["Sand","Solid"],["Juice","Liquid"],["Fog","Liquid"]]},
+{name:"Energy sources",bins:["Renewable","Not renewable"],items:[["Solar","Renewable"],["Wind","Renewable"],["Coal","Not renewable"],["Oil","Not renewable"],["Water flow","Renewable"],["Natural gas","Not renewable"]]},
+{name:"Materials",bins:["Conductor","Insulator"],items:[["Copper","Conductor"],["Iron","Conductor"],["Silver","Conductor"],["Wood","Insulator"],["Rubber","Insulator"],["Plastic","Insulator"]]},
+{name:"Push & Pull",bins:["Push","Pull"],items:[["Kicking a ball","Push"],["Pushing a door","Push"],["Wind blowing","Push"],["Pulling a wagon","Pull"],["Gravity","Pull"],["Magnet grabbing","Pull"]]},
+{name:"Animal diets",bins:["Herbivore","Carnivore","Omnivore"],items:[["Cow","Herbivore"],["Rabbit","Herbivore"],["Lion","Carnivore"],["Tiger","Carnivore"],["Bear","Omnivore"],["Dog","Omnivore"]]}
+];
+const SLV=[
+{kind:"pairs",bank:0,par:20},{kind:"pairs",bank:1,par:20},{kind:"pairs",bank:2,par:20},
+{kind:"pairs",bank:3,par:20},{kind:"pairs",bank:4,par:20},
+{kind:"bins",bank:0,par:30},{kind:"bins",bank:1,par:30},{kind:"bins",bank:2,par:30},
+{kind:"bins",bank:3,par:30},{kind:"bins",bank:4,par:35}
+];
+let S=null;
+function setupSci(idx,seed,daily,remix){
+const lv=SLV[idx],rng=mulberry32(seed);
+S={track:"sci",idx,lv,daily:!!daily,remix:!!remix,seed,hints:0,t0:performance.now(),showed:false,revealed:false,done:false,
+par:daily?25:lv.par,sel:null,selSide:null,matched:0,left:0,totalCards:0,map:{},rmap:{},timer:null};
+$("#cvwrap").classList.add("hidden");$("#mathArea").classList.add("hidden");$("#sciArea").classList.remove("hidden");
+const area=$("#sciArea");
+if(lv.kind==="pairs"){
+const bank=SPB[lv.bank];
+S.map={};S.rmap={};S.totalCards=bank.pairs.length*2;
+for(const pr of bank.pairs){S.map[pr[0]]=pr[1];S.rmap[pr[1]]=pr[0];}
+const ro=shuffle(bank.pairs.map((p,i)=>i));
+let html='<div style="display:flex;gap:10px;flex-wrap:wrap"><div class="cardgrid" style="flex:1;min-width:190px">';
+for(let i=0;i<bank.pairs.length;i++)html+='<div class="scard" data-side="L" data-v="'+bank.pairs[i][0]+'">'+bank.pairs[i][0]+"</div>";
+html+='</div><div class="cardgrid" style="flex:1;min-width:190px">';
+for(const j of ro)html+='<div class="scard" data-side="R" data-v="'+bank.pairs[j][1]+'">'+bank.pairs[j][1]+"</div>";
+html+="</div></div>";
+html+='<div class="timerbar" id="sbar"><div class="fill" id="sfill" style="width:100%"></div></div>';
+area.innerHTML=html;
+S.timer={dur:25,end:performance.now()+25000};
+}else{
+const bank=SBB[lv.bank];
+const items=shuffle(bank.items);
+S.left=items.length;
+let html='<div class="binrow">';
+for(const b of bank.bins)html+='<div class="bin" data-cat="'+b+'"><div class="blabel">'+b+'</div><div class="in"></div></div>';
+html+='</div><div class="cardgrid" id="itemRow">';
+for(const it of items)html+='<div class="scard" data-cat="'+it[1]+'">'+it[0]+"</div>";
+html+="</div>";
+area.innerHTML=html;
+}
+bitSay(pick(SAY.sci.mission));msgSet("");
+}
+function wireSci(){
+const area=$("#sciArea");
+area.onclick=e=>{
+const card=e.target.closest(".scard");
+const bin=e.target.closest(".bin");
+if(card){cardClick(card);return;}
+if(bin){binClick(bin);return;}
+};
+}
+function cardClick(card){
+if(S.done||card.classList.contains("matched"))return;
+if(S.lv.kind==="pairs"){
+if(!S.sel){S.sel=card;S.selSide=card.dataset.side;card.classList.add("sel");SFX.tone(520,0.07,"triangle",0.08);return;}
+if(S.sel===card){card.classList.remove("sel");S.sel=null;S.selSide=null;return;}
+if(S.selSide!==card.dataset.side){
+const a=S.sel.dataset.v,b=card.dataset.v,c1=S.sel,c2=card;
+const ok=S.selSide==="L"?S.map[a]===b:S.rmap[b]===a;
+if(ok){c1.classList.remove("sel");c1.classList.add("matched");c2.classList.add("matched");S.sel=null;S.selSide=null;S.matched++;SFX.tone(700,0.1,"triangle",0.1);SFX.tone(1050,0.12,"triangle",0.09);msgSet('<span class="ok">Matched: '+c1.textContent+" = "+c2.textContent+"</span>");if(S.matched*2===S.totalCards)sciComplete();}
+else{c1.classList.remove("sel");c1.classList.add("wrong");c2.classList.add("wrong");S.sel=null;S.selSide=null;SFX.tone(150,0.18,"sawtooth",0.09);msgSet('<span class="bad">Not that pair — try again!</span>');bitSay(pick(SAY.sci.fail));setTimeout(()=>{c1.classList.remove("wrong");c2.classList.remove("wrong");},400);}
+return;
+}
+msgSet('<span class="info">Pick one card from each column.</span>');
+return;
+}
+if(!S.sel){S.sel=card;card.classList.add("sel");SFX.tone(520,0.07,"triangle",0.08);return;}
+if(S.sel===card){card.classList.remove("sel");S.sel=null;return;}
+S.sel.classList.remove("sel");S.sel=card;card.classList.add("sel");SFX.tone(520,0.07,"triangle",0.08);
+}
+function binClick(bin){
+if(S.done)return;
+const it=S.sel;
+if(!it||it.classList.contains("matched")){msgSet('<span class="info">Click an item first, then its bin.</span>');return;}
+const cat=bin.dataset.cat,ic=it.dataset.cat;
+const inBox=bin.querySelector(".in");
+if(cat===ic){
+it.classList.remove("sel");it.classList.add("matched");
+if(inBox.innerHTML)inBox.innerHTML+="<br>";
+inBox.innerHTML+=it.textContent;
+S.left--;S.sel=null;
+SFX.tone(700,0.1,"triangle",0.1);SFX.tone(1050,0.12,"triangle",0.09);
+msgSet('<span class="ok">'+it.textContent+" belongs in "+cat+".</span>");
+if(S.left<=0)sciComplete();
+return;
+}
+const good=$("#sciArea").querySelector('.bin[data-cat="'+ic+'"]');
+it.classList.add("wrong");
+if(good)good.classList.add("hover");
+SFX.tone(150,0.18,"sawtooth",0.09);
+msgSet('<span class="bad">That one is a '+ic+' thing — watch the glowing bin!</span>');
+setTimeout(()=>{it.classList.remove("wrong");if(good)good.classList.remove("hover");it.classList.remove("sel");if(S.sel===it)S.sel=null;},500);
+}
+function sciComplete(){
+if(S.done)return;S.done=true;
+SFX.tone(660,0.1,"triangle",0.12);SFX.tone(880,0.14,"triangle",0.12);SFX.tone(1318,0.2,"triangle",0.1);
+bitSay(pick(SAY.sci.win));
+finishLevel("sci");
+}
+function tickSci(){
+if(!S||S.done||!S.timer||S.revealed)return;
+const left=Math.max(0,S.timer.end-performance.now());
+const bar=$("#sbar"),fill=$("#sfill");
+if(!bar||!fill)return;
+const pct=left/(S.timer.dur*1000)*100;
+fill.style.width=pct.toFixed(1)+"%";
+bar.classList.toggle("low",pct<30);
+if(left<=0)sciReveal();
+}
+function sciReveal(){
+if(!S||S.revealed||S.done)return;S.revealed=true;
+SFX.tone(300,0.2,"sine",0.1);
+msgSet('<span class="info">Time is up — every pair lights up for you.</span>');
+bitSay("Time is up, no worries — the pairs are lit up. Remix it when you're ready to try solo!");
+const cards=$("#sciArea").querySelectorAll(".scard");
+for(const c of cards){c.classList.remove("sel");c.classList.add("matched");}
+S.sel=null;
+sciComplete();
+}
+function showMeSci(){
+if(!S||S.done)return;
+S.showed=true;bitSay(SAY.sci.showme);SFX.tone(660,0.1,"triangle",0.1);
+const area=$("#sciArea");
+if(S.lv.kind==="pairs"){
+const cards=area.querySelectorAll(".scard");
+for(const c of cards){c.classList.remove("sel");c.classList.add("matched");}
+S.sel=null;msgSet('<span class="ok">Here are all the pairs.</span>');sciComplete();return;
+}
+const items=area.querySelectorAll("#itemRow .scard");
+for(const it of items){
+const bin=area.querySelector('.bin[data-cat="'+it.dataset.cat+'"]');
+if(!bin)continue;
+const inBox=bin.querySelector(".in");
+if(inBox.innerHTML)inBox.innerHTML+="<br>";
+inBox.innerHTML+=it.textContent;
+it.classList.remove("sel");it.classList.add("matched");
+}
+S.sel=null;S.left=0;msgSet('<span class="ok">All sorted into their bins.</span>');sciComplete();
+}
+/* ---------- concept cards ---------- */
+const DIAG={
+arc:'<svg width="130" height="70" viewBox="0 0 120 70" class="diagarc"><path d="M5 65Q60 5 115 40" fill="none" stroke="#ffd24d" stroke-width="2"/><circle cx="115" cy="40" r="4" fill="#39ff88"/><path d="M5 65h112" stroke="#2c3a52"/></svg>',
+beam:'<svg width="64" height="54" viewBox="0 0 24 24" class="diagbeam"><path d="M3 10h18" fill="none" stroke="#7d6ff0" stroke-width="2"/><path d="M4 10v6M20 10v6" stroke="#7d6ff0" stroke-width="1.4"/><circle cx="4" cy="18" r="2.5" fill="none" stroke="#7d6ff0" stroke-width="1.4"/><circle cx="20" cy="18" r="2.5" fill="none" stroke="#44d7ff" stroke-width="1.4"/></svg>',
+state:'<svg width="96" height="44" viewBox="0 0 96 44" class="diagstate"><circle cx="24" cy="22" r="9" fill="none" stroke="#44d7ff" stroke-width="1.6"/><circle cx="48" cy="22" r="9" fill="none" stroke="#39ff88" stroke-width="1.6"/><circle cx="72" cy="22" r="9" fill="none" stroke="#7d6ff0" stroke-width="1.6"/></svg>'
+};
+function showCard(c){
+$("#cardIcon").innerHTML=ICONS[c.icon]||ICONS.target;
+$("#cardTitle").textContent=c.title;
+$("#cardRule").textContent=c.rule;
+const f=$("#cardFormula");
+if(c.formula){f.innerHTML=c.formula;f.classList.remove("hidden");}else{f.classList.add("hidden");f.innerHTML="";}
+$("#cardDiag").innerHTML=DIAG[c.diag]||"";
+$("#cardLife").textContent=c.life;
+$("#ovCard").classList.remove("hidden");
+SFX.tone(520,0.1,"triangle",0.1);SFX.tone(780,0.14,"triangle",0.1);
+}
+const PC=[
+{icon:"arc",title:"The Arc",rule:"Angle decides the shape of the arc: steep goes high and short, flat goes far and fast. Power sets how fast you leave the launcher.",formula:'<span class="fa">angle</span> shapes the arc · <span class="fd">power</span> sets speed',diag:"arc",life:"Basketball free-throws live around 45–55 degrees — the sweet spot."},
+{icon:"arc",title:"Climbing Higher",rule:"To reach a target that sits higher, go steeper — or add power. Height and distance trade off against each other.",formula:'<span class="fa">angle</span> up = height up · <span class="fd">power</span> up = speed up',diag:"arc",life:"Fountain arcs and fireworks follow the same trade-off."},
+{icon:"target",title:"Reading the Grid",rule:"Every preview dot is one moment of flight. Compare where the arc peaks with where the target sits — then adjust.",formula:'<span class="fa">angle</span> · <span class="fd">power</span> · <span class="fg">gravity</span> shape every dot',diag:"arc",life:"Archers read the grid the same way — it is called trajectory analysis."},
+{icon:"moon",title:"Moon Gravity",rule:"Gravity pulls everything down. On the Moon it is six times weaker, so the same launch flies longer and higher.",formula:'<span class="fg">gravity</span> pulls down · less <span class="fg">gravity</span> = longer flight',diag:"arc",life:"Apollo astronauts could jump six times higher on the Moon."},
+{icon:"weight",title:"Heavy Cargo",rule:"Mass does not make a shot weaker — it makes it fight more air. Heavy things lose speed to drag faster.",formula:'<span class="fm">mass</span> fights <span class="fd">drag</span>',diag:"arc",life:"Feathers and cannonballs: same gravity, very different flights."},
+{icon:"wind",title:"Air Resistance",rule:"Air steals speed for the whole flight. Real rockets, arrows and balls all lose range to it.",formula:'<span class="fd">drag</span> steals speed every moment',diag:"arc",life:"Soccer balls curve and slow because of air drag."},
+{icon:"wall",title:"Over the Wall",rule:"A flat shot smashes into walls. A steep, powerful arc hops over obstacles a flat shot can never clear.",formula:'<span class="fa">angle</span> steep enough = clears the wall',diag:"arc",life:"Siege engineers used high-arc artillery over walls for centuries."},
+{icon:"bounce",title:"Bounce Shot",rule:"A bouncy floor reflects the shot upward. Time the launch so the bounce lands it in the target.",formula:'<span class="fd">bounce</span> returns speed · <span class="fa">angle</span> picks the landing',diag:"arc",life:"Pinball wizards plan two bounces ahead."},
+{icon:"target",title:"Moving Target",rule:"The target moves, so timing joins aim. Fire when the arc and the target will meet — or lead it.",formula:'<span class="fa">angle</span> · <span class="fd">power</span> · <span class="fd">timing</span>',diag:"arc",life:"Basketball players lead their passes to running teammates."},
+{icon:"rocket",title:"Final Exam",rule:"Angle, power, gravity and drag all work together. Change one slider and every part of the flight moves.",formula:'<span class="fa">angle</span> · <span class="fd">power</span> · <span class="fg">gravity</span> · <span class="fm">mass</span> × <span class="fd">drag</span>',diag:"arc",life:"Engineers simulate all of this before a rocket leaves the pad."}
+];
+const MC=[
+{icon:"beam",title:"Adding Up",rule:"Addition joins amounts. Order does not matter — 3 + 5 gives the same 8 as 5 + 3.",formula:'<span class="fd">3 + 5 = 8</span>',diag:"beam",life:"Cashiers add prices up the same way you just did."},
+{icon:"bond",title:"Number Bonds",rule:"Bonds are partners of a number. 8 is 5 and 3 — knowing bonds makes adding and subtracting fast.",formula:'<span class="fd">5 + 3 = 8</span> · <span class="fd">8 − 3 = 5</span>',diag:"state",life:"Mental-math champions see bonds, not steps."},
+{icon:"beam",title:"Subtracting",rule:"Subtraction takes away. Flip it around: 9 − 4 asks 'what joins 4 to make 9?'",formula:'<span class="fd">9 − 4 = 5</span> because <span class="fd">4 + 5 = 9</span>',diag:"beam",life:"Change from a purchase is subtraction in action."},
+{icon:"beam",title:"Balancing a Scale",rule:"An equation is a balance: both sides must weigh the same. The right operation makes them equal.",formula:'<span class="fd">6 + 4</span> balances <span class="fd">10</span>',diag:"beam",life:"Scales and seesaws have taught balance for thousands of years."},
+{icon:"clock",title:"Doubling (×2)",rule:"Multiplying by 2 means doubling — two equal groups. It is the easiest multiplication trick there is.",formula:'<span class="fd">2 × 7 = 14</span> · two sevens',diag:"beam",life:"Double a recipe and you are multiplying by 2."},
+{icon:"bond",title:"Bonds, Again",rule:"Every number hides its bonds. Spot them fast and bigger sums become tiny steps.",formula:'<span class="fd">7 = 4 + 3</span> · <span class="fd">12 = 7 + 5</span>',diag:"state",life:"Bankers check bonds when counting cash."},
+{icon:"beam",title:"Multiplying",rule:"Multiplication is repeated addition: 3 × 4 means three groups of four.",formula:'<span class="fd">3 × 4 = 4 + 4 + 4 = 12</span>',diag:"beam",life:"Grids of tiles, seats or eggs are multiplication made visible."},
+{icon:"beam",title:"Balance with Minus",rule:"Subtraction tilts a scale unless the pieces match. Find the operation that levels it.",formula:'<span class="fd">9 − 4 = 5</span>',diag:"beam",life:"Budgets balance income minus spending every month."},
+{icon:"clock",title:"Threes & More",rule:"Times tables are pattern shortcuts. Counting in threes: 3, 6, 9, 12 — multiplication is just fast counting.",formula:'<span class="fd">3 × 5 = 15</span> · three fives',diag:"beam",life:"Skaters count beats in groups — same idea."},
+{icon:"bond",title:"Mix It Up",rule:"Bonds, balance and tables all connect: every equation is two sides that must match.",formula:'<span class="fd">bonds</span> feed <span class="fd">balance</span> · <span class="fd">tables</span> speed both up',diag:"beam",life:"Chefs adjust ingredient ratios — equations in everyday life."}
+];
+const SC=[
+{icon:"flask",title:"Lab Tools",rule:"Every tool has one job. Match it to what it measures or does.",formula:'<span class="fd">tool → job</span>',diag:"state",life:"Doctors, engineers and cooks all rely on matched tools."},
+{icon:"atom",title:"States of Matter",rule:"Solids hold their shape, liquids flow, gases fill any space. Same stuff, different arrangements.",formula:'<span class="fd">solid · liquid · gas</span>',diag:"state",life:"Water is all three — ice, a pour, and steam."},
+{icon:"magnet",title:"Forces",rule:"A force is a push or a pull. Gravity pulls down, magnets grab, friction slows, wind shoves.",formula:'<span class="fd">force = push or pull</span>',diag:"state",life:"Opening a door or kicking a ball — forces everywhere."},
+{icon:"arc",title:"Simple Machines",rule:"Machines do not create energy — they make work easier. Each one trades distance for strength.",formula:'<span class="fd">easy work = machine</span>',diag:"beam",life:"Construction cranes are pulleys and levers working together."},
+{icon:"bolt",title:"Energy Paths",rule:"Energy changes form as it moves: light becomes electricity, chemical becomes motion.",formula:'<span class="fd">one form → next form</span>',diag:"state",life:"Your flashlight runs the whole path: chemical → electric → light."},
+{icon:"atom",title:"Sorting States",rule:"Ask 'does it hold its shape, flow, or fill the space?' — the answer picks the bin.",formula:'<span class="fd">shape · flow · fill</span>',diag:"state",life:"Frost, rain and steam: one substance, three bins."},
+{icon:"sun",title:"Renewable vs Not",rule:"Renewable sources refill naturally — sun, wind, water. Coal, oil and gas take millions of years to form.",formula:'<span class="fd">refills = renewable</span>',diag:"state",life:"Solar panels work every clear day; coal runs out."},
+{icon:"bolt",title:"Conductors & Insulators",rule:"Conductors let energy flow through — metals do. Insulators block it — wood, rubber and plastic do.",formula:'<span class="fd">metal flows · others block</span>',diag:"state",life:"Plug wires are copper inside, plastic outside — on purpose."},
+{icon:"magnet",title:"Push & Pull",rule:"Every interaction is a push or a pull. Name the direction and you have named the force.",formula:'<span class="fd">push · pull</span>',diag:"state",life:"Doors swing on hinges — push one side, pull the other."},
+{icon:"flask",title:"Animal Diets",rule:"Herbivores eat plants, carnivores eat meat, omnivores eat both. Diet tells you which bin an animal belongs in.",formula:'<span class="fd">plants · meat · both</span>',diag:"state",life:"Lions, cows and bears each fill a different bin."}
+];
+const CONCEPTS={physics:PC,math:MC,sci:SC};
+function finishLevel(track){
+const st=track==="physics"?P:track==="math"?M:S;st.done=true;
+const elapsed=(performance.now()-st.t0)/1000;
+let stars=1;
+if(elapsed<=st.par&&!st.revealed)stars++;
+if(st.hints===0&&!st.showed)stars++;
+if(!st.remix){
+const key=track==="physics"?"bl_physics":track==="math"?"bl_math":"bl_sci";
+if(stars>prog[track][st.idx]){prog[track][st.idx]=stars;putArr(key,prog[track]);}
+if(st.daily)markDaily(track,stars);
+}
+$("#pStars").textContent="★".repeat(stars)+"☆".repeat(3-stars);
+showCard(CONCEPTS[track][st.idx]);
+}
+function markDaily(track,stars){
+putStr("bl_daily_"+track+"_"+todayStr(),String(stars));
+if(streakDate!==todayStr()){
+streak=(streakDate===yestStr())?streak+1:1;
+streakDate=todayStr();
+putStr("bl_streak",String(streak));putStr("bl_streakDate",streakDate);
+}
+refreshTitle();
+}
+function refreshTitle(){
+let tot=0;for(const t of TRACKS)for(const v of prog[t])tot+=v;
+$("#tStars").textContent=String(tot);
+$("#tStreak").textContent=String(streak);
+}
+function buildChips(track){
+const row=$("#chipRow");row.innerHTML="";
+$("#lvTrack").textContent=TNAME[track];
+const stars=prog[track].reduce((a,b)=>a+b,0);
+const done=prog[track].filter(v=>v>0).length;
+$("#lvProg").textContent=done+"/10 cleared · "+stars+"★";
+for(let i=0;i<10;i++){
+const b=document.createElement("button");b.className="chip";b.dataset.lv=String(i);
+const st=prog[track][i];
+b.innerHTML=String(i+1)+'<span class="st">'+("★".repeat(st)+"☆".repeat(3-st))+"</span>";
+row.appendChild(b);
+b.onclick=()=>startLevel(track,i,false,false);
+}
+}
+/* ---------- flow: title → levels → play → card → next ---------- */
+let CURTRACK=null,CURIDX=0,CURDAILY=false,CURREMIX=false,LVSEL=0;
+function curState(){return CURTRACK==="physics"?P:CURTRACK==="math"?M:(CURTRACK==="sci"?S:null);}
+function pickTrack(track){CURTRACK=track;LVSEL=0;buildChips(track);show("levels");}
+function startLevel(track,idx,daily,remix){
+const seed=remix?fnv1a("bl36-"+track+"-remix-"+Math.floor(Math.random()*1e9)):daily?fnv1a("bl36-"+track+"-"+todayStr()):fnv1a("bl36-"+track+"-"+idx+"-"+todayStr());
+CURTRACK=track;CURIDX=idx;CURDAILY=!!daily;CURREMIX=!!remix;
+$("#pTrack").textContent=TNAME[track];
+const label=daily?"Daily "+TNAME[track]:track==="physics"?"Level "+(idx+1)+" — "+PLV[idx].name:track==="math"?"Number Run "+(idx+1):"Match Lab "+(idx+1);
+$("#pLevel").textContent=(daily?"DAILY · ":remix?"REMIX · ":"")+label;
+$("#pStars").textContent="☆☆☆";
+$("#pHints").textContent="hints: 0";
+$("#ovCard").classList.add("hidden");
+const bs=$("#btnShow");bs.style.borderColor="";bs.style.boxShadow="";
+show("play");
+LVSEL=Math.max(0,Math.min(9,idx));
+if(track==="physics")startPhysics(idx,seed,daily,remix);
+else if(track==="math")setupMath(idx,seed,daily,remix);
+else setupSci(idx,seed,daily,remix);
+}
+function startDaily(track){
+const key="bl_daily_"+track+"_"+todayStr();
+let done=false;try{done=localStorage.getItem(key)!==null;}catch(e){done=false;}
+if(done){$("#lvProg").textContent="Daily done today — "+loadNum(key,1)+"★ earned · streak "+streak;return;}
+startLevel(track,fnv1a("bl36-"+track+"-"+todayStr())%10,true,false);
+}
+function moveSel(d){LVSEL=Math.max(0,Math.min(9,LVSEL+d));const chips=$("#chipRow").querySelectorAll(".chip");chips.forEach((c,i)=>{c.style.borderColor=i===LVSEL?"var(--cyan)":"";c.style.boxShadow=i===LVSEL?"0 0 10px rgba(68,215,255,.35)":"";});}
+function chipGo(){startLevel(CURTRACK||"physics",LVSEL,false,false);}
+function retryCurrent(){startLevel(CURTRACK,CURIDX,CURDAILY,CURREMIX);}
+function playBack(){buildChips(CURTRACK||"physics");show("levels");}
+function remixCurrent(){startLevel(CURTRACK,CURIDX,false,true);}
+function nextLevel(){$("#ovCard").classList.add("hidden");if(CURDAILY||CURREMIX||CURIDX>=9){buildChips(CURTRACK||"physics");show("levels");return;}startLevel(CURTRACK,CURIDX+1,false,false);}
+function showMeCurrent(){const st=curState();if(!st||st.done)return;if(CURTRACK==="physics")showMePhysics();else if(CURTRACK==="math")showMeMath();else showMeSci();}
+function playPrimary(){if(CURTRACK==="physics")launchPhysics();}
+function pressHint(){
+const st=curState();if(!st||st.done)return;
+st.hints++;
+$("#pHints").textContent="hints: "+st.hints;
+const bank=SAY[CURTRACK];
+if(st.hints===1){bitSay(bank.hint1);msgSet("Hint 1 — stars can still be saved.");hintNudge();}
+else if(st.hints===2){bitSay(bank.hint2);msgSet("Hint 2 — Bit knows where to look.");}
+else{bitSay("Try Show me — it plays the level for you. This level keeps 1 star.");const b=$("#btnShow");b.style.borderColor="var(--gold)";b.style.boxShadow="0 0 12px rgba(255,210,77,.4)";msgSet("Show me is glowing — one tap replays the solution.");}
+}
+function hintNudge(){
+if(CURTRACK==="physics"){P.pulse=performance.now();msgSet("Watch the target pulse — time your shot to where it is NOW.");return;}
+if(CURTRACK==="math"){const slots=$("#mathArea").querySelectorAll("#slotRow .slot");for(const s of slots)if(!s.textContent)s.style.borderColor="var(--cyan)";msgSet("Empty slots glow cyan — waiting for tiles.");return;}
+if(S.lv.kind==="pairs"){const cards=$("#sciArea").querySelectorAll(".scard[data-side=L]");let nudged=false;for(const c of cards)if(!c.classList.contains("matched")){c.classList.add("sel");nudged=true;break;}msgSet(nudged?"A glowing card is selected — its partner waits on the right.":"All pairs already matched — nice!");return;}
+const items=$("#sciArea").querySelectorAll(".scard[data-cat]");let nudged=false;
+for(const it of items)if(!it.classList.contains("matched")){const bin=$("#sciArea").querySelector('.bin[data-cat="'+it.dataset.cat+'"]');if(bin){bin.classList.add("hover");setTimeout(()=>bin.classList.remove("hover"),1400);}nudged=true;break;}
+msgSet(nudged?"Watch the glowing bin — that is where this item belongs.":"Everything is sorted already!");
+}
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown",e=>{
+const k=e.key;const onBtn=e.target&&(e.target.tagName==="BUTTON"||e.target.tagName==="A");
+const vis=id=>!$("#"+id).classList.contains("hidden");
+if(!$("#ovCard").classList.contains("hidden")){
+if(k==="r"||k==="R"){e.preventDefault();remixCurrent();return;}
+if((k==="Enter"||k===" "||k==="Escape")&&!onBtn){e.preventDefault();nextLevel();}
+return;
+}
+if(vis("title")){
+if(k==="1")pickTrack("physics");else if(k==="2")pickTrack("math");else if(k==="3")pickTrack("sci");
+else if((k==="h"||k==="H"||k==="?")&&!onBtn)show("help");
+return;
+}
+if(vis("help")){if((k==="Escape"||k==="Enter"||k===" ")&&!onBtn){e.preventDefault();show("title");}return;}
+if(vis("levels")){
+if(k==="ArrowLeft")moveSel(-1);else if(k==="ArrowRight")moveSel(1);
+else if((k==="Enter"||k===" ")&&!onBtn){e.preventDefault();chipGo();}
+else if(k==="Escape")show("title");
+else if((k==="d"||k==="D")&&!onBtn)startDaily(CURTRACK||"physics");
+return;
+}
+if(vis("play")){
+if((k==="Enter"||k===" ")&&!onBtn){e.preventDefault();playPrimary();}
+else if((k==="h"||k==="H")&&!onBtn)pressHint();
+else if(k==="Escape")playBack();
+return;
+}
+});
+/* ---------- wiring ---------- */
+function wireAll(){
+document.querySelectorAll(".trackbtn").forEach(b=>{b.onclick=()=>pickTrack(b.dataset.track);});
+$("#btnHelpTitle").onclick=()=>show("help");
+$("#btnHelpBack").onclick=()=>show("title");
+$("#btnLvBack").onclick=()=>show("title");
+$("#btnDaily").onclick=()=>startDaily(CURTRACK||"physics");
+$("#btnHint").onclick=pressHint;
+$("#btnShow").onclick=showMeCurrent;
+$("#btnRetry").onclick=retryCurrent;
+$("#btnPlayBack").onclick=playBack;
+$("#btnRemix").onclick=remixCurrent;
+$("#btnNext").onclick=nextLevel;
+$("#muteBtn").onclick=()=>{const on=SFX.toggle();$("#muteBtn").textContent=on?"♫ on":"♫ off";};
+wireSci();
+}
+/* ---------- loop (dt clamped: tab-return never catch-ups) ---------- */
+let lastT=performance.now();
+function loop(now){
+const dt=Math.min(0.05,Math.max(0,(now-lastT)/1000));lastT=now;
+if(!$("#play").classList.contains("hidden")){
+if(CURTRACK==="physics")tickPhysics(dt);
+else if(CURTRACK==="math")tickMath();
+else if(CURTRACK==="sci")tickSci();
+}
+requestAnimationFrame(loop);
+}
+wireAll();
+refreshTitle();
+show("title");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

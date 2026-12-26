@@ -1,0 +1,88 @@
+# Space Invaders (#26)
+
+A classic Space Invaders clone built with Python and Pygame! 🎮
+
+![Pygame](https://img.shields.io/badge/Python-PyGame-blue)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+## Controls
+- **← → Arrow Keys**: Move player left/right
+- **SPACE**: Shoot bullets
+- **ESC**: Quit game
+
+## Features
+- 🎨 Pixel-art style graphics
+- 💥 Explosion particle effects
+- 🔄 Progressive difficulty with each wave
+- ✨ Smooth animations and collision detection
+- 🏆 Score tracking and win/loss screens
+
+## Installation Options
+
+### Option 1: Quick Start (Uses Global Packages)
+```bash
+pip install pygame>=2.5.0
+python space-invader-game.py
+```
+
+> On Python 3.14+, use `pip install pygame-ce>=2.5.0` instead (drop-in
+> replacement; the game still uses `import pygame`). Upstream pygame 2.6.1's
+> font module fails to import on Python 3.14.
+
+### Option 2: Isolated Virtual Environment (Recommended)
+
+**Linux/macOS:**
+```bash
+./setup-venv.sh
+python space-invader-game.py
+```
+
+**Windows:**
+```bash
+setup-venv.bat
+python space-invader-game.py
+```
+
+### Manual Virtual Environment Setup
+```bash
+# Create virtual environment
+python3 -m venv venv
+
+# Activate it (Linux/macOS)
+source venv/bin/activate
+
+# Or activate on Windows
+.\\venv\\Scripts\\activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Run the game
+python space-invader-game.py
+```
+
+## Requirements
+- Python 3.8+
+- Pygame >= 2.5.0 (or pygame-ce >= 2.5.0 on Python 3.14+)
+
+## Files
+- `index.html` - Game entry for the launcher (HTML5 Canvas + vanilla JavaScript version)
+- `space-invader-game.py` - Main game file (all code in one file, Python + Pygame version)
+- `venv/` - Virtual environment folder (created by setup scripts)
+- `requirements.txt` - Package dependencies
+- `setup-venv.sh` - Setup script for Linux/macOS
+- `setup-venv.bat` - Setup script for Windows
+
+## How It Works
+There are two complete, standalone versions of the game:
+
+- `space-invader-game.py` — full implementation using Python + Pygame.
+- `index.html` — full implementation using HTML5 Canvas + vanilla JavaScript (the launcher entry).
+
+Both versions feature alien formations that sweep and descend, player and alien
+bullets, scoring, increasingly fast waves, explosion effects, and
+game-over/win screens. Open `index.html` in a browser to play that version.
+
+Design doc: [`ideas/26-space-invaders.md`](../../ideas/26-space-invaders.md) — retroactive, written from the shipped game.
+
+Enjoy playing Space Invaders! 🚀👾

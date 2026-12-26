@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seedwords — offline word puzzle</title>
+<style>
+  :root{
+    --bg:#f7f6f2; --ink:#1c1b1a; --tile:#ffffff; --line:#d4d2cb;
+    --correct:#3a8a5c; --present:#c9973b; --absent:#9b9a94;
+    --accent:#2f6f8f;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+    -webkit-user-select:none; user-select:none;
+  }
+  header{padding:14px 0 6px; text-align:center;}
+  h1{font-size:1.5rem; letter-spacing:.12em; font-weight:800;}
+  .sub{font-size:.8rem; color:#6b6a64; margin-top:2px;}
+  .toolbar{display:flex; gap:10px; justify-content:center; padding:8px;}
+  .toolbar button{font-size:.85rem;}
+  button{
+    font-family:inherit; background:var(--tile); color:var(--ink);
+    border:1px solid var(--line); border-radius:8px; padding:8px 14px;
+    cursor:pointer; font-weight:600;
+  }
+  button:hover{border-color:var(--accent);}
+  .screen{display:flex; flex-direction:column; align-items:center; width:100%; max-width:520px; padding:10px 12px;}
+  .hidden{display:none !important;}
+  /* board */
+  #board{display:grid; grid-template-rows:repeat(6,1fr); gap:5px; margin:8px 0;}
+  .row{display:grid; grid-template-columns:repeat(5,1fr); gap:5px;}
+  .tile{
+    width:min(13vw,64px); height:min(13vw,64px);
+    border:2px solid var(--line); border-radius:8px; background:var(--tile);
+    display:flex; align-items:center; justify-content:center;
+    font-size:min(8vw,38px); font-weight:800; text-transform:uppercase;
+  }
+  .tile.fill{border-color:#b9b7b0; animation:pop .12s ease;}
+  .tile.flip{animation:flip .5s ease;}
+  .tile.correct{background:var(--correct); border-color:var(--correct); color:#fff;}
+  .tile.present{background:var(--present); border-color:var(--present); color:#fff;}
+  .tile.absent{background:var(--absent); border-color:var(--absent); color:#fff;}
+  @keyframes pop{from{transform:scale(.85);}to{transform:scale(1);}}
+  @keyframes flip{0%{transform:rotateX(0);}50%{transform:rotateX(90deg);}100%{transform:rotateX(0);}}
+  #board.shake{animation:shake .4s ease;}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-7px);}40%{transform:translateX(7px);}60%{transform:translateX(-5px);}80%{transform:translateX(5px);}}
+  #msg{min-height:22px; font-weight:700; font-size:.95rem; margin:4px 0; text-align:center;}
+  /* keyboard */
+  #kb{display:flex; flex-direction:column; gap:6px; margin-top:6px; width:100%; max-width:500px;}
+  .kbrow{display:flex; gap:5px; justify-content:center;}
+  .key{
+    flex:1; max-width:42px; min-width:0; padding:12px 0; border-radius:6px;
+    border:1px solid var(--line); background:var(--tile);
+    font-weight:700; font-size:.9rem; cursor:pointer; text-transform:uppercase;
+  }
+  .key.wide{flex:1.6; max-width:66px; font-size:.75rem; text-transform:none;}
+  .key.correct{background:var(--correct); border-color:var(--correct); color:#fff;}
+  .key.present{background:var(--present); border-color:var(--present); color:#fff;}
+  .key.absent{background:var(--absent); border-color:var(--absent); color:#fff;}
+  /* title + stats */
+  .modes{display:flex; flex-direction:column; gap:10px; width:100%; max-width:340px; margin-top:14px;}
+  .modes button{padding:13px; font-size:1rem;}
+  .modes .tag{display:block; font-weight:400; font-size:.78rem; color:#6b6a64; margin-top:3px;}
+  .statsbox{margin-top:18px; text-align:center; font-size:.85rem; color:#4a4943;}
+  .statgrid{display:flex; gap:18px; justify-content:center; margin-top:6px;}
+  .statgrid b{display:block; font-size:1.2rem;}
+  #results .big{font-size:1.1rem; font-weight:800; margin-bottom:8px; text-align:center;}
+  #cardtext{width:100%; max-width:340px; height:96px; font-family:ui-monospace,monospace; font-size:.8rem;
+    background:var(--tile); border:1px solid var(--line); border-radius:8px; padding:8px; resize:none;
+    -webkit-user-select:text; user-select:text;}
+  .rowbtns{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; justify-content:center;}
+  .howto{font-size:.88rem; line-height:1.5; max-width:420px; margin-top:12px;}
+  .howto code{background:var(--tile); border:1px solid var(--line); border-radius:4px; padding:0 4px;}
+  footer{margin-top:auto; padding:10px; font-size:.72rem; color:#8b8a84;}
+</style>
+</head>
+<body>
+<header>
+  <h1>SEEDWORDS</h1>
+  <div class="sub">word puzzle &middot; fully offline &middot; daily seeded from the date</div>
+</header>
+<div class="toolbar">
+  <button id="muteBtn" title="toggle sound">&#9834; on</button>
+</div>
+
+<!-- TITLE -->
+<section id="title" class="screen">
+  <div class="modes">
+    <button id="btnDaily">Daily puzzle<span class="tag" id="dailyTag"></span></button>
+    <button id="btnPractice">Practice<span class="tag">any word, unlimited</span></button>
+    <button id="btnStreak">Quick Streak<span class="tag">5 in a row — how far?</span></button>
+    <button id="btnHelp">How to play</button>
+  </div>
+  <div class="statsbox">
+    <div>your stats</div>
+    <div class="statgrid">
+      <div><b id="stPlayed">0</b>played</div>
+      <div><b id="stWin">0%</b>win</div>
+      <div><b id="stStreak">0</b>streak</div>
+      <div><b id="stBest">0</b>best streak</div>
+    </div>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen hidden">
+  <div id="board"></div>
+  <div id="msg"></div>
+  <div id="kb"></div>
+</section>
+
+<!-- RESULTS -->
+<section id="results" class="screen hidden">
+  <div class="big" id="resLine"></div>
+  <textarea id="cardtext" readonly></textarea>
+  <div class="rowbtns">
+    <button id="btnCopy">Copy card</button>
+    <button id="btnAgain">Play again</button>
+    <a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a>
+    <button id="btnHome">Menu</button>
+  </div>
+</section>
+
+<!-- HELP -->
+<section id="help" class="screen hidden">
+  <div class="howto">
+    <p>Guess the 5-letter word in 6 tries. Every guess must be a real word in the list.</p>
+    <p><code>green</code> = right letter, right spot. <code>amber</code> = right letter, wrong spot. <code>grey</code> = not in the word.</p>
+    <p>The Daily puzzle is derived from today's date, so the same puzzle is available on every machine, online or off. Stats and streaks are stored in this browser only.</p>
+    <p>Keys: letters, <code>Enter</code> submit, <code>Backspace</code> delete.</p>
+  </div>
+  <div class="rowbtns"><button id="btnHelpBack">Back</button></div>
+</section>
+
+<footer>Seedwords — one file, zero network.</footer>
+
+<script>
+"use strict";
+// ---------- word list (bundled, deduped at load) ----------
+const WORDS_RAW = ("about above actor acute admit adopt after again agent agree ahead alarm album alert alike allow alone along alter among anger angle angry apart apple apply arena argue arise array arrow aside asset audio avoid awake award aware badly baker basic batch beach beast began begin begun being below bench berry black blade blank blast blaze blink block blood bloom blown board boast bonus boost booth bound brain brake brand brave bread break breed brick bride brief bring broad broke brown brush build built bunch burst buyer camel candy cargo carry catch cause chain chair chalk chant chaos charm chart chase cheap cheat check cheek cheer chess chest chief child chill choir choke chunk cigar claim clash class clean clear clerk click cliff climb clock close cloth cloud coach coast color comet comic coral couch could count court cover crack craft crane crash craze crazy cream creek creep crest crime crisp cross crowd crown crude cruel crush crust curve cycle daily dairy dance death debug decade decay decor demon dense depot depth devil diary diner donor doubt dough drain drama drank dream dress dried drift drink drive drove drown dusty early earth easel eight elect elite empty enemy enjoy enter entry equal error essay event every exact excel extra faint fairy faith false fancy fatal fault feast fence fever fiber field fifty fight final first fixed flame flash flesh float flock flood floor flour fluid flush flute focus force forge forth forty forum found frame frank fraud fresh front frost fruit funny giant given glass globe glory glove grace grade grain grand grant grass grave great greed green greet grief grill grind groan groom gross group grove grown guard guess guest guide guilt habit happy harsh haste haven heart heavy hedge hello hinge honey honor horse hotel hound house human humor hurry ideal image imply index inner input intro issue ivory jewel joint judge juice knife knock label labor large laser later laugh layer learn lease least leave ledge legal lemon level light limit linen liver local lodge logic loose lower loyal lucky lunch magic major maker mango match maybe mayor meant medal media metal meter might minor minus mixed model money month moral motor mount mourn mouse mouth movie music naive nerve never newly night noble noise north novel nurse ocean offer often olive opera orbit order other ought ounce outer owner paint panel panic paper patch pause peace pearl penny phase phone photo piano piece pilot pinch pitch place plain plane plank plant plate plaza plead pluck point polar porch pound power press price pride prime print prior prize probe proud prove pulse punch pupil purge purse queen query quest queue quick quiet quite quota radio raise rally ranch range rapid ratio reach ready realm rebel refer reign relax reply retro ridge rifle right rigid rival river roast robot rogue rough round route royal rural salad salty sauce scary scene scent scope score scout screw sense seven shade shake shall shame shape share shark sharp sheep sheet shelf shell shift shine shirt shock shore short sight sixth sixty skill skirt skull slate sleep slice slide slope small smart smile smoke snack snake solar solid solve sorry sound south space spade spare spark speak speed spell spend spent spice spill split spoke spoon sport spray squad stack staff stage stair stake stale stalk stall stamp stand stare stark start state steam steel steep steer stick stiff still stock stone stood stool store storm story stove strap straw street strict strike strip stroke strong stuck study stuff style sugar suite sunny super surge swamp swear sweat sweep sweet swift swing sword syrup table taken taste teach teeth tempo tense thank theft their theme there these thick thief thing think third thorn those three threw throw thumb tiger tight timer tired title today token tooth topic total touch tough tower toxic trace track trade trail train trait trash treat trend trial tribe trick tried trunk trust truth twice twist ultra uncle under undue union unity until upper upset urban usual utter vague valid value vapor vault venue verse video vigor vinyl virus visit visor vital vocal voice voter wagon waist waste watch water weary weird whale which while white whole whose width woman women world worry worse worst worth would wound wreck wrist write wrong wrote yield young youth zebra");
+
+const WORDS = [...new Set(WORDS_RAW.trim().split(/\s+/).filter(w => /^[a-z]{5}$/.test(w)))].sort();
+
+// ---------- pure game logic (testable in node) ----------
+function hashStr(s){
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+function dailyWord(dateStr){
+  return WORDS[hashStr("seedwords:" + dateStr) % WORDS.length];
+}
+function evaluateGuess(guess, answer){
+  // two-pass Wordle coloring with correct duplicate handling
+  const res = Array(5).fill("absent");
+  const cnt = {};
+  for (const ch of answer) cnt[ch] = (cnt[ch] || 0) + 1;
+  for (let i = 0; i < 5; i++){
+    if (guess[i] === answer[i]){ res[i] = "correct"; cnt[guess[i]]--; }
+  }
+  for (let i = 0; i < 5; i++){
+    if (res[i] === "correct") continue;
+    const ch = guess[i];
+    if ((cnt[ch] || 0) > 0){ res[i] = "present"; cnt[ch]--; }
+  }
+  return res;
+}
+if (typeof module !== "undefined") module.exports = { WORDS, hashStr, dailyWord, evaluateGuess };
+
+// ---------- sound (Web Audio, synthesized) ----------
+const SFX = (() => {
+  let ctx = null, on = localStorage.getItem("seedwords_sound") !== "off";
+  const ensure = () => { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); return ctx; };
+  function blip(freq, dur, type, vol){
+    if (!on) return;
+    const c = ensure(), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || .12, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + dur);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+  }
+  return {
+    toggle(){ on = !on; localStorage.setItem("seedwords_sound", on ? "on" : "off"); return on; },
+    isOn(){ return on; },
+    key(){ blip(680, .05, "square", .05); },
+    del(){ blip(320, .06, "square", .05); },
+    submit(){ blip(440, .08, "triangle", .08); },
+    bad(){ blip(180, .18, "sawtooth", .08); },
+    flip(i){ setTimeout(() => blip(520 + i * 60, .12, "sine", .07), i * 90); },
+    win(){ [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, .25, "sine", .12), i * 130)); },
+    lose(){ [330, 262, 196].forEach((f, i) => setTimeout(() => blip(f, .3, "triangle", .1), i * 160)); }
+  };
+})();
+
+// ---------- persistence ----------
+const loadStats = () => { try { return JSON.parse(localStorage.getItem("seedwords_stats")) || blankStats(); } catch { return blankStats(); } };
+function blankStats(){ return { played:0, won:0, streak:0, best:0, dist:[0,0,0,0,0,0] }; }
+let stats = loadStats();
+function saveStats(){ localStorage.setItem("seedwords_stats", JSON.stringify(stats)); }
+
+// ---------- DOM / game controller ----------
+if (typeof document !== "undefined") (() => {
+  const $ = s => document.querySelector(s);
+  const board = $("#board"), msgEl = $("#msg"), kbEl = $("#kb");
+  const screens = { title: $("#title"), game: $("#game"), results: $("#results"), help: $("#help") };
+  const show = n => { for (const k in screens) screens[k].classList.toggle("hidden", k !== n); refreshStatsUI(); };
+
+  let answer = "", guesses = [], cur = "", mode = "practice", streakRound = 0, streakActive = false, keyStates = {}, over = false;
+
+  const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+  $("#dailyTag").textContent = "one shared puzzle — seeded " + today();
+
+  function buildBoard(){
+    board.innerHTML = "";
+    for (let r = 0; r < 6; r++){
+      const row = document.createElement("div"); row.className = "row"; row.dataset.row = r;
+      for (let c = 0; c < 5; c++){ const t = document.createElement("div"); t.className = "tile"; row.appendChild(t); }
+      board.appendChild(row);
+    }
+  }
+  const KEYROWS = ["qwertyuiop","asdfghjkl","zxcvbnm"];
+  function buildKb(){
+    kbEl.innerHTML = "";
+    KEYROWS.forEach(rowStr => {
+      const row = document.createElement("div"); row.className = "kbrow";
+      for (const ch of rowStr){
+        const k = document.createElement("button"); k.className = "key"; k.textContent = ch; k.dataset.key = ch;
+        k.addEventListener("click", () => tapKey(ch));
+        row.appendChild(k);
+      }
+      kbEl.appendChild(row);
+    });
+    const row = document.createElement("div"); row.className = "kbrow";
+    const del = document.createElement("button"); del.className = "key wide"; del.textContent = "del";
+    del.addEventListener("click", () => tapDel());
+    const ent = document.createElement("button"); ent.className = "key wide"; ent.textContent = "enter";
+    ent.addEventListener("click", () => tapEnter());
+    row.append(del, ent); kbEl.appendChild(row);
+  }
+  function paintKb(){
+    kbEl.querySelectorAll(".key[data-key]").forEach(k => {
+      const st = keyStates[k.dataset.key];
+      k.classList.toggle("correct", st === "correct");
+      k.classList.toggle("present", st === "present");
+      k.classList.toggle("absent", st === "absent");
+    });
+  }
+  const rank = { absent: 0, present: 1, correct: 2 };
+
+  function setMsg(t){ msgEl.textContent = t; }
+  function shake(){ board.classList.add("shake"); setTimeout(() => board.classList.remove("shake"), 450); }
+
+  function startGame(m){
+    mode = m;
+    over = false;
+    guesses = []; cur = ""; keyStates = {};
+    if (m === "daily") answer = dailyWord(today());
+    else { answer = WORDS[Math.floor(Math.random() * WORDS.length)]; if (m === "streak") { streakRound = 0; streakActive = true; } }
+    if (m === "streak" && streakActive === false) streakActive = true;
+    buildBoard(); buildKb(); paintKb(); setMsg(m === "streak" ? "round 1 of 5" : "");
+    show("game");
+  }
+
+  function renderCurrent(){
+    const row = board.children[guesses.length];
+    for (let c = 0; c < 5; c++){
+      const t = row.children[c];
+      t.textContent = cur[c] || "";
+      t.classList.toggle("fill", !!cur[c]);
+    }
+  }
+
+  function submit(){
+    const r = guesses.length;
+    if (cur.length < 5){ setMsg("need 5 letters"); SFX.bad(); shake(); return; }
+    if (!WORDS.includes(cur)){ setMsg("not in word list"); SFX.bad(); shake(); return; }
+    setMsg("");
+    SFX.submit();
+    const col = evaluateGuess(cur, answer);
+    guesses.push({ w: cur, col });
+    // lock row visually with flips
+    const row = board.children[r];
+    for (let i = 0; i < 5; i++){
+      const t = row.children[i];
+      t.classList.remove("fill");
+      setTimeout(() => { t.classList.add("flip", col[i]); SFX.flip(i); }, i * 100);
+      const prev = keyStates[cur[i]];
+      if (!prev || rank[col[i]] > rank[prev]) keyStates[cur[i]] = col[i];
+    }
+    setTimeout(paintKb, 520);
+    cur = "";
+    if (guesses[guesses.length-1].w === answer) return endGame(true);
+    if (guesses.length >= 6) return endGame(false);
+  }
+
+  function endGame(won){
+    over = true;
+    if (won) SFX.win();
+    const finishedMode = mode;
+    if (finishedMode !== "practice"){
+      stats.played++;
+      if (won){ stats.won++; stats.streak++; stats.best = Math.max(stats.best, stats.streak); stats.dist[guesses.length-1]++; }
+      else stats.streak = 0;
+      saveStats();
+    }
+    if (finishedMode === "streak" && streakActive){
+      streakRound++;
+      if (won && streakRound < 5){
+        setTimeout(() => {
+          answer = WORDS[Math.floor(Math.random() * WORDS.length)];
+          guesses = []; cur = ""; keyStates = {}; over = false;
+          buildBoard(); buildKb(); setMsg("round " + (streakRound+1) + " of 5");
+        }, 1100);
+        return;
+      }
+      streakActive = false;
+    }
+    setTimeout(() => showResults(won), 900);
+  }
+
+  function emojiRow(col){ return col.map(c => c === "correct" ? "\u{1F7E9}" : c === "present" ? "\u{1F7E8}" : "⬛").join(""); }
+  function showResults(won){
+    $("#resLine").textContent = won
+      ? (mode === "daily" ? "Solved in " + guesses.length + " — streak " + stats.streak : "Solved in " + guesses.length + "!")
+      : "The word was " + answer.toUpperCase();
+    const d = new Date();
+    const head = (mode === "daily" ? "Seedwords " + today() + " " + guesses.length + "/6" : "Seedwords practice " + (won ? guesses.length + "/6" : "X/6"));
+    $("#cardtext").value = head + "\n" + guesses.map(g => emojiRow(g.col)).join("\n");
+    show("results");
+    if (!won) SFX.lose();
+  }
+
+  function tapKey(ch){
+    if (over) return;
+    if (cur.length < 5){ cur += ch; renderCurrent(); SFX.key(); }
+  }
+  function tapDel(){ if (!over && cur.length){ cur = cur.slice(0,-1); renderCurrent(); SFX.del(); } }
+  function tapEnter(){ if (!over && cur.length) submit(); }
+
+  document.addEventListener("keydown", e => {
+    if (screens.game.classList.contains("hidden")) return;
+    if (e.key === "Enter"){ e.preventDefault(); tapEnter(); }
+    else if (e.key === "Backspace") tapDel();
+    else if (/^[a-zA-Z]$/.test(e.key)) tapKey(e.key.toLowerCase());
+  });
+
+  function refreshStatsUI(){
+    $("#stPlayed").textContent = stats.played;
+    $("#stWin").textContent = (stats.played ? Math.round(100*stats.won/stats.played) : 0) + "%";
+    $("#stStreak").textContent = stats.streak;
+    $("#stBest").textContent = stats.best;
+    $("#muteBtn").textContent = "♫ " + (SFX.isOn() ? "on" : "off");
+  }
+
+  $("#btnDaily").addEventListener("click", () => startGame("daily"));
+  $("#btnPractice").addEventListener("click", () => startGame("practice"));
+  $("#btnStreak").addEventListener("click", () => startGame("streak"));
+  $("#btnHelp").addEventListener("click", () => show("help"));
+  $("#btnHelpBack").addEventListener("click", () => show("title"));
+  $("#btnHome").addEventListener("click", () => show("title"));
+  $("#btnAgain").addEventListener("click", () => startGame(mode === "streak" ? "streak" : mode));
+  $("#btnCopy").addEventListener("click", async () => {
+    const txt = $("#cardtext").value;
+    try { await navigator.clipboard.writeText(txt); $("#btnCopy").textContent = "Copied!"; }
+    catch { $("#cardtext").select(); try { document.execCommand("copy"); $("#btnCopy").textContent = "Copied!"; } catch { } }
+    setTimeout(() => $("#btnCopy").textContent = "Copy card", 1200);
+  });
+  $("#muteBtn").addEventListener("click", () => { SFX.toggle(); refreshStatsUI(); });
+
+  refreshStatsUI();
+})();
+</script>
+</body>
+</html>

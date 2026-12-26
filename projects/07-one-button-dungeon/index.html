@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One-Button Dungeon</title>
+<style>
+  :root{ --paper:#f4f1e8; --ink:#161412; --red:#b5372a; --dim:#6d6a61; --line:#d8d4c7; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{ background:var(--paper); color:var(--ink); font-family:Georgia,"Times New Roman",serif;
+    display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:16px; }
+  .wrap{width:100%;max-width:560px;}
+  h1{font-size:2rem;letter-spacing:.05em;font-weight:900;text-transform:uppercase;}
+  h1 .red{color:var(--red);}
+  .tagline{color:var(--dim);font-style:italic;font-size:.9rem;margin:4px 0 14px;}
+  .screen{display:block;}
+  .hidden{display:none !important;}
+  button{ font-family:inherit; background:var(--paper); color:var(--ink); border:2px solid var(--ink);
+    padding:10px 16px; font-size:1rem; cursor:pointer; font-weight:700; }
+  button:hover{background:var(--ink);color:var(--paper);}
+  button:disabled{opacity:.35;cursor:default;background:var(--paper);color:var(--ink);}
+  button .hint{display:block;font-weight:400;font-size:.72rem;color:var(--dim);}
+  button:hover .hint{color:var(--paper);}
+  .classes,.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;}
+  .classcard{text-align:left;max-width:260px;flex:1;}
+  .classcard small{display:block;color:var(--dim);font-size:.8rem;margin-top:4px;}
+  .rule{border-top:3px double var(--ink);margin:14px 0;}
+  .statbar{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.85rem;font-family:ui-monospace,Consolas,monospace;
+    background:#fff;border:1px solid var(--line);padding:8px 10px;}
+  .statbar .hp{color:var(--red);font-weight:700;}
+  .depth{font-weight:900;font-family:Georgia,serif;font-size:1.05rem;margin:10px 0 2px;}
+  #log{background:#fff;border:1px solid var(--line);padding:12px 14px;min-height:220px;
+    font-size:1rem;line-height:1.55;}
+  #log p{margin:0 0 6px;}
+  #log .red{color:var(--red);font-weight:700;}
+  #log .dim{color:var(--dim);font-style:italic;}
+  #log .big{font-size:1.15rem;font-weight:900;}
+  .endnum{font-size:2.6rem;font-weight:900;color:var(--red);}
+  .howto{font-size:.92rem;line-height:1.6;}
+  .howto kbd{font-family:ui-monospace,monospace;background:#fff;border:1px solid var(--line);
+    border-bottom-width:3px;border-radius:4px;padding:1px 6px;font-size:.8rem;}
+  footer{margin-top:auto;padding-top:16px;font-size:.72rem;color:var(--dim);}
+  .mute{position:fixed;top:10px;right:10px;border-width:1px;padding:4px 8px;font-size:.8rem;}
+</style>
+</head>
+<body>
+<button id="muteBtn" class="mute">&#9834; on</button>
+<div class="wrap">
+  <h1>One-Button <span class="red">Dungeon</span></h1>
+  <div class="tagline">one key. twelve floors. no mercy.</div>
+
+  <!-- TITLE -->
+  <section id="title" class="screen">
+    <p>Pick a class and descend. Everything you need is one key at a time.</p>
+    <div class="classes">
+      <button class="classcard" data-cls="0">Warrior<small>30 HP &middot; 6 ATK &middot; 2 DEF — plain and stubborn</small></button>
+      <button class="classcard" data-cls="1">Rogue<small>22 HP &middot; 8 ATK &middot; 1 DEF — flees often, dies fast</small></button>
+      <button class="classcard" data-cls="2">Monk<small>26 HP &middot; 5 ATK &middot; 3 DEF — defending is +7 not +5</small></button>
+      <button class="classcard" data-cls="3">Alchemist<small>24 HP &middot; 6 ATK &middot; 1 DEF — starts with two potions</small></button>
+    </div>
+    <div id="resumeBox" class="hidden"><div class="rule"></div><button id="btnResume">Resume run<small id="resumeInfo"></small></button></div>
+    <div class="rule"></div>
+    <div class="statbar"><span id="metaRuns">0</span> runs · <span id="metaWins">0</span> victories · deepest floor <span id="metaBest">0</span></div>
+    <div class="actions"><button id="btnHelp">How to play<span class="hint">read me once</span></button></div>
+  </section>
+
+  <!-- RUN -->
+  <section id="run" class="screen hidden">
+    <div class="statbar">
+      <span id="sCls"></span> <span class="hp" id="sHp"></span> <span id="sAtk"></span>
+      <span id="sDef"></span> <span id="sItems"></span> <span id="sSeed"></span>
+    </div>
+    <div class="depth" id="depthLine"></div>
+    <div id="log"></div>
+    <div class="actions" id="actions"></div>
+  </section>
+
+  <!-- END -->
+  <section id="end" class="screen hidden">
+    <p class="endnum" id="endBig"></p>
+    <div id="endText" style="margin:10px 0;"></div>
+    <div class="actions">
+      <button id="btnSameSeed">Replay this seed<span class="hint">same dungeon, better you</span></button>
+      <button id="btnNew">New dungeon<span class="hint">new seed</span></button>
+      <a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a>
+      <button id="btnHome2">Menu</button>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section id="help" class="screen hidden">
+    <div class="howto">
+      <p>A run is 14 floors of one-screen situations. One action per beat:</p>
+      <p><kbd>Space</kbd> the primary action — continue traveling, or swing your blade.</p>
+      <p><kbd>D</kbd> defend: halves the next hit. <kbd>I</kbd> drink/use your first item. <kbd>F</kbd> attempt to flee (Rogues escape 75% of the time; others 40%).</p>
+      <p>Every screen teaches one thing. Poison damages you at the start of each of your turns. Armored foes shrug off small hits. Swarms attack twice. The boss on floor 14 hits very hard and sometimes hits much harder.</p>
+      <p>Runs are seeded: the seed on your status bar is the whole dungeon. Share it and walk the same halls. The game autosaves after every action — close the tab and come back.</p>
+    </div>
+    <div class="actions"><button id="btnHelpBack">Back</button></div>
+  </section>
+</div>
+<footer>One-Button Dungeon — single file, no network, ever.</footer>
+
+<script>
+"use strict";
+// ---------- data ----------
+const CLASSES = [
+  { name:"Warrior",   hp:30, atk:6, def:2, flee:0.40, block:5, items:[] },
+  { name:"Rogue",     hp:22, atk:8, def:1, flee:0.75, block:5, items:[] },
+  { name:"Monk",      hp:26, atk:5, def:3, flee:0.40, block:7, items:[] },
+  { name:"Alchemist", hp:24, atk:6, def:1, flee:0.40, block:5, items:["potion","potion"] }
+];
+const MONSTERS = [
+  { name:"Cave Rat",      hp:8,  atk:4 },
+  { name:"Goblin",        hp:10, atk:5 },
+  { name:"Skeleton",      hp:11, atk:5 },
+  { name:"Cave Spider",   hp:9,  atk:4, poison:true },
+  { name:"Giant Slug",    hp:12, atk:3, poison:true },
+  { name:"Bandit",        hp:12, atk:6 },
+  { name:"Beetle Guardian",hp:14, atk:4, armor:3 },
+  { name:"Swarm of Bats", hp:10, atk:3, swarm:true },
+  { name:"Wraith",        hp:13, atk:6, poison:true },
+  { name:"Stone Golem",   hp:18, atk:5, armor:3 },
+  { name:"Ogre",          hp:16, atk:7 },
+  { name:"Dark Priest",   hp:12, atk:6, poison:true },
+  { name:"Troll",         hp:20, atk:7 },
+  { name:"Warden",        hp:22, atk:7, armor:4 },
+  { name:"THE GARDENER",  hp:36, atk:8, poison:true, boss:true }
+];
+const ITEMS = {
+  potion: { name:"potion", desc:"heal 12" },
+  bomb:   { name:"bomb",   desc:"10 damage to foe" },
+  tonic:  { name:"tonic",  desc:"+2 ATK this fight" }
+};
+const EVENTS = [
+  { t:"A stone fountain gurgles in the dark.", fn:r=>{ const h=4+ri(r,5); run.maxHp+=3; heal(h); return "You drink. +3 max HP, healed "+h+"."; } },
+  { t:"A cracked idol watches you pass.",      fn:r=>{ run.atk+=2; hurt(4); return "Power floods you. +2 ATK, but it hurts: -4 HP."; } },
+  { t:"A mercenary's body, armor still warm.", fn:r=>{ run.def+=1; return "You take the armor. +1 DEF."; } },
+  { t:"You stub your toe on a buried chest.",  fn:r=>{ if(run.items.length<2){const it=pick(r,["potion","bomb","tonic"]);run.items.push(it);return "Inside: a "+it+".";} else {heal(6); return "Empty, but the dust soothes you: healed 6.";} } },
+  { t:"Mushrooms glow in a friendly shape.",   fn:r=>{ heal(8); return "You eat them. Worth it. Healed 8."; } },
+  { t:"A door with no wall behind it.",        fn:r=>{ const d=ri(r,4); hurt(d); run.atk+=1; return "You squeeze through. -"+d+" HP, but +1 ATK from the effort."; } },
+  { t:"A bard, trapped mid-ballad.",           fn:r=>{ run.flee+=0.05; return "She teaches you a cowardly verse. +5% flee chance."; } },
+  { t:"Whetstone shrine, still humming.",      fn:r=>{ run.atk+=2; return "You draw your blade across it. +2 ATK."; } },
+  { t:"A pool of still black water.",          fn:r=>{ const s=ri(r,3); run.poison+=s; return "Cold seeps in. +"+s+" poison."; } },
+  { t:"An old soldier's ghost salutes you.",   fn:r=>{ run.maxHp+=5; heal(5); return "His blessing steadies you. +5 max HP, healed 5."; } }
+];
+
+// ---------- tiny seeded rng (snapshot-friendly) ----------
+function ri(r,n){ return Math.floor(r()*n); }           // 0..n-1
+function pick(r,arr){ return arr[ri(r,arr.length)]; }
+function newRunState(seedNum, clsIdx){
+  const c = CLASSES[clsIdx];
+  return {
+    seed:seedNum, s:seedNum>>>0, cls:clsIdx,
+    hp:c.hp, maxHp:c.hp, atk:c.atk, def:c.def, flee:c.flee, block:c.block,
+    items:c.items.slice(), poison:0,
+    depth:0, nodes:genNodes, nodeIdx:0, phase:"travel", combat:null,
+    atkBuff:0, turn:0, log:[]
+  };
+}
+function rng(){ let a=run.s|0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; run.s=a; return ((t^t>>>14)>>>0)/4294967296; }
+
+// ---------- run ----------
+let run=null;
+const NODE_COUNT=14;
+let genNodes=[];
+function genDungeon(r){
+  const types=["combat","combat","combat"];
+  const rest=["treasure","event","combat","rest","combat","event","combat","rest","treasure","event"];
+  for (const t of rest) types.push(t);
+  // seeded shuffle (deterministic)
+  for (let i=types.length-1;i>0;i--){ const j=ri(r,i+1); [types[i],types[j]]=[types[j],types[i]]; }
+  return types.map((t,i)=>({ type: i===NODE_COUNT-1 ? "boss" : t }));
+}
+
+function newRun(seedNum, clsIdx){
+  run = newRunState(seedNum, clsIdx);
+  const r = () => { let a=run.s|0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; run.s=a; return ((t^t>>>14)>>>0)/4294967296; };
+  genNodes = genDungeon(r);
+  run.nodes = genNodes;
+  meta.runs++; saveMeta();
+  logLine("You enter the dungeon. Seed "+run.seed+".","big");
+  enterNode();
+  saveRun();
+}
+
+// ---------- helpers ----------
+function logLine(t,cls){ run.log.push({t,cls}); if(run.log.length>14) run.log.shift(); }
+function heal(n){ run.hp=Math.min(run.maxHp, run.hp+n); }
+function hurt(n){ run.hp-=n; }
+function totalAtk(){ return run.atk + (run.combat?run.atkBuff:0); }
+function startCombat(boss){
+  const m = boss ? MONSTERS[MONSTERS.length-1] : pick(rng(), MONSTERS.slice(0, MONSTERS.length-1));
+  const scale = Math.floor(run.depth*0.35);
+  run.combat = { name:m.name, hp:m.hp+scale*2, maxHp:m.hp+scale*2, atk:m.atk+scale,
+    armor:m.armor||0, poison:!!m.poison, swarm:!!m.swarm, boss:!!m.boss, defending:false, over:false, won:false, heavy:false };
+  run.atkBuff=0; run.turn=1; run.phase="combat";
+  logLine((boss?"FLOOR 14. ":"")+m.name+" blocks your way. HP "+run.combat.hp+".", boss?"red":"");
+}
+
+// ---------- combat actions ----------
+function tryFlee(){
+  if (run.combat.boss){ logLine("There is no door behind you. You cannot flee the boss.","dim"); render(); return; }
+  if (rng() < run.flee){
+    logLine("You slip away into the dark.","dim");
+    run.combat.over=true; run.combat.won=false; run.phase="travel";
+  } else {
+    logLine("It cuts you off!","dim");
+    enemyAct();
+  }
+  afterAction();
+}
+function useItem(){
+  if (!run.items.length){ logLine("You have no items.","dim"); render(); return; }
+  const it = run.items.shift();
+  if (it==="potion"){ heal(12); logLine("Glug. Healed 12."); }
+  else if (it==="bomb"){ if(run.combat){ const d=10; run.combat.hp-=d; logLine("BOOM. 10 damage to "+run.combat.name+".","red"); if(run.combat.hp<=0){ winCombat(); afterAction(); return; } } else logLine("You crush the bomb uselessly in your hand.","dim"); }
+  else if (it==="tonic"){ run.atkBuff+=2; logLine("Bitter. +2 ATK for this fight."); }
+  if (run.phase==="combat") enemyAct();
+  afterAction();
+}
+function attack(){
+  if (run.phase==="combat"){
+    tickPoison(); if(!alive()){ death(); return; }
+    let d=Math.max(1, totalAtk() - run.combat.armor + (ri(rng(),5)-2));
+    run.combat.hp-=d;
+    logLine(run.combat.name+" takes "+d+".");
+    if (run.combat.hp<=0){ winCombat(); afterAction(); return; }
+    enemyAct();
+  } else proceed();
+}
+function defend(){
+  if (run.phase!=="combat") return;
+  tickPoison(); if(!alive()){ death(); return; }
+  run.combat.defending=true;
+  logLine("You raise your guard.","dim");
+  enemyAct();
+  run.combat.defending=false;
+  run.turn++;
+  afterAction();
+}
+function enemyAct(){
+  const c=run.combat; if(!c||c.over) return;
+  const hits = c.swarm?2:1;
+  for (let i=0;i<hits;i++){
+    if(run.hp<=0) break;
+    let atk=c.atk + (c.heavy? Math.ceil(c.atk*0.5):0);
+    c.heavy=false;
+    let d=Math.max(1, atk - run.def - (c.defending?run.block:0));
+    hurt(d);
+    logLine(c.name+" hits you for "+d+".","red");
+    if (c.poison && rng()<0.4){ run.poison++; logLine("Something festers. poison +"+run.poison+".","dim"); }
+  }
+  if (c.boss && rng()<0.3){ c.heavy=true; logLine(c.name+" winds up...","red"); }
+  run.turn++;
+  if (!alive()) death();
+}
+function winCombat(){
+  run.combat.over=true; run.combat.won=true; run.phase="travel"; run.atkBuff=0;
+  logLine(run.combat.name+" falls.","big");
+}
+function tickPoison(){
+  if (run.poison>0){
+    hurt(run.poison);
+    logLine("Poison gnaws you for "+run.poison+".","red");
+    run.poison--;
+  }
+}
+function alive(){ return run.hp>0; }
+function afterAction(){ saveRun(); render(); }
+function death(){ run.phase="dead"; logLine("You die on floor "+run.depth+".","big"); $("#resumeBox").classList.add("hidden"); endRun(false); }
+function proceed(){
+  const n=run.nodes[run.nodeIdx];
+  if (n.type==="combat"||n.type==="boss"){ if(!run.combat||!run.combat.over) return; }
+  run.nodeIdx++;
+  run.combat=null;
+  if (run.nodeIdx>=NODE_COUNT){ endRun(true); return; }
+  enterNode();
+  saveRun(); render();
+}
+function enterNode(){
+  run.depth=run.nodeIdx+1;
+  const n=run.nodes[run.nodeIdx];
+  if (n.type==="combat"||n.type==="boss"){ startCombat(n.type==="boss"); run.phase="combat"; }
+  else if (n.type==="rest"){
+    const h=10+ri(rng(),8); heal(h);
+    logLine("A warm, empty room. You rest. Healed "+h+".","dim"); run.phase="travel";
+  }
+  else if (n.type==="treasure"){
+    if (run.items.length<2){ const it=pick(rng(),["potion","bomb","tonic"]); run.items.push(it); logLine("A chest: a "+it+" ("+ITEMS[it].desc+")."); }
+    else { run.maxHp+=4; heal(4); logLine("A chest: you strap more plating on. +4 max HP."); }
+    run.phase="travel";
+  }
+  else if (n.type==="event"){
+    const ev=pick(rng(),EVENTS);
+    logLine(ev.t,"dim");
+    logLine(ev.fn(rng));
+    run.phase="travel";
+  }
+  if (run.hp<=0) death();
+}
+function endRun(won){
+  run.phase=won?"won":"dead";
+  meta.best=Math.max(meta.best, run.depth);
+  if (won) meta.wins++;
+  saveMeta();
+  try{localStorage.removeItem("obd_run");}catch(e){}
+  show("end");
+  renderEnd(won);
+}
+
+// ---------- persistence ----------
+let meta={runs:0,wins:0,best:0};
+function loadMeta(){ try{ meta=JSON.parse(localStorage.getItem("obd_meta"))||meta; }catch(e){} }
+function saveMeta(){ try{localStorage.setItem("obd_meta",JSON.stringify(meta));}catch(e){} }
+function saveRun(){ if(run && run.phase!=="dead" && run.phase!=="won"){ try{localStorage.setItem("obd_run",JSON.stringify(run));}catch(e){} } }
+function loadSavedRun(){ try{ const r=JSON.parse(localStorage.getItem("obd_run")); if(r&&r.nodes&&r.phase!=="dead"&&r.phase!=="won") return r; }catch(e){} return null; }
+
+// ---------- sound ----------
+const SFX=(()=>{ let ctx=null,on=true; try{on=localStorage.getItem("obd_sound")!=="off";}catch(e){}
+  function b(f,d,ty,v){ if(!on)return; try{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended")ctx.resume();
+    const o=ctx.createOscillator(),g=ctx.createGain(); o.type=ty||"sine"; o.frequency.value=f;
+    g.gain.setValueAtTime(v||.1,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+d);
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime+d);}catch(e){} }
+  return { toggle(){on=!on;try{localStorage.setItem("obd_sound",on?"on":"off");}catch(e){} return on;}, isOn:()=>on,
+    hit(){b(220,.12,"sawtooth",.09);}, take(){b(140,.18,"square",.09);}, step(){b(520,.05,"sine",.05);},
+    end(){[392,330,262,196].forEach((f,i)=>setTimeout(()=>b(f,.35,"triangle",.09),i*200));},
+    winS(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>b(f,.3,"sine",.1),i*140));} };
+})();
+
+// ---------- ui ----------
+const $=s=>document.querySelector(s);
+const screens={title:$("#title"),run:$("#run"),end:$("#end"),help:$("#help")};
+function show(n){ for(const k in screens) screens[k].classList.toggle("hidden",k!==n); refreshMetaUI(); }
+function refreshMetaUI(){ $("#muteBtn").textContent="♫ "+(SFX.isOn()?"on":"off");
+  $("#metaRuns").textContent=meta.runs; $("#metaWins").textContent=meta.wins; $("#metaBest").textContent=meta.best; }
+
+function render(){
+  if(!run) return;
+  $("#sCls").textContent=CLASSES[run.cls].name;
+  $("#sHp").textContent="HP "+run.hp+"/"+run.maxHp+(run.poison>0?"  poison "+run.poison:"");
+  $("#sAtk").textContent="ATK "+run.atk+(run.combat&&run.atkBuff?"+"+run.atkBuff:"");
+  $("#sDef").textContent="DEF "+run.def;
+  $("#sItems").textContent="items: "+(run.items.map(i=>i[0].toUpperCase()).join(" ")||"—");
+  $("#sSeed").textContent="seed "+run.seed;
+  $("#depthLine").textContent="floor "+run.depth+" of "+NODE_COUNT;
+  const lg=$("#log"); lg.innerHTML="";
+  for(const e of run.log.slice(-10)){ const p=document.createElement("p"); if(e.cls)p.className=e.cls; p.textContent=e.t; lg.appendChild(p); }
+  const a=$("#actions"); a.innerHTML="";
+  const btn=(label,hint,fn)=>{ const b=document.createElement("button"); b.innerHTML=label+(hint?'<span class="hint">'+hint+"</span>":""); b.addEventListener("click",fn); a.appendChild(b); };
+  if(run.phase==="combat"){
+    btn("Attack","SPACE",attack);
+    btn("Defend","D",defend);
+    btn("Item","I",useItem);
+    btn("Flee","F",tryFlee);
+  } else {
+    btn("Continue","SPACE",proceed);
+    btn("Item","I",useItem);
+  }
+}
+function renderEnd(won){
+  $("#endBig").textContent = won ? "YOU CLEARED IT" : "FLOOR "+run.depth;
+  $("#endText").innerHTML = won
+    ? "The Gardener is compost. Seed <b>"+run.seed+"</b> — run it again and go faster."
+    : "Seed <b>"+run.seed+"</b> — the dungeon is exactly the same next time. That's the whole point.";
+  if(won)SFX.winS(); else SFX.end();
+}
+function keyPress(kind){
+  if(!run || screens.run.classList.contains("hidden")) return;
+  if(run.phase==="combat"){
+    if(kind==="primary"){ SFX.hit(); attack(); }
+    else if(kind==="defend"){ defend(); }
+    else if(kind==="item"){ SFX.step(); useItem(); }
+    else if(kind==="flee"){ tryFlee(); }
+  } else if (kind==="primary"){ SFX.step(); proceed(); }
+  else if (kind==="item"){ SFX.step(); useItem(); }
+}
+document.addEventListener("keydown",e=>{
+  if(e.repeat) return;
+  if(e.key===" "){e.preventDefault();keyPress("primary");}
+  else if(e.key==="d"||e.key==="D")keyPress("defend");
+  else if(e.key==="i"||e.key==="I")keyPress("item");
+  else if(e.key==="f"||e.key==="F")keyPress("flee");
+});
+
+// ---------- boot ----------
+loadMeta();
+document.querySelectorAll(".classcard").forEach(b=>b.addEventListener("click",()=>{
+  const seed = (Date.now()%1000000000)|0;
+  newRun(seed, +b.dataset.cls); show("run"); render();
+}));
+const saved=loadSavedRun();
+if(saved){ $("#resumeBox").classList.remove("hidden");
+  $("#resumeInfo").textContent="floor "+saved.depth+" · "+CLASSES[saved.cls].name+" · seed "+saved.seed;
+  $("#btnResume").addEventListener("click",()=>{ run=saved; if(run.depth===0&&run.nodeIdx===0&&!run.combat){ enterNode(); saveRun(); } show("run"); render(); });
+}
+$("#btnHelp").addEventListener("click",()=>show("help"));
+$("#btnHelpBack").addEventListener("click",()=>show("title"));
+$("#btnHome2").addEventListener("click",()=>{run=null;show("title");const s=loadSavedRun();$("#resumeBox").classList.toggle("hidden",!s);if(s){$("#resumeInfo").textContent="floor "+s.depth+" · "+CLASSES[s.cls].name+" · seed "+s.seed;}});
+$("#btnNew").addEventListener("click",()=>{ const seed=(Date.now()%1000000000)|0; newRun(seed,run?run.cls:0); show("run"); render(); });
+$("#btnSameSeed").addEventListener("click",()=>{ const s=run?run.seed:(Date.now()%1000000000)|0; newRun(s,run?run.cls:0); show("run"); render(); });
+$("#muteBtn").addEventListener("click",()=>{SFX.toggle();refreshMetaUI();});
+refreshMetaUI();
+</script>
+</body>
+</html>

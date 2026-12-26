@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tumble Pin</title>
+<style>
+:root{--bg:#0b0d14;--fg:#e2e6f0;--dim:#8290a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#toolbar{width:100%;max-width:520px;display:flex;gap:10px;align-items:center;padding:10px 14px}
+#toolbar b{font-size:17px;letter-spacing:2px}
+button{background:#1b2233;color:var(--fg);border:1px solid #34405c;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover{background:#242e46}
+section{width:100%;max-width:520px;padding:0 14px 24px}
+.hidden{display:none!important}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:5}
+#obox{background:#141a28;border:1px solid #34405c;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px}
+h1{font-size:24px;margin:4px 0}
+.dim{color:var(--dim)}
+kbd{background:#1b2233;border:1px solid #34405c;border-radius:4px;padding:1px 6px;font-family:inherit}
+#hud{display:flex;gap:16px;margin:8px 0;color:var(--dim);flex-wrap:wrap}
+#hud b{color:var(--fg);font-size:16px}
+canvas{background:#0d1220;border:1px solid #2a3a58;border-radius:6px;width:min(420px,96vw);height:auto}
+#pad{display:flex;gap:10px;margin-top:10px}
+#pad button{flex:1;padding:16px 0;font-size:1rem;touch-action:none}
+#padP{background:#243050;border-color:#4a5c84;font-weight:700}
+ul.keys{list-style:none;padding:0;line-height:2.1}
+</style>
+</head>
+<body>
+<div id="toolbar"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a><button id="btnMenu">Menu</button><b>TUMBLE PIN</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+
+<section id="sMenu">
+ <h1>Tumble Pin</h1>
+ <p class="dim">A hand-drawn table: two flippers, three bumpers, a slingshot pair and rollover lights under the top arch. Three balls, gravity that never lies.</p>
+ <ul class="keys">
+  <li><kbd>&larr;</kbd> / <kbd>A</kbd> left flipper &nbsp; <kbd>&rarr;</kbd> / <kbd>L</kbd> right flipper</li>
+  <li>Hold <kbd>Space</kbd> or the big <b>LAUNCH</b> pad, release to plunge &mdash; a gauge fills as you charge</li>
+ </ul>
+ <p>Bumper 100 · rollover 50 · all rollovers +300 · slingshot 25. Best score: <b id="mBest">0</b></p>
+ <button id="btnPlay">Play</button>
+</section>
+
+<section id="sPlay" class="hidden">
+ <div id="hud"><span>Score <b id="hScore">0</b></span><span>Ball <b id="hBall">1</b>/3</span>
+ <span>Best <b id="hBest">0</b></span><span class="dim" id="hEvent"></span></div>
+ <canvas id="cv" width="420" height="600"></canvas>
+ <div id="pad">
+  <button id="padL" style="color:#e0d050">&#9664; FLIP</button>
+  <button id="padP">&#9650; LAUNCH &mdash; hold &amp; release</button>
+  <button id="padR" style="color:#e0d050">FLIP &#9654;</button>
+ </div>
+ <p class="dim" style="text-align:center;margin-top:6px;font-size:.8rem">Keyboard: arrows or A / L flip &middot; hold Space to charge, release to plunge.</p>
+</section>
+
+<div id="overlay" class="hidden"><div id="obox">
+ <h2 id="ovTitle">Game over</h2>
+ <p id="ovMsg" class="dim"></p>
+ <button id="btnAgain">Play again</button> <button id="btnOverMenu">Menu</button>
+</div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const SFX=(()=>{
+ let ctx=null,muted=localStorage.getItem("tp_sound")==="off";
+ function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
+ function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
+ return{
+  flipper(){b(200,.04,"square",.05)},
+  bump(){b(760,.07,"square",.13)},
+  sling(){b(500,.05,"sawtooth",.09)},
+  roll(){b(980,.06,"sine",.1)},
+  bonus(){[660,880,1100].forEach((f,i)=>setTimeout(()=>b(f,.12,"triangle",.13),i*90))},
+  launch(){b(120,.2,"sawtooth",.12)},
+  drain(){b(180,.3,"sawtooth",.12);setTimeout(()=>b(90,.4,"sawtooth",.12),180)},
+  over(){b(220,.4,"sawtooth",.14);setTimeout(()=>b(110,.5,"sawtooth",.14),220)},
+  toggle(){muted=!muted;localStorage.setItem("tp_sound",muted?"off":"on");return muted},
+  isMuted(){return muted}
+ };
+})();
+
+const cv=$("#cv"),c2=cv.getContext("2d");
+const R=9,GRAV=950;
+// [x1,y1,x2,y2,kind]  kind: wall | sling
+const SEG=[
+ [12,120,60,58,"wall"],[60,58,140,26,"wall"],[140,26,280,26,"wall"],[280,26,360,58,"wall"],[360,58,408,120,"wall"],
+ [12,120,12,600,"wall"],[408,120,408,600,"wall"],
+ [372,160,372,600,"wall"],
+ [12,520,150,560,"wall"],[372,530,270,560,"wall"],[372,600,408,600,"wall"],
+ [75,420,120,500,"sling"],[345,420,300,500,"sling"]
+];
+const BUMP=[[120,200,24],[250,150,24],[320,240,20]];
+const ROLL=[[180,64],[210,64],[240,64]];
+let ball=null,balls=0,score=0,state="menu",lit=[0,0,0],rollCool=[0,0,0],bumpFlash=[0,0,0];
+let charge=0,charging=false,lDown=false,rDown=false;
+let best=+(localStorage.getItem("tp_best")||0)||0;
+let curScreen="sMenu";
+const FL={
+ L:{px:150,py:560,len:66,rest:25*Math.PI/180,act:-32*Math.PI/180,a:25*Math.PI/180,w:0,down:false},
+ R:{px:270,py:560,len:66,rest:155*Math.PI/180,act:212*Math.PI/180,a:155*Math.PI/180,w:0,down:false}
+};
+function fTip(f){return{x:f.px+f.len*Math.cos(f.a),y:f.py+f.len*Math.sin(f.a)}}
+
+function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
+ if(n==="sMenu")$("#mBest").textContent=best}
+function showOverlay(t,m){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;$("#overlay").classList.remove("hidden")}
+function startGame(){balls=3;score=0;lit=[0,0,0];newBall();show("sPlay");hud()}
+function newBall(){ball={x:390,y:573,vx:0,vy:0};charge=0;charging=false;state="ready"}
+function hud(){$("#hScore").textContent=score;$("#hBall").textContent=4-balls;$("#hBest").textContent=best}
+function ev(t){$("#hEvent").textContent=t}
+
+function collideSeg(bx){
+ for(const s of SEG){
+  const ax=s[0],ay=s[1],dx=s[2]-ax,dy=s[3]-ay,L2=dx*dx+dy*dy;
+  let t=((ball.x-ax)*dx+(ball.y-ay)*dy)/L2;t=Math.max(0,Math.min(1,t));
+  const px=ax+t*dx,py=ay+t*dy;let nx=ball.x-px,ny=ball.y-py;const d=Math.hypot(nx,ny);
+  if(d>R||d===0)continue;
+  nx/=d;ny/=d;ball.x=px+nx*R;ball.y=py+ny*R;
+  const vn=ball.vx*nx+ball.vy*ny;
+  if(vn<0){
+   if(s[4]==="sling"){ball.vx-=vn*nx*2.3;ball.vy-=vn*ny*2.3;score+=25;SFX.sling();ev("Slingshot +25")}
+   else{ball.vx-=vn*nx*1.5;ball.vy-=vn*ny*1.5}
+  }
+ }
+ for(let i=0;i<BUMP.length;i++){const[bx2,by2,r]=BUMP[i];
+  let nx=ball.x-bx2,ny=ball.y-by2;const d=Math.hypot(nx,ny);
+  if(d<r+R&&d>0){nx/=d;ny/=d;ball.x=bx2+nx*(r+R);ball.y=by2+ny*(r+R);
+   const sp=Math.max(380,Math.hypot(ball.vx,ball.vy));ball.vx=nx*sp;ball.vy=ny*sp;
+   score+=100;bumpFlash[i]=.3;SFX.bump();ev("Bumper +100")}}
+ for(let i=0;i<ROLL.length;i++){
+  if(rollCool[i]>0)continue;
+  const d=Math.hypot(ball.x-ROLL[i][0],ball.y-ROLL[i][1]);
+  if(d<R+10){rollCool[i]=.8;if(!lit[i]){lit[i]=1;score+=50;SFX.roll();ev("Rollover +50");
+   if(lit[0]&&lit[1]&&lit[2]){score+=300;lit=[0,0,0];SFX.bonus();ev("Top arch +300!")}}}}
+}
+function collideFlipper(bx,f){
+ const tip=fTip(f);
+ const ax=f.px,ay=f.py,dx=tip.x-ax,dy=tip.y-ay,L2=dx*dx+dy*dy;
+ let t=((ball.x-ax)*dx+(ball.y-ay)*dy)/L2;t=Math.max(0,Math.min(1,t));
+ const px=ax+t*dx,py=ay+t*dy;let nx=ball.x-px,ny=ball.y-py;const d=Math.hypot(nx,ny);
+ const RR=R+5; // flipper thickness
+ if(d>RR||d===0)return;
+ nx/=d;ny/=d;ball.x=px+nx*RR;ball.y=py+ny*RR;
+ // velocity of flipper surface at contact point
+ const vpx=-f.w*(py-f.py),vpy=f.w*(px-f.px);
+ const rvx=ball.vx-vpx,rvy=ball.vy-vpy;
+ const vn=rvx*nx+rvy*ny;
+ if(vn<0){ball.vx=rvx-vn*nx*1.4+vpx;ball.vy=rvy-vn*ny*1.4+vpy}
+}
+function physics(dt){
+ const sub=4,h=dt/sub;
+ for(let s=0;s<sub;s++){
+  for(const k in FL){const f=FL[k];
+   const target=f.down?f.act:f.rest;
+   const a0=f.a;const sp=(f.down?16:10)*h;
+   f.a=Math.abs(target-f.a)<=sp?target:f.a+(target>f.a?sp:-sp);
+   f.w=(f.a-a0)/h;}
+  if(state==="ready"){ball.vy=0;ball.vx=0;continue}
+  ball.vy+=GRAV*h;
+  const sp=Math.hypot(ball.vx,ball.vy);if(sp>1300){ball.vx*=1300/sp;ball.vy*=1300/sp}
+  ball.x+=ball.vx*h;ball.y+=ball.vy*h;
+  collideSeg(h);collideFlipper(h,FL.L);collideFlipper(h,FL.R);
+  for(let i=0;i<3;i++){if(rollCool[i]>0)rollCool[i]-=h;if(bumpFlash[i]>0)bumpFlash[i]-=h}
+  // plunger lane rest — only when the ball has actually settled, not just passing through
+  if(ball.x>378&&ball.y>540&&state==="play"){
+    const spd=Math.hypot(ball.vx,ball.vy);
+    if(spd<15){ball.y=573;ball.vy=0;ball.vx=0;state="ready"}
+  }
+  if(ball.y>618){drain();break}
+ }
+}
+function drain(){
+ balls--;SFX.drain();
+ if(balls<=0){state="over";
+  if(score>best){best=score;localStorage.setItem("tp_best",String(best))}
+  SFX.over();showOverlay("Game over","Score "+score+" · Best "+best);hud();
+ }else{newBall();hud()}
+}
+function launch(){
+ if(state!=="ready")return;
+ // min speed 1050 is what it takes to climb the ~415px lane against GRAV=950,
+ // so even a light tap now reaches the playfield (charge controls the entry punch)
+ ball.vy=-(1050+400*charge);ball.vx=-8;charge=0;state="play";SFX.launch();ev("")}
+
+function draw(){
+ c2.fillStyle="#0d1220";c2.fillRect(0,0,420,600);
+ // playfield deco
+ c2.fillStyle="#10182a";c2.beginPath();c2.arc(210,220,150,0,7);c2.fill();
+ c2.strokeStyle="#34405c";c2.lineWidth=3;
+ for(const s of SEG){c2.strokeStyle=s[4]==="sling"?"#c87040":"#5a6c8c";
+  c2.beginPath();c2.moveTo(s[0],s[1]);c2.lineTo(s[2],s[3]);c2.stroke()}
+ for(let i=0;i<BUMP.length;i++){const[x,y,r]=BUMP[i];
+  c2.fillStyle=bumpFlash[i]>0?"#ffd860":"#3a4c6c";
+  c2.beginPath();c2.arc(x,y,r,0,7);c2.fill();
+  c2.strokeStyle="#88a0c8";c2.stroke()}
+ for(let i=0;i<ROLL.length;i++){c2.fillStyle=lit[i]?"#7de07d":"#33405c";
+  c2.beginPath();c2.arc(ROLL[i][0],ROLL[i][1],7,0,7);c2.fill()}
+ for(const k in FL){const f=FL[k],t=fTip(f);
+  c2.strokeStyle="#e0d050";c2.lineWidth=11;c2.lineCap="round";
+  c2.beginPath();c2.moveTo(f.px,f.py);c2.lineTo(t.x,t.y);c2.stroke();
+  c2.fillStyle="#e8e8f0";c2.beginPath();c2.arc(f.px,f.py,6,0,7);c2.fill()}
+ c2.lineCap="butt";
+ // plunger
+ c2.strokeStyle="#a0a8b8";c2.lineWidth=6;
+ const py2=596-charge*24;
+ c2.beginPath();c2.moveTo(390,600);c2.lineTo(390,py2);c2.stroke();
+ if(state==="ready"){
+  c2.fillStyle="#1b2233";c2.fillRect(344,505,10,68);
+  c2.fillStyle=charge>.85?"#ffd860":"#e2b64c";c2.fillRect(344,573-charge*68,10,Math.max(2,charge*68));
+  c2.strokeStyle="#34405c";c2.lineWidth=1;c2.strokeRect(344.5,505.5,9,67);
+  c2.textAlign="center";c2.font="700 12px sans-serif";
+  if(charging){c2.fillStyle="#ffd860";c2.fillText("RELEASE!",390,552)}
+  else if(Date.now()%1200<700){c2.fillStyle="#a8b4cc";c2.font="700 13px sans-serif";c2.fillText("HOLD SPACE or LAUNCH, then RELEASE",210,548)}
+  c2.textAlign="start"}
+ // ball
+ c2.fillStyle="#d8e0f0";c2.beginPath();c2.arc(ball.x,ball.y,R,0,7);c2.fill();
+ c2.fillStyle="rgba(255,255,255,.5)";c2.beginPath();c2.arc(ball.x-3,ball.y-3,3,0,7);c2.fill();
+}
+let last=0;
+function frame(t){requestAnimationFrame(frame);
+ if(curScreen!=="sPlay")return;
+ const dt=Math.min(.04,(t-last)/1000);last=t;
+ if(charging&&state==="ready")charge=Math.min(1,charge+dt*1.1);
+ if(state==="play"||state==="ready")physics(dt);
+ draw()}
+requestAnimationFrame(frame);
+
+document.addEventListener("keydown",e=>{
+ if(curScreen!=="sPlay")return;
+ const k=e.key;
+ if(k==="ArrowLeft"||k==="a"||k==="A"){e.preventDefault();
+  if(!FL.L.down){FL.L.down=true;SFX.flipper()}
+  if(state==="ready")ev("Plunge first: hold SPACE or the LAUNCH pad, then release")}
+ else if(k==="ArrowRight"||k==="l"||k==="L"){e.preventDefault();
+  if(!FL.R.down){FL.R.down=true;SFX.flipper()}
+  if(state==="ready")ev("Plunge first: hold SPACE or the LAUNCH pad, then release")}
+ else if(k===" "){e.preventDefault();
+  if(!e.repeat){charging=true;charge=0}}
+});
+document.addEventListener("keyup",e=>{
+ const k=e.key;
+ if(k==="ArrowLeft"||k==="a"||k==="A")FL.L.down=false;
+ else if(k==="ArrowRight"||k==="l"||k==="L")FL.R.down=false;
+ else if(k===" "){if(charging){charging=false;launch()}}
+});
+// touch / mouse controls
+function plStart(e){if(e)e.preventDefault();if(curScreen!=="sPlay"||state!=="ready"||charging)return;charging=true;charge=0}
+function plEnd(){if(charging){charging=false;launch()}}
+const padP=$("#padP"),padL=$("#padL"),padR=$("#padR");
+padP.addEventListener("pointerdown",plStart);
+padP.addEventListener("pointerup",plEnd);padP.addEventListener("pointerleave",plEnd);padP.addEventListener("pointercancel",plEnd);
+cv.addEventListener("pointerdown",plStart);
+window.addEventListener("pointerup",plEnd);
+function fDown(side){return e=>{e.preventDefault();if(curScreen!=="sPlay")return;const f=FL[side];if(!f.down){f.down=true;SFX.flipper()}}}
+function fUp(side){return()=>{FL[side].down=false}}
+padL.addEventListener("pointerdown",fDown("L"));padL.addEventListener("pointerup",fUp("L"));padL.addEventListener("pointerleave",fUp("L"));padL.addEventListener("pointercancel",fUp("L"));
+padR.addEventListener("pointerdown",fDown("R"));padR.addEventListener("pointerup",fUp("R"));padR.addEventListener("pointerleave",fUp("R"));padR.addEventListener("pointercancel",fUp("R"));
+// keep Space away from focused buttons
+document.querySelectorAll("button").forEach(b=>b.addEventListener("click",e=>e.currentTarget.blur()));
+$("#btnPlay").addEventListener("click",startGame);
+$("#btnAgain").addEventListener("click",startGame);
+$("#btnOverMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
+$("#btnMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
+$("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+</script>
+</body>
+</html>

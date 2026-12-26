@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solitaire Crawler — 3D</title>
+<style>
+:root{--gold:#ffd24d;--grn:#39ff88;--red:#e0455a;--line:#2c3a2c;--ink:#e8e6f0;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:radial-gradient(1100px 700px at 50% 18%,#16241a 0%,#0b0b14 68%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:12px;-webkit-user-select:none;user-select:none;}
+h1{font-size:1.4rem;font-weight:900;letter-spacing:.12em;color:var(--gold);text-shadow:0 2px 8px rgba(0,0,0,.6);}
+.sub{color:#9a98b0;font-size:.82rem;margin:3px 0 10px;}
+.hidden{display:none !important;}
+button{font-family:inherit;background:#16162a;border:1px solid #7d6ff0;color:var(--ink);border-radius:8px;padding:8px 14px;font-weight:700;font-size:.85rem;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.4);transition:transform .12s ease,background .12s ease,border-color .12s ease;}
+button:hover{background:#1a1a2c;border-color:var(--gold);transform:translateY(-1px);}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px;}
+#hud{display:flex;gap:14px;font-weight:700;font-size:.88rem;margin-bottom:10px;flex-wrap:wrap;justify-content:center;color:#c8c6d8;}
+#board{display:flex;flex-direction:column;gap:14px;align-items:center;perspective:1000px;}
+#top{display:flex;gap:22px;align-items:flex-start;}
+.pile{width:70px;}
+.slot{width:64px;height:90px;border:1px solid var(--line);border-radius:8px;background:#101810;box-shadow:inset 0 2px 8px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.06);position:relative;}
+.slot.trail-hot{border-color:var(--gold);box-shadow:inset 0 2px 8px rgba(0,0,0,.5),0 0 12px rgba(255,210,77,.3);}
+#cols{display:grid;grid-template-columns:repeat(8,74px);gap:10px;}
+@media(max-width:680px){#cols{grid-template-columns:repeat(4,74px);}}
+.col{min-height:190px;position:relative;}
+.col.hint{outline:2px solid var(--grn);outline-offset:2px;border-radius:8px;box-shadow:0 0 10px rgba(57,255,136,.35);}
+.card{width:64px;height:90px;background:linear-gradient(160deg,#fffdf4 0%,#efe7d4 55%,#e2d8c2 100%);border:1px solid #b9b09c;border-radius:8px;position:absolute;left:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 3px rgba(0,0,0,.4),0 7px 14px rgba(0,0,0,.35);display:flex;flex-direction:column;justify-content:space-between;padding:5px 7px;font-weight:800;transition:transform .15s ease,box-shadow .15s ease;}
+.card .r{font-size:1.05rem;}
+.card .s{font-size:1.2rem;align-self:flex-end;}
+.card.red{color:var(--red);}
+.card.blk{color:#2c3540;}
+.card.top{cursor:pointer;}
+.card.top:hover{transform:translateY(-4px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 6px rgba(0,0,0,.45),0 12px 22px rgba(0,0,0,.45);}
+.card.sel{outline:2px solid var(--gold);outline-offset:1px;transform:translateY(-8px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 8px rgba(0,0,0,.5),0 16px 28px rgba(0,0,0,.5);}
+.card.hint{outline:2px solid var(--grn);outline-offset:1px;box-shadow:0 0 10px rgba(57,255,136,.4),inset 0 1px 0 rgba(255,255,255,.35);}
+.card.face-down{background:repeating-linear-gradient(45deg,#24402a,#24402a 7px,#2e5236 7px,#2e5236 14px);color:transparent;border:1px solid #1c3022;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),0 1px 0 #2a4a2c,0 2px 0 #224028,0 3px 0 #1c3022,0 5px 10px rgba(0,0,0,.55);}
+@keyframes stamp{0%{transform:scale(1.55);opacity:0;}60%{transform:scale(.96);}100%{transform:scale(1);opacity:1;}}
+@keyframes flipin{0%{transform:rotateY(88deg);opacity:.3;}100%{transform:rotateY(0deg);opacity:1;}}
+.pop{animation:stamp .3s cubic-bezier(.2,.8,.3,1.2);}
+.flipin{animation:flipin .32s ease-out;}
+.pileLbl{font-size:.72rem;color:#9a98b0;text-align:center;margin-top:4px;font-weight:700;}
+.modeBtns{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap;}
+.modeOn{border-color:var(--gold);background:#1a1a2c;}
+#overlay{position:fixed;inset:0;background:rgba(8,8,14,.88);display:flex;align-items:center;justify-content:center;z-index:6;}
+#overlay .card2{background:#141422;border:1px solid #7d6ff0;border-radius:14px;padding:24px 34px;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.6);}
+#overlay .big{font-weight:900;font-size:1.3rem;color:var(--gold);letter-spacing:.08em;}
+#overlay .row{display:flex;gap:8px;justify-content:center;margin-top:14px;}
+.howto{max-width:620px;font-size:.86rem;line-height:1.6;text-align:center;color:#c8c6d8;}
+footer{margin-top:auto;padding-top:12px;font-size:.72rem;color:#7a7890;}
+</style>
+</head>
+<body>
+<h1>SOLITAIRE CRAWLER</h1>
+<div class="sub">40 cards · 3 modes · hints · auto-play · one trail that counts up (or down), forever</div>
+
+<div class="toolbar">
+  <a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a>
+  <button id="btnUndo">Undo (U)</button>
+  <button id="btnHint">Hint (H)</button>
+  <button id="btnAuto">Auto (A)</button>
+  <button id="btnModes">Modes</button>
+  <button id="btnNew">New deal</button>
+  <button id="btnDaily">Daily deal</button>
+  <button id="muteBtn">&#9834; on</button>
+</div>
+
+<div id="hud"><span id="hMode"></span><span id="hMoves">moves 0</span><span id="hTime">0:00</span><span id="hScore">score 0</span><span id="hTrail"></span><span id="hMsg"></span></div>
+
+<section id="menu">
+  <div class="howto">
+    <p>Move cards onto the <b>trail</b> (next rank, wrapping 10→1) or onto columns (one rank below their top). Draw from the <b>reserve</b> into your hand when stuck. Clear all 40 onto the trail to win.</p>
+    <p class="sub" style="margin-top:6px;"><b>Classic</b> counts 1→10 · <b>Cursed</b> trail must alternate colors · <b>Reverse</b> counts 10→1 · Wins <span id="mWins">0</span> · best score <span id="mBest">0</span></p>
+  </div>
+  <div class="modeBtns">
+    <button class="modeBtn" data-mode="classic">Classic ×1</button>
+    <button class="modeBtn" data-mode="cursed">Cursed ×1.5</button>
+    <button class="modeBtn" data-mode="reverse">Reverse ×1.25</button>
+  </div>
+</section>
+
+<section id="board" class="hidden">
+  <div id="top">
+    <div class="pile"><div class="slot" id="trailSlot"></div><div class="pileLbl" id="trailLbl"></div></div>
+    <div class="pile"><div class="slot" id="handSlot"></div><div class="pileLbl">hand</div></div>
+    <div class="pile"><div class="slot" id="resSlot"></div><div class="pileLbl" id="resLbl"></div></div>
+  </div>
+  <div id="cols"></div>
+</section>
+
+<div id="overlay" class="hidden"><div class="card2">
+  <div class="big">TRAIL COMPLETE</div>
+  <div class="howto" id="ovInfo" style="white-space:pre-line;margin-top:10px;"></div>
+  <div class="row"><button id="ovAgain">New deal</button><button id="ovDaily">Daily deal</button></div>
+</div></div>
+<footer>Solitaire Crawler — one file, zero network, no assets.</footer>
+
+<script>
+"use strict";
+const SUITS=[["♠",0],["♥",1],["♦",1],["♣",0]];
+const MODES={classic:{name:"CLASSIC",mult:1},cursed:{name:"CURSED",mult:1.5},reverse:{name:"REVERSE",mult:1.25}};
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function loadNum(k,d){try{const v=localStorage.getItem(k);const n=Number(v);return Number.isFinite(n)&&n>=0?n:d;}catch(e){return d;}}
+function putStr(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+let wins=loadNum("sc_wins",0),best=loadNum("sc_best",0);
+let mode="classic";try{const m=localStorage.getItem("sc_mode");if(m&&MODES[m])mode=m;}catch(e){}
+let S=null,hist=[],sel=null,hintObj=null,autoId=null,autoN=0,dealStart=Date.now(),lastAction="";
+function makeDeck(rng){const d=[];for(let s=0;s<4;s++)for(let r=1;r<=10;r++)d.push({s,r});for(let i=d.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
+function seedStr(daily){const d=new Date().toISOString().slice(0,10);return daily?("sc-"+mode+"-"+d):("sc-"+mode+"-"+Math.floor(Math.random()*1e9));}
+function newDeal(daily){const deck=makeDeck(mulberry(hashStr(seedStr(daily))));S={cols:[],trail:[],hand:null,reserve:[],moves:0,score:0,mode};for(let i=0;i<8;i++)S.cols.push(deck.slice(i*4,i*4+4));S.reserve=deck.slice(32);hist=[];sel=null;hintObj=null;autoStop();lastAction="";dealStart=Date.now();putStr("sc_run",JSON.stringify(S));putStr("sc_mode",mode);show("board");render();}
+function save(){putStr("sc_run",JSON.stringify(S));}
+function pushHist(){hist.push(JSON.stringify(S));if(hist.length>300)hist.shift();}
+function undo(){autoStop();hintObj=null;if(!hist.length||!S)return;let o=null;try{o=JSON.parse(hist.pop());}catch(e){return;}S=o;sel=null;save();render();}
+// ---------- rules ----------
+function needsRank(){if(!S.trail.length)return S.mode==="reverse"?10:1;const t=S.trail[S.trail.length-1].r;return S.mode==="reverse"?(t===1?10:t-1):(t%10)+1;}
+function colorOK(c){if(S.mode!=="cursed"||!S.trail.length)return true;return SUITS[c.s][1]!==SUITS[S.trail[S.trail.length-1].s][1];}
+function canTrail(c){return c.r===needsRank()&&colorOK(c);}
+function canCol(c,top){return !top||c.r===top.r-1;}
+function getSel(){if(!sel)return null;if(sel.zone==="hand")return S.hand;const col=S.cols[sel.i];return col.length?col[col.length-1]:null;}
+function tryMove(target){const c=getSel();if(!c)return false;
+  if(target.zone==="col"){const col=S.cols[target.i];if(!canCol(c,col[col.length-1]))return false;pushHist();if(sel.zone==="hand")S.hand=null;else S.cols[sel.i].pop();col.push(c);S.moves++;S.score+=2;lastAction="col";}
+  else if(target.zone==="trail"){if(!canTrail(c))return false;pushHist();if(sel.zone==="hand")S.hand=null;else S.cols[sel.i].pop();S.trail.push(c);S.moves++;S.score+=25;lastAction="trail";}
+  else return false;
+  sel=null;save();render();if(S.trail.length===40)win();return true;}
+function drawFromReserve(){if(S.hand||!S.reserve.length)return false;pushHist();S.hand=S.reserve.pop();S.moves++;lastAction="draw";sel=null;save();render();return true;}
+function clickCard(zone,i){autoStop();if(sel&&sel.zone===zone&&sel.i===i){sel=null;render();return;}if(tryMove({zone,i}))return;if(zone==="col"){const col=S.cols[i];if(col.length)sel={zone:"col",i};}else if(zone==="hand"&&S.hand)sel={zone:"hand",i:0};render();}
+// ---------- hint ----------
+function findMoves(){const out=[];const srcs=[];if(S.hand)srcs.push({zone:"hand",i:0,c:S.hand});S.cols.forEach((col,i)=>{if(col.length)srcs.push({zone:"col",i,c:col[col.length-1]});});
+  for(const s of srcs){if(canTrail(s.c))out.push({from:s,to:{zone:"trail"}});
+    for(let j=0;j<S.cols.length;j++){if(s.zone==="col"&&j===s.i)continue;if(canCol(s.c,S.cols[j][S.cols[j].length-1]))out.push({from:s,to:{zone:"col",i:j}});}}
+  out.sort((a,b)=>(a.to.zone==="trail"?0:1)-(b.to.zone==="trail"?0:1));return out;}
+function hint(){autoStop();const ms=findMoves();if(!ms.length){flashMsg("NO MOVES — DRAW FROM RESERVE","#44d7ff");return;}hintObj={from:ms[0].from,to:ms[0].to,until:Date.now()+1500};render();setTimeout(()=>{hintObj=null;render();},1600);}
+// ---------- auto ----------
+function autoStop(){if(autoId){clearInterval(autoId);autoId=null;}autoN=0;}
+function autoStep(){if(!S||board.classList.contains("hidden"))return autoStop();const ms=findMoves().filter(m=>m.to.zone==="trail");if(ms.length){sel=ms[0].from;tryMove(ms[0].to);autoN++;if(autoN>80)autoStop();return;}if(!S.hand&&S.reserve.length){drawFromReserve();autoN++;if(autoN>80)autoStop();return;}autoStop();flashMsg("AUTO: STUCK","#e0455a");}
+function autoStart(){if(autoId||!S)return;autoN=0;autoId=setInterval(autoStep,170);flashMsg("AUTO-PLAYING","#39ff88");}
+// ---------- hud helpers ----------
+function flashMsg(msg,color){const el=document.getElementById("hMsg");if(!el)return;el.textContent=msg;el.style.color=color;setTimeout(()=>{if(el.textContent===msg)el.textContent="";},1800);}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+function elapsed(){return Math.max(0,Math.floor((Date.now()-dealStart)/1000));}
+// ---------- win ----------
+function win(){autoStop();hintObj=null;const secs=elapsed();const mult=(MODES[S.mode]||MODES.classic).mult;const timeBonus=Math.max(0,600-secs);const final=Math.round((S.score+timeBonus)*mult);wins++;putStr("sc_wins",String(wins));const isBest=final>best;if(isBest){best=final;putStr("sc_best",String(best));}try{localStorage.removeItem("sc_run");}catch(e){}document.getElementById("ovInfo").textContent="40 cards · "+S.moves+" moves · "+fmt(secs)+" · "+MODES[S.mode].name+"\nfinal score "+final+(isBest?"  — NEW BEST!":"  · best "+best);document.getElementById("overlay").classList.remove("hidden");SFX.win();}
+// ---------- render ----------
+function cardDiv(c,opts){opts=opts||{};const d=document.createElement("div");d.className="card "+(SUITS[c.s][1]?"red":"blk")+(opts.top?" top":"")+(opts.sel?" sel":"")+(opts.hint?" hint":"")+(opts.anim?" "+opts.anim:"");d.innerHTML="<span class='r'>"+c.r+"</span><span class='s'>"+SUITS[c.s][0]+"</span>";return d;}
+function render(){if(!S)return;const colsEl=document.getElementById("cols");colsEl.innerHTML="";const hintOn=hintObj&&Date.now()<hintObj.until;
+  S.cols.forEach((col,i)=>{const cd=document.createElement("div");cd.className="col";if(hintOn&&hintObj.to.zone==="col"&&hintObj.to.i===i&&!col.length)cd.classList.add("hint");
+    col.forEach((c,j)=>{const isTop=j===col.length-1;const d=cardDiv(c,{top:isTop,sel:!!(sel&&sel.zone==="col"&&sel.i===i&&isTop),hint:!!(hintOn&&hintObj.from.zone==="col"&&hintObj.from.i===i&&isTop)});d.style.top=(j*22)+"px";if(isTop)d.addEventListener("click",()=>clickCard("col",i));cd.appendChild(d);});
+    if(!col.length)cd.addEventListener("click",()=>clickCard("col",i));
+    colsEl.appendChild(cd);});
+  const ts=document.getElementById("trailSlot");ts.innerHTML="";ts.classList.toggle("trail-hot",!!(hintOn&&hintObj.to.zone==="trail"));
+  if(S.trail.length){const d=cardDiv(S.trail[S.trail.length-1],{anim:lastAction==="trail"?"pop":""});d.style.position="static";ts.appendChild(d);document.getElementById("trailLbl").textContent="trail "+S.trail.length+"/40 · needs "+needsRank();}else document.getElementById("trailLbl").textContent="trail · needs "+(S.mode==="reverse"?10:1);
+  const hs=document.getElementById("handSlot");hs.innerHTML="";
+  if(S.hand){const d=cardDiv(S.hand,{top:true,sel:!!sel&&sel.zone==="hand",anim:lastAction==="draw"?"flipin":"",hint:!!(hintOn&&hintObj.from.zone==="hand")});d.style.position="static";d.addEventListener("click",e=>{e.stopPropagation();clickCard("hand",0);});hs.appendChild(d);}
+  const rs=document.getElementById("resSlot");rs.innerHTML="";
+  if(S.reserve.length){const d=document.createElement("div");d.className="card face-down";d.style.position="static";rs.appendChild(d);}
+  document.getElementById("resLbl").textContent="reserve "+S.reserve.length;
+  document.getElementById("hMoves").textContent="moves "+S.moves;
+  document.getElementById("hScore").textContent="score "+S.score;
+  document.getElementById("hTime").textContent=fmt(elapsed());
+  document.getElementById("hMode").textContent=MODES[S.mode].name;
+  document.getElementById("hTrail").textContent=(S.mode==="reverse"?"trail ↓ needs ":"trail needs ")+needsRank();
+  lastAction="";}
+// ---------- sound ----------
+const SFX=(()=>{let ac=null;let on=true;try{on=localStorage.getItem("sc_sound")!=="off";}catch(e){}
+function b(f,d,ty,v){if(!on)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=f;g.gain.setValueAtTime(v||.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+return{toggle(){on=!on;try{localStorage.setItem("sc_sound",on?"on":"off");}catch(e){}return on;},isOn:()=>on,win(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>b(f,.3,"sine",.1),i*130));}};})();
+// ---------- screens ----------
+const menu=document.getElementById("menu"),board=document.getElementById("board");
+function show(n){menu.classList.toggle("hidden",n!=="menu");board.classList.toggle("hidden",n!=="board");document.getElementById("muteBtn").innerHTML="&#9834; "+(SFX.isOn()?"on":"off");document.getElementById("mWins").textContent=wins;document.getElementById("mBest").textContent=best;document.querySelectorAll(".modeBtn").forEach(b=>b.classList.toggle("modeOn",b.dataset.mode===mode));}
+document.getElementById("resSlot").addEventListener("click",()=>drawFromReserve());
+document.getElementById("trailSlot").addEventListener("click",()=>{if(sel)tryMove({zone:"trail"});});
+document.getElementById("btnUndo").addEventListener("click",undo);
+document.getElementById("btnHint").addEventListener("click",hint);
+document.getElementById("btnAuto").addEventListener("click",autoStart);
+document.getElementById("btnModes").addEventListener("click",()=>{autoStop();show("menu");});
+document.getElementById("btnNew").addEventListener("click",()=>{autoStop();newDeal(false);});
+document.getElementById("btnDaily").addEventListener("click",()=>{autoStop();newDeal(true);});
+document.getElementById("ovAgain").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");newDeal(false);});
+document.getElementById("ovDaily").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");newDeal(true);});
+document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.innerHTML="&#9834; "+(SFX.isOn()?"on":"off");});
+document.querySelectorAll(".modeBtn").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;newDeal(false);}));
+document.addEventListener("keydown",e=>{if(board.classList.contains("hidden"))return;if(e.key==="u"||e.key==="U")undo();else if(e.key==="h"||e.key==="H")hint();else if(e.key==="a"||e.key==="A")autoStart();});
+setInterval(()=>{if(S&&!board.classList.contains("hidden")&&document.getElementById("overlay").classList.contains("hidden"))document.getElementById("hTime").textContent=fmt(elapsed());},1000);
+// ---------- resume ----------
+let saved=null;try{saved=JSON.parse(localStorage.getItem("sc_run")||"null");}catch(e){saved=null;}
+if(saved&&saved.cols&&saved.cols.length===8){S=saved;S.mode=S.mode||mode;S.score=S.score||0;hist=[];sel=null;hintObj=null;dealStart=Date.now();show("board");render();}
+else show("menu");
+</script>
+</body>
+</html>

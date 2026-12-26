@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>River Cross</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0b0b14; color:#e8e6f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+  #wrap { position:relative; width:420px; height:580px; }
+  canvas { display:block; background:#0e0e18; border:1px solid #2a2a40; border-radius:8px; }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:rgba(8,8,16,0.88); border-radius:8px; text-align:center; padding:24px; }
+  #overlay.hidden { display:none; }
+  h1 { font-size:36px; letter-spacing:4px; background:linear-gradient(135deg,#39ff88,#44d7ff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; }
+  h1.win { background:none; -webkit-text-fill-color:#39ff88; }
+  .sub { color:#9a98b0; font-size:14px; line-height:1.7; }
+  .btnrow { margin-top:18px; display:flex; gap:12px; }
+  button { padding:10px 22px; background:#1e1e30; color:#e8e6f0; border:1px solid #39ff88; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; }
+  button:hover { background:#39ff88; color:#0b0b14; }
+  .score-line { color:#ffcc00; font-size:20px; margin-top:12px; }
+  .hint { color:#7a7890; font-size:13px; margin-top:10px; }
+  #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:6px 12px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
+  #home-btn:hover { background:#39ff88; color:#0b0b14; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <a id="home-btn" href="../../index.html">← Back to Launcher</a>
+  <canvas id="game" width="420" height="580"></canvas>
+  <div id="overlay">
+    <h1 id="ov-title">RIVER CROSS</h1>
+    <div class="sub" id="ov-sub">Hop across traffic and logs into all seven goal slots.<br>Arrows / WASD to hop · ESC menu · 3 lives</div>
+    <div class="btnrow" id="ov-btns">
+      <button id="btn-play">&#9654; PLAY</button>
+      <button id="btn-daily">DAILY</button>
+    </div>
+    <div class="score-line" id="ov-score" style="display:none"></div>
+    <div class="hint" id="ov-hint" style="display:none"></div>
+  </div>
+</div>
+<script>
+'use strict';
+/* ===== CONSTANTS ===== */
+const COLS=7, CELL=60, CW=420, CH=580, HUD=40, ROWS=9;
+const PBOX=40; // frog collision box size
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+
+/* ===== PRNG ===== */
+function fnv1a(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193); } return h>>>0; }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+/* ===== AUDIO (synthesized, lazy) ===== */
+let actx=null;
+function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } return actx; }
+function tone(freq,dur,type,vol,slideTo){ const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; o.frequency.setValueAtTime(freq,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t0+dur); g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
+const sfx={
+  hop(){ tone(330,0.05,'square',0.07); },
+  hit(){ tone(160,0.16,'sawtooth',0.13,70); },
+  drown(){ tone(220,0.20,'sine',0.12,60); },
+  goal(){ tone(660,0.08,'triangle',0.12); },
+  bonus(){ tone(520,0.10,'triangle',0.13); setTimeout(function(){ tone(780,0.10,'triangle',0.13); },110); setTimeout(function(){ tone(1040,0.18,'triangle',0.14); },220); },
+  over(){ tone(300,0.14,'sawtooth',0.12,120); setTimeout(function(){ tone(180,0.22,'sawtooth',0.12,80); },150); },
+  chirp(){ tone(880,0.05,'square',0.08); }
+};
+
+/* ===== STORAGE (guarded) ===== */
+function loadNum(key,dflt){ try{ const raw=localStorage.getItem(key); if(raw===null) return dflt; const v=JSON.parse(raw); return (typeof v==='number'&&isFinite(v)&&v>=0)?v:dflt; }catch(e){ return dflt; } }
+function saveNum(key,v){ try{ localStorage.setItem(key,String(v)); }catch(e){} }
+
+/* ===== DOM ===== */
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+const overlay=document.getElementById('overlay'), ovTitle=document.getElementById('ov-title'), ovSub=document.getElementById('ov-sub');
+const ovBtns=document.getElementById('ov-btns'), ovScore=document.getElementById('ov-score'), ovHint=document.getElementById('ov-hint');
+const btnPlay=document.getElementById('btn-play'), btnDaily=document.getElementById('btn-daily');
+
+/* ===== STATE ===== */
+const G={
+  screen:'menu', mode:'normal', rng:Math.random, started:false,
+  vehicles:[], logs:[], goals:new Array(7).fill(false),
+  cx:3, cy:8, px:(3+0.5)*CELL, py:HUD+(8+0.5)*CELL, hop:null,
+  lives:3, score:0, level:1, speedMul:1,
+  best:0, dailyBest:0, flashMsg:'', flashT:0
+};
+/* ===== WORLD SETUP (rng used only here — motion is deterministic, daily-reproducible) ===== */
+function setupRun(){
+  G.vehicles=[]; G.logs=[];
+  const colors=['#ff4466','#44d7ff','#ffb84d','#7d6ff0'];
+  for(let r=4;r<=7;r++){
+    const dir=(r%2===0)?1:-1;
+    const count=2+Math.floor(G.rng()*2);          // 2–3 vehicles
+    const speed=55+(7-r)*16+G.rng()*30;           // nearer the river = faster
+    const w=48+Math.floor(G.rng()*3)*12;          // 48 / 60 / 72
+    const gap=CW/count, phase=G.rng()*gap;
+    for(let i=0;i<count;i++){
+      G.vehicles.push({row:r,x:(phase+i*gap)%(CW+w*2)-w,w:w,speed:speed,dir:dir,color:colors[r-4]});
+    }
+  }
+  const ldir=[1,-1,1];
+  for(let r=1;r<=3;r++){
+    const count=1+(G.rng()<0.5?1:0);              // 1–2 logs
+    const len=120+Math.floor(G.rng()*3)*40;       // 120 / 160 / 200
+    const speed=35+G.rng()*45;
+    const gap=CW/count, phase=G.rng()*gap;
+    for(let j=0;j<count;j++){
+      G.logs.push({row:r,x:(phase+j*gap)%(CW+len*2)-len,w:len,speed:speed,dir:ldir[r-1]});
+    }
+  }
+  G.goals=new Array(7).fill(false);
+  G.lives=3; G.score=0; G.level=1; G.speedMul=1;
+  G.flashMsg=''; G.flashT=0;
+  respawn();
+}
+function respawn(){
+  G.cx=3; G.cy=8;
+  G.px=(3+0.5)*CELL; G.py=HUD+(8+0.5)*CELL;
+  G.hop=null;
+}
+function moveEnt(e,dt){
+  e.x+=e.speed*e.dir*G.speedMul*dt;
+  if(e.dir>0&&e.x>CW) e.x=-e.w;
+  if(e.dir<0&&e.x+e.w<0) e.x=CW;
+}
+
+/* ===== HOP / COLLISION ===== */
+function tryHop(dx,dy){
+  if(G.screen!=='play'||G.hop) return;
+  const tc=Math.round(G.cx)+dx, tr=G.cy+dy;
+  if(tc<0||tc>=COLS||tr<0||tr>=ROWS) return;
+  if(tr===0&&G.goals[tc]) return;                 // occupied goal slot — block
+  G.hop={fx:G.px,fy:G.py,tx:(tc+0.5)*CELL,ty:HUD+(tr+0.5)*CELL,t:0,dur:0.12,tc:tc,tr:tr};
+  sfx.hop();
+}
+function logAt(x){
+  for(let i=0;i<G.logs.length;i++){
+    const l=G.logs[i];
+    if(x>=l.x&&x<=l.x+l.w) return l;
+  }
+  return null;
+}
+function vehicleHit(){
+  const l=G.px-PBOX/2, r=G.px+PBOX/2, t=G.py-PBOX/2, b=G.py+PBOX/2;
+  for(let i=0;i<G.vehicles.length;i++){
+    const v=G.vehicles[i];
+    const vl=v.x, vr=v.x+v.w, vt=HUD+v.row*CELL+10, vb=HUD+v.row*CELL+50;
+    if(l<vr&&r>vl&&t<vb&&b>vt) return true;
+  }
+  return false;
+}
+function afterHop(){
+  const cy=G.cy;
+  if(cy===0){
+    if(!G.goals[G.cx]){
+      G.goals[G.cx]=true; G.score+=10; flash('GOAL +10'); sfx.goal();
+      let all=true;
+      for(let i=0;i<7;i++){ if(!G.goals[i]) all=false; }
+      if(all){
+        G.score+=100; G.speedMul*=1.2; G.level++;
+        G.goals=new Array(7).fill(false);
+        flash('ALL ACROSS! +100'); sfx.bonus();
+      }
+    }
+  }else if(cy>=1&&cy<=3){
+    if(!logAt(G.px)) drown();
+  }
+}
+function loseLife(msg,s){
+  G.lives--;
+  flash(msg); s();
+  if(G.lives<=0){ gameOver(); } else { respawn(); }
+}
+function hit(){ loseLife('HIT!',sfx.hit); }
+function drown(){ loseLife('DROWNED!',sfx.drown); }
+function gameOver(){
+  G.screen='over';
+  if(G.mode==='daily'){
+    if(G.score>G.dailyBest){ G.dailyBest=G.score; saveNum('rc_daily_'+todayKey(),G.dailyBest); }
+    showOver('GAME OVER','Daily run · score '+G.score+' · level '+G.level,'Press any key for menu');
+  }else{
+    if(G.score>G.best){ G.best=G.score; saveNum('rc_best',G.best); }
+    showOver('GAME OVER','Score '+G.score+' · level '+G.level+' · best '+G.best,'Press any key to try again');
+  }
+  sfx.over();
+}
+function flash(msg){ G.flashMsg=msg; G.flashT=1.6; }
+
+/* ===== UPDATE ===== */
+function update(dt){
+  for(let i=0;i<G.vehicles.length;i++) moveEnt(G.vehicles[i],dt);
+  for(let j=0;j<G.logs.length;j++) moveEnt(G.logs[j],dt);
+  if(G.hop){
+    G.hop.t+=dt;
+    const k=Math.min(1,G.hop.t/G.hop.dur);
+    G.px=G.hop.fx+(G.hop.tx-G.hop.fx)*k;
+    G.py=G.hop.fy+(G.hop.ty-G.hop.fy)*k;
+    if(k>=1){ G.cx=G.hop.tc; G.cy=G.hop.tr; G.hop=null; afterHop(); }
+  }
+  // Hazards: cars checked geometrically every frame (catches sweeps mid-hop);
+  // water checked only when planted (mid-hop over water is a jump, not a drowning)
+  if(!G.hop&&vehicleHit()){ hit(); if(G.screen!=='play') return; }
+  const band=Math.floor((G.py-HUD)/CELL);
+  if(!G.hop&&band>=1&&band<=3){
+    const lg=logAt(G.px);
+    if(lg){ G.px+=lg.speed*lg.dir*G.speedMul*dt; } // ride the log
+    else{ drown(); if(G.screen!=='play') return; }
+  }
+  if(G.flashT>0){ G.flashT=Math.max(0,G.flashT-dt); if(G.flashT===0) G.flashMsg=''; }
+}
+
+/* ===== GAME FLOW ===== */
+function startGame(mode){
+  G.mode=mode; G.started=true;
+  if(mode==='daily'){
+    G.rng=mulberry32(fnv1a('rc_'+todayKey()));
+    G.dailyBest=loadNum('rc_daily_'+todayKey(),0); G.best=0;
+  }else{
+    G.rng=Math.random;
+    G.best=loadNum('rc_best',0); G.dailyBest=0;
+  }
+  setupRun();
+  G.screen='play';
+  overlay.classList.add('hidden');
+  sfx.chirp();
+}
+
+/* ===== SCREENS ===== */
+function showMenu(){
+  G.screen='menu';
+  ovTitle.textContent='RIVER CROSS'; ovTitle.classList.remove('win');
+  ovSub.style.display='';
+  ovSub.innerHTML='Hop across traffic and logs into all seven goal slots.<br>Arrows / WASD to hop · ESC menu · 3 lives';
+  ovBtns.style.display='flex';
+  ovScore.style.display='none'; ovHint.style.display='none';
+  if(G.started){ ovScore.textContent='Best: '+G.best; ovScore.style.display=''; }
+  overlay.classList.remove('hidden');
+}
+function showOver(title,line,hint){
+  ovTitle.textContent=title; ovTitle.classList.add('win');
+  ovSub.style.display='none'; ovBtns.style.display='none';
+  ovScore.textContent=line; ovScore.style.display='';
+  ovHint.textContent=hint; ovHint.style.display='';
+  overlay.classList.remove('hidden');
+}
+/* ===== DRAW ===== */
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function draw(now){
+  ctx.clearRect(0,0,CW,CH);
+  // lane backgrounds
+  for(let r=0;r<ROWS;r++){
+    const y=HUD+r*CELL;
+    let col;
+    if(r===0) col='#10101c';
+    else if(r<=3) col='#0a2a4a';
+    else if(r<=7) col='#141422';
+    else col='#12261a';
+    ctx.fillStyle=col; ctx.fillRect(0,y,CW,CELL);
+  }
+  // road lane markings
+  ctx.strokeStyle='#2a2a40'; ctx.lineWidth=1; ctx.setLineDash([10,10]);
+  for(let r=5;r<=7;r++){ const y=HUD+r*CELL; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(CW,y); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // goal slots
+  for(let c=0;c<COLS;c++){
+    const gx=(c+0.5)*CELL, gy=HUD+CELL/2;
+    ctx.strokeStyle='#39ff88'; ctx.lineWidth=2;
+    ctx.strokeRect(gx-18,gy-18,36,36);
+    if(G.goals[c]){
+      ctx.beginPath(); ctx.arc(gx,gy,12,0,Math.PI*2); ctx.fillStyle='#39ff88'; ctx.fill();
+      ctx.fillStyle='#0b0b14';
+      ctx.beginPath(); ctx.arc(gx-4,gy-5,2.5,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx+4,gy-5,2.5,0,Math.PI*2); ctx.fill();
+    }
+  }
+  // logs
+  for(let i=0;i<G.logs.length;i++){
+    const l=G.logs[i], ly=HUD+l.row*CELL+10;
+    ctx.fillStyle='#2a6d3f'; rr(l.x,ly,l.w,40,8); ctx.fill();
+    ctx.strokeStyle='#3a8d55'; ctx.lineWidth=2;
+    for(let k=1;k<4;k++){ const wx=l.x+l.w*k/4; ctx.beginPath(); ctx.moveTo(wx,ly+6); ctx.lineTo(wx,ly+34); ctx.stroke(); }
+  }
+  // vehicles
+  for(let i=0;i<G.vehicles.length;i++){
+    const v=G.vehicles[i], vy=HUD+v.row*CELL+10;
+    ctx.fillStyle=v.color; rr(v.x,vy,v.w,40,6); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.18)';
+    const wx=v.dir>0?v.x+v.w-14:v.x+2;
+    ctx.fillRect(wx,vy+6,12,28);
+  }
+  // frog
+  ctx.beginPath(); ctx.arc(G.px,G.py,14,0,Math.PI*2); ctx.fillStyle='#39ff88'; ctx.fill();
+  ctx.fillStyle='#0b0b14';
+  ctx.beginPath(); ctx.arc(G.px-5,G.py-6,3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(G.px+5,G.py-6,3,0,Math.PI*2); ctx.fill();
+  // HUD
+  ctx.fillStyle='#10101c'; ctx.fillRect(0,0,CW,HUD);
+  ctx.textBaseline='middle'; ctx.font='12px Segoe UI, sans-serif';
+  ctx.fillStyle=G.mode==='daily'?'#ffd24d':'#9a98b0';
+  ctx.fillText('SCORE '+G.score,8,HUD/2);
+  for(let i=0;i<3;i++){
+    ctx.beginPath(); ctx.arc(CW/2-24+i*16,HUD/2,6,0,Math.PI*2);
+    ctx.fillStyle=i<G.lives?'#39ff88':'#2a2a40'; ctx.fill();
+  }
+  ctx.fillStyle='#9a98b0';
+  ctx.fillText('LV '+G.level,CW/2+44,HUD/2);
+  ctx.textAlign='right'; ctx.fillText('BEST '+G.best,CW-8,HUD/2); ctx.textAlign='left';
+  if(G.mode==='daily'){ ctx.font='9px Segoe UI, sans-serif'; ctx.fillStyle='#ffd24d'; ctx.fillText('DAILY RUN',8,HUD-6); }
+  // flash message
+  if(G.flashMsg){
+    ctx.textAlign='center'; ctx.font='bold 14px Segoe UI, sans-serif';
+    ctx.fillStyle='#ffd24d'; ctx.fillText(G.flashMsg,CW/2,CH-14); ctx.textAlign='left';
+  }
+}
+
+/* ===== LOOP ===== */
+let lastT=0;
+function loop(now){
+  const dt=Math.min(0.05,Math.max(0,(now-lastT)/1000)); lastT=now; // dt clamped — no catch-up on tab return
+  if(G.started&&G.screen==='play') update(dt);
+  if(G.started) draw(now);
+  requestAnimationFrame(loop);
+}
+
+/* ===== INPUT ===== */
+const KEYMAP={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};
+document.addEventListener('keydown',function(e){
+  if(e.code==='ArrowUp'||e.code==='ArrowDown'||e.code==='ArrowLeft'||e.code==='ArrowRight'||e.code==='Space') e.preventDefault();
+  if(G.screen==='menu'){
+    if(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter') startGame('normal');
+    else if(e.code==='KeyD') startGame('daily');
+  }else if(G.screen==='over'){
+    if(!e.repeat){
+      if(G.mode==='daily') showMenu();
+      else startGame('normal');
+    }
+  }else if(G.screen==='play'){
+    if(e.code==='Escape'){ e.preventDefault(); showMenu(); }
+    else{
+      const m=KEYMAP[e.code];
+      if(m) tryHop(m[0],m[1]);
+    }
+  }
+});
+btnPlay.addEventListener('click',function(){ startGame('normal'); });
+btnDaily.addEventListener('click',function(){ startGame('daily'); });
+const wrap=document.getElementById('wrap');
+wrap.addEventListener('pointerdown',function(e){
+  if(e.target.tagName==='BUTTON'||e.target.tagName==='A') return; // don't swallow overlay button or home-link clicks
+  if(G.screen==='menu') startGame('normal');
+  else if(G.screen==='over'){
+    if(G.mode==='daily') showMenu();
+    else startGame('normal');
+  }
+});
+
+/* ===== INIT ===== */
+showMenu();
+lastT=performance.now();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

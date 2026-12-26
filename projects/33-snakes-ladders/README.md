@@ -1,0 +1,25 @@
+# 33 — Snakes & Ladders
+
+Classic board race. Roll one die, hop up to 6 squares, climb ladders, dodge snakes — first to exactly 100 wins. 1P vs CPU or 2-player hot-seat.
+
+## Controls
+- **Click / Space / Enter** — roll the die on your turn (dice flickers ~0.55s, face settles).
+- **Menu:** Enter/Space/`1` — 1P vs CPU; `2` — hot-seat. **ESC** — menu. **Any key on results** — replay.
+- CPU (cyan pawn, 1P mode) auto-rolls after a 0.8s beat.
+
+## Rules
+- 10×10 boustrophedon board; square 1 bottom-left, 100 top.
+- Classic link set — ladders `1→38, 4→14, 9→31, 28→84, 36→44, 69→87`; snakes `16→6, 49→11, 64→42, 80→39, 87→46, 91→63, 95→78, 99→22`.
+- **Chains:** landing on 87 via the 69 ladder immediately slides to 46 (classic behavior) — resolved with a depth-5 guard.
+- Overshoot past 100 → stay put ('NEED n EXACT'). Roll of **6** → roll again.
+- Win = land on exactly 100. Wins tally persists per player across games and modes.
+
+## Storage (guarded `loadNum`)
+- `slr_p1wins`, `slr_p2wins` — win tallies (shown on HUD and results screen).
+
+## Implementation notes
+- Dice from `Math.random` (pure chance — no daily seed); flicker face is visual-only.
+- Pawn display position lerps (`dt*10` smoothing) toward its square; step queue advances every 110ms; link rides take 380ms.
+- **3D themed visuals (2026-12-26 rework):** cells get bevel shading (lit top/left edges, shaded bottom/right) over a vertical gradient; ladder-foot cells tint green, snake-head cells tint red, square 100 tints gold; extruded board frame with shadow rim. Ladders are real wood graphics — shadow rails, dark-wood rungs with bright tops, outlined bright rails. Snakes are real — sinusoidal wavy body (wave count scales with length), tapering head→tail width, dark outline + bright body + belly-highlight dashes, drop shadow, and a head with eyes and forked tongue facing away from the body. Pieces are classic pawn silhouettes (ground shadow, gradient base ellipse + highlight band, tapered stem, sphere head with highlight) — color identifies the player, no letter labels. Dice got a 3D bevel too. Gameplay logic untouched.
+- Phases: `idle → roll → move → link/wait → idle`; every path terminates in idle or over (no soft-locks).
+- dt clamped; wrap `pointerdown` guards BUTTON/A; all audio synthesized (roll click, step tick, climb riser, slide faller, win arpeggio).

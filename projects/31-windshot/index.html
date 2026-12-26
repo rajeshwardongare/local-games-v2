@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Windshot</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0b0b14; color:#e8e6f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+  #wrap { position:relative; width:640px; height:600px; }
+  canvas { display:block; background:#0e0e18; border:1px solid #2a2a40; border-radius:8px; }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:rgba(8,8,16,0.88); border-radius:8px; text-align:center; padding:24px; }
+  #overlay.hidden { display:none; }
+  h1 { font-size:42px; letter-spacing:4px; background:linear-gradient(135deg,#ffd24d,#7d6ff0); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; }
+  h1.win { background:none; -webkit-text-fill-color:#39ff88; }
+  .sub { color:#9a98b0; font-size:15px; line-height:1.7; }
+  .btnrow { margin-top:18px; display:flex; gap:12px; }
+  button { padding:10px 22px; background:#1e1e30; color:#e8e6f0; border:1px solid #7d6ff0; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; }
+  button:hover { background:#7d6ff0; color:#fff; }
+  .score-line { color:#ffcc00; font-size:20px; margin-top:12px; }
+  .hint { color:#7a7890; font-size:13px; margin-top:10px; }
+  #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:6px 12px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
+  #home-btn:hover { background:#7d6ff0; color:#fff; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <a id="home-btn" href="../../index.html">← Back to Launcher</a>
+  <canvas id="game" width="640" height="600"></canvas>
+  <div id="overlay">
+    <h1 id="ov-title">WINDSHOT</h1>
+    <div class="sub" id="ov-sub">Read the wind. Charge your bow. Ring the target.<br>Pointer or ↑/W/S aim · hold Click or Space to charge · release to shoot · ESC menu</div>
+    <div class="btnrow" id="ov-btns">
+      <button id="btn-play">&#9654; PLAY</button>
+      <button id="btn-daily">&#9733; DAILY</button>
+    </div>
+    <div class="score-line" id="ov-score" style="display:none"></div>
+    <div class="hint" id="ov-hint" style="display:none"></div>
+  </div>
+</div>
+<script>
+'use strict';
+/* ===== CONSTANTS ===== */
+const CW=640, CH=600, HUD=48, GROUND=CH-30;
+const BOW_X=56, BOW_Y=GROUND-52;
+const GRAV=430, DRAG=0.15, WIND_ACCEL=1.5;
+const CHARGE_TIME=1.0, MIN_SPEED=200, MAX_SPEED=620;
+const ARROWS_PER_LEVEL=5, AIM_MIN=-1.25, AIM_MAX=1.25;
+/* ===== PRNG ===== */
+function fnv1a(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193); } return h>>>0; }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+/* ===== AUDIO (synthesized, lazy) ===== */
+let actx=null;
+function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } return actx; }
+function tone(freq,dur,type,vol,slideTo){ const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; o.frequency.setValueAtTime(freq,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t0+dur); g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
+const sfx={
+  release(){ tone(300,0.12,'sawtooth',0.10,110); },
+  hit(){ tone(190,0.10,'square',0.12); },
+  bull(){ tone(660,0.09,'triangle',0.13); setTimeout(function(){ tone(880,0.09,'triangle',0.13); },90); setTimeout(function(){ tone(1170,0.14,'triangle',0.13); },180); },
+  miss(){ tone(150,0.30,'sawtooth',0.12,60); },
+  level(){ tone(520,0.10,'triangle',0.13); setTimeout(function(){ tone(660,0.10,'triangle',0.13); },110); setTimeout(function(){ tone(880,0.16,'triangle',0.13); },220); },
+  over(){ tone(400,0.50,'sawtooth',0.15,60); },
+  chirp(){ tone(880,0.05,'square',0.08); }
+};
+/* ===== STORAGE (guarded) ===== */
+function loadNum(key,dflt){ try{ const raw=localStorage.getItem(key); if(raw===null) return dflt; const v=JSON.parse(raw); return (typeof v==='number'&&isFinite(v)&&v>=0)?v:dflt; }catch(e){ return dflt; } }
+function saveNum(key,v){ try{ localStorage.setItem(key,String(v)); }catch(e){} }
+/* ===== DOM ===== */
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+const overlay=document.getElementById('overlay'), ovTitle=document.getElementById('ov-title'), ovSub=document.getElementById('ov-sub');
+const ovBtns=document.getElementById('ov-btns'), ovScore=document.getElementById('ov-score'), ovHint=document.getElementById('ov-hint');
+const btnPlay=document.getElementById('btn-play'), btnDaily=document.getElementById('btn-daily');
+/* ===== STATE ===== */
+const G={
+  screen:'menu', mode:'normal', rng:Math.random, started:false, running:false,
+  score:0, best:0, dailyBest:0, lives:3, level:1, arrowsLeft:ARROWS_PER_LEVEL,
+  wind:{speed:0,ang:0,ax:0,ay:0}, target:{x:0,y:0,r:0,vy:0,dist:0},
+  arrow:null, charging:false, chargeT:0, aim:-0.35,
+  flashT:0, flashMsg:'', lastTime:0, trail:[], streaks:[], pulseT:0
+};
+/* ===== HELPERS ===== */
+function curBest(){ return G.mode==='daily'?G.dailyBest:G.best; }
+function maybeSave(){ if(G.score>curBest()){ const key=G.mode==='daily'?'ws_daily_'+todayKey():'ws_best'; saveNum(key,G.score); if(G.mode==='daily') G.dailyBest=G.score; else G.best=G.score; } }
+function flash(msg){ G.flashMsg=msg; G.flashT=1.2; }
+/* Wind streak particles — visual drift in the wind direction (Math.random only; never touches the seeded gameplay rng) */
+function initStreaks(){ G.streaks=[]; for(let i=0;i<14;i++) G.streaks.push({x:Math.random()*CW, y:HUD+8+Math.random()*(GROUND-HUD-16)}); }
+function updateStreaks(dt){
+  const sp=Math.max(18, G.wind.speed*0.55), cx=Math.cos(G.wind.ang)*sp, cy=Math.sin(G.wind.ang)*sp;
+  for(const s of G.streaks){
+    s.x+=cx*dt; s.y+=cy*dt;
+    if(s.x<-30){ s.x=CW+20; s.y=HUD+8+Math.random()*(GROUND-HUD-16); }
+    else if(s.x>CW+30){ s.x=-20; s.y=HUD+8+Math.random()*(GROUND-HUD-16); }
+    if(s.y<HUD-10){ s.y=GROUND-6; } else if(s.y>GROUND+6){ s.y=HUD+6; }
+  }
+}
+/* Predicted flight path for the current charge — same physics as real flight, but truncated (~0.5s) so it shows launch bend, not the landing */
+function previewPath(){
+  const pw=Math.max(0.1,Math.min(1,G.chargeT/CHARGE_TIME));
+  const sp=MIN_SPEED+pw*(MAX_SPEED-MIN_SPEED);
+  let x=BOW_X+16*Math.cos(G.aim), y=BOW_Y+16*Math.sin(G.aim);
+  let vx=Math.cos(G.aim)*sp, vy=Math.sin(G.aim)*sp;
+  const pts=[]; const h=1/60;
+  for(let i=0;i<30;i++){
+    vx+=(G.wind.ax-vx*DRAG)*h; vy+=(GRAV+G.wind.ay-vy*DRAG)*h;
+    x+=vx*h; y+=vy*h;
+    if(x<-20||x>CW+20||y<-60||y>GROUND+4) break;
+    pts.push([x,y]);
+  }
+  return pts;
+}
+/* ===== RANGE SETUP ===== */
+function rollWind(){
+  const s=Math.min(130, 16 + G.level*8 + G.rng()*26);
+  const a=G.rng()*Math.PI*2;
+  G.wind={speed:s, ang:a, ax:Math.cos(a)*s*WIND_ACCEL, ay:Math.sin(a)*s*WIND_ACCEL};
+}
+function rollTarget(){
+  const r=Math.max(13, 32 - G.level*2);
+  const dist=Math.min(CW-70-BOW_X, 230 + G.level*24 + G.rng()*150);
+  const lo=64+r, hi=GROUND-44-r;
+  const x=BOW_X+dist, y=lo+G.rng()*(hi-lo);
+  const vy=(G.level>=3)?(G.rng()*2-1)*(8+G.level*3):0;
+  G.target={x:x, y:y, r:r, vy:vy, dist:Math.round(dist)};
+}
+function setupLevel(){
+  G.arrowsLeft=ARROWS_PER_LEVEL; G.arrow=null; G.charging=false; G.chargeT=0; G.trail=[];
+  if(!G.streaks.length) initStreaks();
+  rollWind(); rollTarget();
+}
+function nextShot(){
+  G.arrowsLeft--;
+  if(G.arrowsLeft<=0){ G.level++; flash('LEVEL '+G.level); sfx.level(); }
+  rollWind(); rollTarget();
+}
+/* ===== SHOOTING ===== */
+function aimAt(mx,my){ const a=Math.atan2(my-BOW_Y, mx-BOW_X); G.aim=Math.max(AIM_MIN,Math.min(AIM_MAX,a)); }
+function shoot(){
+  if(!G.charging||G.screen!=='play') return;
+  const power=Math.max(0.1, Math.min(1, G.chargeT/CHARGE_TIME));
+  const sp=MIN_SPEED+power*(MAX_SPEED-MIN_SPEED);
+  G.arrow={x:BOW_X+16, y:BOW_Y, vx:Math.cos(G.aim)*sp, vy:Math.sin(G.aim)*sp};
+  G.trail=[]; G.charging=false; G.chargeT=0; sfx.release();
+}
+/* ===== FLIGHT (semi-implicit Euler: gravity + wind accel + drag) ===== */
+function updateArrow(dt){
+  const ar=G.arrow; if(!ar) return;
+  ar.vx+=(G.wind.ax-ar.vx*DRAG)*dt;
+  ar.vy+=(GRAV+G.wind.ay-ar.vy*DRAG)*dt;
+  ar.x+=ar.vx*dt; ar.y+=ar.vy*dt;
+  G.trail.push([ar.x,ar.y]); if(G.trail.length>40) G.trail.shift();
+  const t=G.target, dx=ar.x-t.x, dy=ar.y-t.y, d=Math.sqrt(dx*dx+dy*dy);
+  if(d<=t.r){ hitArrow(d); G.arrow=null; return; }
+  if(ar.x>CW+30||ar.y<-80||ar.y>GROUND+4){ missArrow(); G.arrow=null; }
+}
+/* ===== OUTCOMES ===== */
+function hitArrow(d){
+  const ratio=d/G.target.r;
+  const bull=ratio<=0.12;
+  let pts=10-Math.floor(ratio*10); if(pts<1) pts=1;
+  G.score+=pts; maybeSave();
+  flash(bull?'BULLSEYE +'+pts:'+'+pts); G.pulseT=0.6;
+  if(bull) sfx.bull(); else sfx.hit();
+  nextShot();
+}
+function missArrow(){
+  G.lives--; flash('MISS · '+G.lives+' LEFT'); sfx.miss();
+  if(G.lives<=0){ gameOver(); return; }
+  nextShot();
+}
+function gameOver(){
+  G.running=false; G.screen='over'; maybeSave(); showOver('GAME OVER'); sfx.over();
+}
+/* ===== SCREENS ===== */
+function showMenu(){
+  G.screen='menu'; G.running=false;
+  overlay.classList.remove('hidden');
+  ovTitle.textContent='WINDSHOT'; ovTitle.classList.remove('win');
+  ovSub.style.display='block'; ovBtns.style.display='flex';
+  ovScore.style.display='none'; ovHint.style.display='none';
+}
+function showOver(title){
+  overlay.classList.remove('hidden');
+  ovTitle.textContent=title; ovTitle.classList.remove('win');
+  ovSub.style.display='none'; ovBtns.style.display='none';
+  ovScore.style.display='block';
+  ovScore.textContent='Score '+G.score+'  ·  Best '+curBest();
+  ovHint.style.display='block';
+  ovHint.textContent=G.mode==='daily'?'daily run · any key to retry · ESC for menu':'any key to restart · ESC for menu';
+}
+function startGame(mode){
+  G.mode=mode;
+  const seed=mode==='daily'?fnv1a('ws_'+todayKey()):(Math.random()*0xFFFFFFFF)>>>0;
+  G.rng=mulberry32(seed);
+  G.score=0; G.lives=3; G.level=1;
+  G.best=loadNum('ws_best',0); G.dailyBest=loadNum('ws_daily_'+todayKey(),0);
+  G.started=true; setupLevel();
+  G.screen='play'; G.running=true;
+  overlay.classList.add('hidden');
+  ovTitle.classList.remove('win');
+  G.lastTime=performance.now();
+  sfx.chirp();
+}
+/* ===== UPDATE (dt clamped — tab-return safe) ===== */
+function update(dt){
+  const t=G.target;
+  if(t.vy){ t.y+=t.vy*dt; const lo=64+t.r, hi=GROUND-44-t.r; if(t.y<lo){ t.y=lo; t.vy=Math.abs(t.vy); } else if(t.y>hi){ t.y=hi; t.vy=-Math.abs(t.vy); } }
+  if(G.charging) G.chargeT=Math.min(CHARGE_TIME, G.chargeT+dt);
+  updateStreaks(dt);
+  updateArrow(dt);
+  if(G.flashT>0) G.flashT=Math.max(0,G.flashT-dt);
+  if(G.pulseT>0) G.pulseT=Math.max(0,G.pulseT-dt);
+}
+/* ===== DRAW ===== */
+function draw(now){
+  const t=G.target, w=G.wind;
+  ctx.fillStyle='#0e0e18'; ctx.fillRect(0,0,CW,CH);
+  ctx.fillStyle='#10101c'; ctx.fillRect(0,0,CW,HUD);
+  ctx.fillStyle='#141422'; ctx.fillRect(0,GROUND,CW,CH-GROUND);
+  ctx.strokeStyle='rgba(57,255,136,0.3)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,GROUND); ctx.lineTo(CW,GROUND); ctx.stroke();
+  // wind streaks: cyan lines drifting across the field — direction and strength at a glance
+  const wa=Math.min(0.35, 0.10+w.speed*0.002), sl=8+w.speed*0.16;
+  ctx.strokeStyle='rgba(68,215,255,'+wa.toFixed(3)+')'; ctx.lineWidth=1.5;
+  const wx=Math.cos(w.ang)*sl, wy=Math.sin(w.ang)*sl;
+  for(const s of G.streaks){ ctx.beginPath(); ctx.moveTo(s.x-wx, s.y-wy); ctx.lineTo(s.x, s.y); ctx.stroke(); }
+  const pulse=0.5+0.5*Math.sin(now*0.004);
+  ctx.strokeStyle='#2a2a44'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(t.x,t.y,t.r+3,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle='rgba(125,111,240,0.4)'; ctx.lineWidth=1.5;
+  for(let k=1;k<=3;k++){ ctx.beginPath(); ctx.arc(t.x,t.y,t.r*k/4,0,Math.PI*2); ctx.stroke(); }
+  ctx.fillStyle='#ffd24d'; ctx.beginPath(); ctx.arc(t.x,t.y,Math.max(3,t.r*0.12)*(1+0.15*pulse),0,Math.PI*2); ctx.fill();
+  // hit pulse: expanding green ring at the target after a scoring shot
+  if(G.pulseT>0){ const k=G.pulseT/0.6; ctx.strokeStyle='rgba(57,255,136,'+(k*0.5).toFixed(3)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(t.x,t.y,t.r+(1-k)*46,0,Math.PI*2); ctx.stroke(); }
+  // archer stick figure
+  ctx.strokeStyle='#ffd24d'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(BOW_X-24, GROUND-46, 6, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(BOW_X-24, GROUND-40); ctx.lineTo(BOW_X-24, GROUND-16); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(BOW_X-24, GROUND-16); ctx.lineTo(BOW_X-30, GROUND); ctx.moveTo(BOW_X-24, GROUND-16); ctx.lineTo(BOW_X-18, GROUND); ctx.stroke();
+  // bow faces the aim direction; string is the chord
+  ctx.lineWidth=3; ctx.strokeStyle='#ffd24d'; ctx.beginPath(); ctx.arc(BOW_X, BOW_Y, 16, G.aim-1.35, G.aim+1.35); ctx.stroke();
+  ctx.lineWidth=1.5; ctx.strokeStyle='#9a98b0'; ctx.beginPath(); ctx.moveTo(BOW_X+16*Math.cos(G.aim-1.35), BOW_Y+16*Math.sin(G.aim-1.35)); ctx.lineTo(BOW_X+16*Math.cos(G.aim+1.35), BOW_Y+16*Math.sin(G.aim+1.35)); ctx.stroke();
+  // aim guide: faint dashed ray from the bow tip — current aim direction
+  ctx.strokeStyle='rgba(255,210,77,0.22)'; ctx.lineWidth=1; ctx.setLineDash([4,7]);
+  ctx.beginPath(); ctx.moveTo(BOW_X+16*Math.cos(G.aim), BOW_Y+16*Math.sin(G.aim)); ctx.lineTo(BOW_X+86*Math.cos(G.aim), BOW_Y+86*Math.sin(G.aim)); ctx.stroke(); ctx.setLineDash([]);
+  // charge preview: predicted arc dots (launch bend only — landing stays yours to read)
+  if(G.charging){ const pts=previewPath(); for(let i=0;i<pts.length;i+=2){ ctx.globalAlpha=Math.max(0.08, 0.4*(1-i/pts.length)); ctx.fillStyle='#ffd24d'; ctx.beginPath(); ctx.arc(pts[i][0],pts[i][1],1.6,0,Math.PI*2); ctx.fill(); } ctx.globalAlpha=1; }
+  // flight trail: fading history showing how gravity + wind bent this shot
+  if(G.arrow&&G.trail.length>1){ ctx.lineWidth=1.5; for(let i=1;i<G.trail.length;i++){ ctx.strokeStyle='rgba(255,210,77,'+(0.3*i/G.trail.length).toFixed(3)+')'; ctx.beginPath(); ctx.moveTo(G.trail[i-1][0],G.trail[i-1][1]); ctx.lineTo(G.trail[i][0],G.trail[i][1]); ctx.stroke(); } }
+  // arrow in flight, drawn along its velocity
+  if(G.arrow){ const ar=G.arrow, ang=Math.atan2(ar.vy,ar.vx); ctx.strokeStyle='#ffd24d'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(ar.x-Math.cos(ang)*24, ar.y-Math.sin(ang)*24); ctx.lineTo(ar.x, ar.y); ctx.stroke(); ctx.fillStyle='#ffd24d'; ctx.beginPath(); ctx.arc(ar.x,ar.y,2.5,0,Math.PI*2); ctx.fill(); }
+  // wind indicator: arrow rotated to the wind direction + speed
+  ctx.save(); ctx.translate(CW-210,24); ctx.rotate(w.ang);
+  const L=10+w.speed*0.14;
+  ctx.strokeStyle='#44d7ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-L/2,0); ctx.lineTo(L/2,0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(L/2,0); ctx.lineTo(L/2-6,-4); ctx.moveTo(L/2,0); ctx.lineTo(L/2-6,4); ctx.stroke();
+  ctx.restore();
+  // HUD text
+  ctx.font='bold 15px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#ffcc00'; ctx.fillText('SCORE '+G.score,12,30);
+  ctx.fillStyle='#7d6ff0'; ctx.fillText('LV '+G.level,128,30);
+  for(let i=0;i<G.lives;i++){ ctx.beginPath(); ctx.arc(232+i*20,26,7,0,Math.PI*2); ctx.fillStyle='#ffd24d'; ctx.fill(); }
+  ctx.font='bold 13px Segoe UI, sans-serif'; ctx.fillStyle='#44d7ff'; ctx.fillText('WIND '+Math.round(w.speed),444,28);
+  ctx.font='12px Segoe UI, sans-serif'; ctx.fillStyle='#9a98b0'; ctx.fillText('DIST '+t.dist,336,24); ctx.fillText('ARROWS '+G.arrowsLeft,336,42);
+  ctx.font='bold 15px Segoe UI, sans-serif'; ctx.textAlign='right'; ctx.fillStyle='#7a7890'; ctx.fillText('BEST '+curBest(),CW-12,30);
+  if(G.mode==='daily'){ ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#7a7890'; ctx.fillText('DAILY RUN',12,44); }
+  // charge meter (bottom center)
+  if(G.charging){ const pw=Math.min(1,G.chargeT/CHARGE_TIME); ctx.fillStyle='#1a1a2c'; ctx.fillRect(CW/2-90,CH-20,180,10); ctx.fillStyle=pw>0.85?'#39ff88':'#ffd24d'; ctx.fillRect(CW/2-90,CH-20,180*pw,10); ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#9a98b0'; ctx.fillText('POWER',CW/2,CH-24); }
+  // flash message
+  if(G.flashT>0){ ctx.globalAlpha=Math.min(1,G.flashT); ctx.font='bold 26px Segoe UI, sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#39ff88'; ctx.fillText(G.flashMsg,CW/2,CH-52); ctx.globalAlpha=1; }
+}
+/* ===== LOOP (dt clamped — tab-return safe) ===== */
+function loop(now){
+  const dt=Math.min(0.05,Math.max(0,(now-G.lastTime)/1000));
+  G.lastTime=now;
+  if(G.running&&G.screen==='play') update(dt);
+  if(G.started) draw(now);
+  requestAnimationFrame(loop);
+}
+/* ===== INPUT ===== */
+function onKey(e){
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0) e.preventDefault();
+  if(e.code==='Escape'){ if(G.screen!=='menu') showMenu(); return; }
+  if(G.screen==='menu'){
+    if(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter') startGame('normal');
+    else if(e.code==='KeyD') startGame('daily');
+    return;
+  }
+  if(G.screen==='over'){ if(!e.repeat) startGame(G.mode); return; }
+  if(e.code==='ArrowUp'||e.code==='KeyW') G.aim=Math.max(AIM_MIN,G.aim-0.05);
+  else if(e.code==='ArrowDown'||e.code==='KeyS') G.aim=Math.min(AIM_MAX,G.aim+0.05);
+  else if(e.code==='ArrowLeft'||e.code==='KeyA') G.aim=Math.max(AIM_MIN,G.aim-0.03);
+  else if(e.code==='ArrowRight'||e.code==='KeyD') G.aim=Math.min(AIM_MAX,G.aim+0.03);
+  else if(e.code==='Space'&&!e.repeat){ if(!G.arrow&&!G.charging){ G.charging=true; G.chargeT=0; } }
+}
+document.addEventListener('keydown',onKey);
+document.addEventListener('keyup',function(e){ if(e.code==='Space') shoot(); });
+canvas.addEventListener('pointermove',function(e){ if(G.screen!=='play') return; const r=canvas.getBoundingClientRect(); aimAt((e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height); });
+canvas.addEventListener('pointerdown',function(e){ if(G.screen!=='play') return; const r=canvas.getBoundingClientRect(); aimAt((e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height); if(!G.arrow&&!G.charging){ G.charging=true; G.chargeT=0; } });
+window.addEventListener('pointerup',function(){ shoot(); });
+btnPlay.addEventListener('click',function(){ startGame('normal'); });
+btnDaily.addEventListener('click',function(){ startGame('daily'); });
+document.getElementById('wrap').addEventListener('pointerdown',function(e){
+  if(e.target.tagName==='BUTTON'||e.target.tagName==='A') return; // home link navigates on its own
+  if(G.screen==='menu') startGame('normal');
+  else if(G.screen==='over') startGame(G.mode);
+});
+/* ===== INIT ===== */
+showMenu();
+G.lastTime=performance.now();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

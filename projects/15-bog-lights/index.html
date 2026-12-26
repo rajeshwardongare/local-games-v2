@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bog Lights</title>
+<style>
+:root{--bg:#0a1016;--fg:#dfe8ee;--dim:#7e93a3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#toolbar{width:100%;max-width:640px;display:flex;gap:10px;align-items:center;padding:10px 14px}
+#toolbar b{font-size:17px;letter-spacing:2px}
+button{background:#1a2836;color:var(--fg);border:1px solid #33506a;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover{background:#22374c}
+button.on{background:#3c5a2a;border-color:#5e8840}
+section{width:100%;max-width:640px;padding:0 14px 24px}
+.hidden{display:none!important}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:5}
+#obox{background:#131e28;border:1px solid #33506a;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px}
+h1{font-size:24px;margin:4px 0}
+.dim{color:var(--dim)}
+kbd{background:#1a2836;border:1px solid #33506a;border-radius:4px;padding:1px 6px;font-family:inherit}
+#hud{display:flex;gap:14px;align-items:center;margin:8px 0;color:var(--dim);flex-wrap:wrap}
+#hud b{color:var(--fg);font-size:16px}
+canvas{background:#0d141c;border:1px solid #24405a;border-radius:6px;cursor:pointer}
+ul.keys{list-style:none;padding:0;line-height:2.1}
+</style>
+</head>
+<body>
+<div id="toolbar"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a><button id="btnMenu">Menu</button><b>BOG LIGHTS</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+
+<section id="sMenu">
+ <h1>Bog Lights</h1>
+ <p class="dim">Sweep a moonlit bog. Each lantern number counts the will-o'-the-wisps lurking in the six surrounding hexes. Reveal every safe hex to cross — your first step is always safe. Tonight's bog is the same for everyone.</p>
+ <ul class="keys">
+  <li><kbd>Left-click</kbd> reveal &nbsp; <kbd>Right-click</kbd> flag (or toggle Flag mode)</li>
+ </ul>
+ <p>Best times — Small <b id="mB3">–</b> · Medium <b id="mB4">–</b> · Large <b id="mB5">–</b></p>
+ <button id="btn3">Small (37)</button> <button id="btn4">Medium (61)</button> <button id="btn5">Large (91)</button>
+</section>
+
+<section id="sPlay" class="hidden">
+ <div id="hud">
+  <span>Wisps left <b id="hFlags">0</b></span><span>Time <b id="hTime">0</b>s</span>
+  <button id="btnFlag">Flag mode: off</button><button id="btnNew">New bog</button>
+ </div>
+ <canvas id="cv" width="384" height="330"></canvas>
+</section>
+
+<div id="overlay" class="hidden"><div id="obox">
+ <h2 id="ovTitle">Crossed!</h2>
+ <p id="ovMsg" class="dim"></p>
+ <button id="btnAgain">Again</button> <button id="btnOverMenu">Menu</button>
+</div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const SFX=(()=>{
+ let ctx=null,muted=localStorage.getItem("bl_sound")==="off";
+ function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
+ function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
+ return{
+  reveal(){b(430,.05,"sine",.06)},
+  flag(){b(600,.05,"triangle",.08)},
+  flood(){b(330,.08,"sine",.07)},
+  win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>b(f,.16,"triangle",.13),i*110))},
+  boom(){b(90,.5,"sawtooth",.2)},
+  toggle(){muted=!muted;localStorage.setItem("bl_sound",muted?"off":"on");return muted},
+  isMuted(){return muted}
+ };
+})();
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261>>>0;for(let i=0;s[i]!==undefined;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
+const SIZES={3:{s:26,mines:5},4:{s:21,mines:10},5:{s:18,mines:16}};
+const NUMCOL=["","#6ab0e8","#6ac878","#e0c060","#e08060","#c878e0","#60c8c8"];
+const cv=$("#cv"),c2=cv.getContext("2d");
+let R=3,S=26,cells=[],idx={},OX=0,OY=0;
+let placed=false,revealed=0,flagged=0,started=0,t0=0,ended=true,dead=false,seedStr="";
+let best={},flagMode=false,curScreen="sMenu";
+try{best=JSON.parse(localStorage.getItem("bl_best")||"{}")||{}}catch(e){best={}}
+
+function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
+ if(n==="sMenu"){for(const r of[3,4,5])$("#mB"+r).textContent=best[r]!=null?best[r]+"s":"–"}}
+function showOverlay(t,m){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;$("#overlay").classList.remove("hidden")}
+function hideOverlay(){$("#overlay").classList.add("hidden")}
+
+function start(r,rand){R=r;S=SIZES[r].s;
+ if(rand)seedStr="r"+Math.floor(Math.random()*1e9);
+ else{const d=new Date();seedStr="bog:"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()+":"+r}
+ const rng=mulberry32(hashStr(seedStr));
+ cells=[];idx={};
+ for(let q=-R;q<=R;q++)for(let rr=Math.max(-R,-q-R);rr<=Math.min(R,-q+R);rr++){
+  idx[q+","+rr]=cells.length;
+  cells.push({q,r:rr,mine:false,adj:0,rev:false,flag:false});}
+ placed=false;revealed=0;flagged=0;started=0;ended=false;dead=false;
+ // deterministic shuffle order for mine placement
+ const order=cells.map((_,i)=>i);
+ for(let i=order.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+ cells._order=order;cells._rng=rng;
+ hideOverlay();show("sPlay");updateHud();draw()}
+
+function neighbors(c){const out=[];for(const d of DIRS){const k=c.q+d[0]+","+(c.r+d[1]);if(idx[k]!==undefined)out.push(cells[idx[k]])}return out}
+function placeMines(safe){const need=SIZES[R].mines;let placedN=0;
+ for(const i of cells._order){if(placedN>=need)break;const c=cells[i];if(c===safe)continue;c.mine=true;placedN++}
+ for(const c of cells)c.adj=neighbors(c).filter(n=>n.mine).length;
+ placed=true;started=1;t0=performance.now()}
+
+function flood(c){const st=[c];
+ while(st.length){const k=st.pop();if(k.rev)continue;k.rev=true;revealed++;
+  if(k.adj===0)for(const n of neighbors(k))if(!n.rev&&!n.mine)st.push(n)}}
+function reveal(c){if(c.flag||c.rev)return;
+ if(!placed)placeMines(c);
+ if(c.mine){c.rev=true;dead=true;ended=true;stopTimer();SFX.boom();for(const k of cells)if(k.mine)k.rev=true;draw();
+  showOverlay("The bog took you.","A wisp glimmers where you stepped. Try again?");return}
+ flood(c);SFX.flood();draw();checkWin()}
+function toggleFlag(c){if(c.rev)return;c.flag=!c.flag;flagged+=c.flag?1:-1;SFX.flag();updateHud();draw()}
+function checkWin(){if(revealed===cells.length-SIZES[R].mines){ended=true;stopTimer();
+ const t=Math.round((performance.now()-t0)/1000);
+ if(best[R]==null||t<best[R]){best[R]=t;localStorage.setItem("bl_best",JSON.stringify(best))}
+ SFX.win();draw();showOverlay("Crossed in "+t+"s","Best for this size: "+best[R]+"s")}}
+
+function hexPath(x,y,s){c2.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);
+ const px=x+s*Math.cos(a),py=y+s*Math.sin(a);if(i)c2.lineTo(px,py);else c2.moveTo(px,py)}c2.closePath()}
+function px(c){return OX+Math.sqrt(3)*S*(c.q+c.r/2)}
+function py(c){return OY+1.5*S*c.r}
+function draw(){
+ c2.fillStyle="#0d141c";c2.fillRect(0,0,cv.width,cv.height);
+ OX=cv.width/2;OY=cv.height/2;
+ for(const c of cells){const x=px(c),y=py(c);
+  if(!c.rev){c2.fillStyle=c.flag?"#3c2c1a":"#26313c";hexPath(x,y,S-1);c2.fill();
+   c2.strokeStyle="#3a4c60";c2.lineWidth=1;c2.stroke();
+   if(c.flag){c2.fillStyle="#e0a050";c2.font="16px sans-serif";c2.textAlign="center";c2.fillText("⚑",x,y+5)}}
+  else{c2.fillStyle=c.mine?"#5c2a20":"#141c24";hexPath(x,y,S-1);c2.fill();
+   c2.strokeStyle="#2a3a4a";c2.lineWidth=1;c2.stroke();
+   if(c.mine){c2.fillStyle="#f0c860";c2.font="17px sans-serif";c2.textAlign="center";c2.fillText("✦",x,y+6)}
+   else if(c.adj){c2.fillStyle=NUMCOL[c.adj];c2.font="bold "+(S>22?16:13)+"px sans-serif";c2.textAlign="center";c2.fillText(String(c.adj),x,y+5)}}}
+ c2.textAlign="start";
+}
+function pick(mx,my){
+ const x=mx-OX,y=my-OY;
+ const qf=(Math.sqrt(3)/3*x-y/3)/S,rf=(2/3*y)/S;
+ const sf=-qf-rf;
+ let rq=Math.round(qf),rr=Math.round(rf),rs=Math.round(sf);
+ const dq=Math.abs(rq-qf),dr=Math.abs(rr-rf),ds=Math.abs(rs-sf);
+ if(dq>dr&&dq>ds)rq=-rr-rs;else if(dr>ds)rr=-rq-rs;
+ const k=rq+","+rr;return idx[k]!==undefined?cells[idx[k]]:null}
+function updateHud(){$("#hFlags").textContent=SIZES[R].mines-flagged;$("#btnFlag").textContent="Flag mode: "+(flagMode?"on":"off");$("#btnFlag").classList.toggle("on",flagMode)}
+let timerIv=null;
+function startTimer(){if(timerIv)return;timerIv=setInterval(()=>{if(!ended)$("#hTime").textContent=Math.round((performance.now()-t0)/1000)},250)}
+function stopTimer(){$("#hTime").textContent=Math.round((performance.now()-t0)/1000);if(timerIv){clearInterval(timerIv);timerIv=null}}
+
+cv.addEventListener("click",e=>{const rc=cv.getBoundingClientRect();const c=pick(e.clientX-rc.left,e.clientY-rc.top);if(!c||ended)return;
+ if(flagMode)toggleFlag(c);else reveal(c);
+ if(placed&&!ended)startTimer()});
+cv.addEventListener("contextmenu",e=>{e.preventDefault();const rc=cv.getBoundingClientRect();const c=pick(e.clientX-rc.left,e.clientY-rc.top);if(c&&!ended)toggleFlag(c)});
+
+$("#btn3").addEventListener("click",()=>start(3,false));
+$("#btn4").addEventListener("click",()=>start(4,false));
+$("#btn5").addEventListener("click",()=>start(5,false));
+$("#btnNew").addEventListener("click",()=>{stopTimer();start(R,true)});
+$("#btnFlag").addEventListener("click",()=>{flagMode=!flagMode;updateHud()});
+$("#btnAgain").addEventListener("click",()=>{stopTimer();start(R,true)});
+$("#btnOverMenu").addEventListener("click",()=>{stopTimer();show("sMenu")});
+$("#btnMenu").addEventListener("click",()=>{stopTimer();show("sMenu")});
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
+$("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+</script>
+</body>
+</html>

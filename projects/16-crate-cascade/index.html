@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crate Cascade</title>
+<style>
+:root{--bg:#14100c;--fg:#f0e8dc;--dim:#a89880}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#toolbar{width:100%;max-width:640px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px}
+#toolbar b{font-size:17px;letter-spacing:2px}
+button{background:#2c2318;color:var(--fg);border:1px solid #57462f;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover:not(:disabled){background:#3b2f20}
+button:disabled{opacity:.35;cursor:default}
+section{width:100%;max-width:640px;padding:0 14px 24px}
+.hidden{display:none!important}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:5}
+#obox{background:#221a10;border:1px solid #57462f;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px}
+h1{font-size:24px;margin:4px 0}
+.dim{color:var(--dim)}
+kbd{background:#2c2318;border:1px solid #57462f;border-radius:4px;padding:1px 6px;font-family:inherit}
+#hud{display:flex;gap:16px;align-items:center;margin:8px 0;color:var(--dim);flex-wrap:wrap}
+#hud b{color:var(--fg)}
+#grid{display:grid;grid-template-columns:repeat(10,min(44px,9.2vw));grid-auto-rows:min(44px,9.2vw);border:2px solid #57462f;border-radius:6px;user-select:none;touch-action:none}
+.cell{display:flex;align-items:center;justify-content:center;font-size:clamp(15px,5.2vw,26px)}
+.wall{background:#3a2f20}
+.floor{background:#181410}
+.plate{background:#181410}
+.plate::after{content:"◉";color:#c8902a;font-size:18px}
+.crate{background:#181410}
+.crate::after{content:"▣";color:#d8a850}
+.onplate{background:#241c10}
+.onplate::after{content:"▣";color:#7de07d}
+.play{background:#181410}
+.play::after{content:"☻";color:#88b8e8;font-size:22px}
+.lvbtn{margin:3px;width:44px}
+#lvrow{display:flex;flex-wrap:wrap;gap:2px;margin:10px 0}
+</style>
+</head>
+<body>
+<div id="toolbar"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a><button id="btnMenu">Menu</button><b>CRATE CASCADE</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+
+<section id="sMenu">
+ <h1>Crate Cascade</h1>
+ <p class="dim">Ten hand-cut cellars. Push every crate onto a pressure plate — one at a time, never pull, never wedge one in a corner. Undo is unlimited.</p>
+ <ul class="keys" style="list-style:none;padding:0;line-height:2.1">
+  <li><kbd>&larr;&uarr;&darr;&rarr;</kbd> or <kbd>WASD</kbd> move &amp; push &nbsp; <kbd>U</kbd> undo &nbsp; <kbd>R</kbd> reset</li>
+  <li>Touch: drag across the cellar to move &amp; push — or tap the next square</li>
+ </ul>
+ <div id="lvrow"></div>
+</section>
+
+<section id="sPlay" class="hidden">
+ <div id="hud">
+  <span>Level <b id="hLv">1</b>/10</span><span>Moves <b id="hMoves">0</b></span>
+  <span>Pushes <b id="hPushes">0</b></span><span>Par <b id="hPar">0</b></span>
+  <span>Best <b id="hBest">–</b></span>
+  <button id="btnUndo">Undo</button><button id="btnReset">Reset</button>
+ </div>
+ <div id="grid"></div>
+</section>
+
+<div id="overlay" class="hidden"><div id="obox">
+ <h2 id="ovTitle">Cellar cleared!</h2>
+ <p id="ovMsg" class="dim"></p>
+ <button id="btnNext">Next cellar</button> <button id="btnOverMenu">Menu</button>
+</div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const SFX=(()=>{
+ let ctx=null,muted=localStorage.getItem("cs2_sound")==="off";
+ function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
+ function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
+ return{
+  step(){b(260,.03,"square",.04)},
+  push(){b(140,.06,"square",.09)},
+  place(){b(700,.08,"triangle",.1)},
+  win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>b(f,.16,"triangle",.13),i*110))},
+  toggle(){muted=!muted;localStorage.setItem("cs2_sound",muted?"off":"on");return muted},
+  isMuted(){return muted}
+ };
+})();
+
+const LEVELS=[
+{par:3,map:["##########","#        #","#   .    #","#   $    #","#   @    #","#        #","#        #","##########"]},
+{par:12,map:["##########","#        #","# $.$    #","# ...    #","#  @     #","#        #","#        #","##########"]},
+{par:8,map:["##########","#       .#","#      $#","#  @     #","#        #","#        #","#        #","##########"]},
+{par:10,map:["##########","#    .   #","#    #   #","#  $ #   #","#  @ #   #","#    #   #","#        #","##########"]},
+{par:9,map:["##########","#        #","#   $    #","#    #####","#   .    #","#  @     #","#        #","##########"]},
+{par:20,map:["##########","#        #","# $   $  #","#  ...   #","# @      #","#        #","#        #","##########"]},
+{par:8,map:["##########","#        #","#     .  #","#  ###   #","#  $     #","#  @     #","#        #","##########"]},
+{par:16,map:["##########","#        #","# $      #","#        #","#      . #","#  @     #","#        #","##########"]},
+{par:8,map:["##########","#        #","#  $. $. #","#        #","#   @    #","#        #","#        #","##########"]},
+{par:12,map:["##########","#        #","#  $$$   #","#  ...   #","#   @    #","#        #","#        #","##########"]}
+];
+const W=10,H=8;
+let lvl=0,walls=new Set(),plates=new Set(),crates=new Set(),player={x:0,y:0};
+let moves=0,pushes=0,undo=[],won=false,curScreen="sMenu";
+let done=+(localStorage.getItem("cc2_done")||0)||0;
+let best={};try{best=JSON.parse(localStorage.getItem("cc2_best")||"{}")||{}}catch(e){best={}}
+
+function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
+ if(n==="sMenu")buildLvRow()}
+function showOverlay(t,m){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;$("#overlay").classList.remove("hidden")}
+function hideOverlay(){$("#overlay").classList.add("hidden")}
+
+function buildLvRow(){const row=$("#lvrow");row.innerHTML="";
+ LEVELS.forEach((_,i)=>{const btn=document.createElement("button");btn.className="lvbtn";
+  btn.textContent=i+1;btn.disabled=(i+1>done+1);
+  if(best[i+1])btn.title="best "+best[i+1][0]+" moves / "+best[i+1][1]+" pushes";
+  btn.addEventListener("click",()=>startLevel(i));row.appendChild(btn)})}
+
+function loadLevel(i){const L=LEVELS[i];lvl=i;
+ walls=new Set();plates=new Set();crates=new Set();moves=0;pushes=0;undo=[];won=false;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const ch=L.map[y][x];const k=x+","+y;
+  if(ch==="#")walls.add(k);
+  else if(ch===".")plates.add(k);
+  else if(ch==="$")crates.add(k);
+  else if(ch==="*"){plates.add(k);crates.add(k)}
+  else if(ch==="@"||ch==="+")player={x,y}}
+ render()}
+function startLevel(i){loadLevel(i);hideOverlay();show("sPlay");hud()}
+function resetLevel(){loadLevel(lvl);hud()}
+
+function snapshot(){undo.push({p:{...player},c:[...crates]})}
+function doUndo(){if(!undo.length||won)return;const s=undo.pop();player=s.p;crates=new Set(s.c);
+ const L=LEVELS[lvl];moves=Math.max(0,moves-1);render();hud()}
+function move(dx,dy){if(curScreen!=="sPlay"||won)return;
+ const nx=player.x+dx,ny=player.y+dy,k=nx+","+ny;
+ if(walls.has(k))return;
+ if(crates.has(k)){const bk=(nx+dx)+","+(ny+dy);
+  if(walls.has(bk)||crates.has(bk))return;
+  snapshot();crates.delete(k);crates.add(bk);player={x:nx,y:ny};moves++;pushes++;
+  SFX.push();if(plates.has(bk))SFX.place();
+ }else{snapshot();player={x:nx,y:ny};moves++;SFX.step()}
+ render();hud();checkWin()}
+function checkWin(){for(const k of plates)if(!crates.has(k))return;
+ won=true;
+ const n=lvl+1;
+ if(!best[n]||moves+pushes<best[n][0]+best[n][1])best[n]=[moves,pushes];
+ localStorage.setItem("cc2_best",JSON.stringify(best));
+ if(done<lvl+1){done=lvl+1;localStorage.setItem("cc2_done",String(done))}
+ SFX.win();
+ const extra=lvl+1<LEVELS.length?"Next cellar unlocked.":"";
+ showOverlay("Cellar "+n+" cleared!",moves+" moves · "+pushes+" pushes (par "+LEVELS[lvl].par+") "+extra)}
+function nextLevel(){if(lvl+1<LEVELS.length)startLevel(lvl+1);else show("sMenu")}
+
+function render(){const g=$("#grid");g.innerHTML="";
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=x+","+y,d=document.createElement("div");d.className="cell";
+  if(walls.has(k))d.classList.add("wall");
+  else if(crates.has(k))d.classList.add(plates.has(k)?"onplate":"crate");
+  else if(player.x===x&&player.y===y)d.classList.add("play");
+  else if(plates.has(k))d.classList.add("plate");
+  else d.classList.add("floor");
+  g.appendChild(d)}}
+function hud(){const n=lvl+1;$("#hLv").textContent=n;$("#hMoves").textContent=moves;$("#hPushes").textContent=pushes;
+ $("#hPar").textContent=LEVELS[lvl].par;
+ $("#hBest").textContent=best[n]?best[n][0]+"/"+best[n][1]:"–"}
+
+document.addEventListener("keydown",e=>{
+ if(curScreen!=="sPlay")return;
+ const K=e.key;
+ let dx=null,dy=null;
+ if(K==="ArrowLeft"||K==="a"||K==="A")dx=-1,dy=0;
+ else if(K==="ArrowRight"||K==="d"||K==="D")dx=1,dy=0;
+ else if(K==="ArrowUp"||K==="w"||K==="W")dx=0,dy=-1;
+ else if(K==="ArrowDown"||K==="s"||K==="S")dx=0,dy=1;
+ if(dx!==null){e.preventDefault();move(dx,dy);return}
+ if(K==="u"||K==="U"){doUndo();return}
+ if(K==="r"||K==="R"){resetLevel();return}
+ if(K==="Enter"&&won)nextLevel()});
+$("#grid").addEventListener("click",e=>{
+ const i=[...$("#grid").children].indexOf(e.target);if(i<0)return;
+ const x=i%W,y=Math.floor(i/W),dx=x-player.x,dy=y-player.y;
+ if(Math.abs(dx)+Math.abs(dy)===1)move(dx,dy)});
+// Touch: drag across the cellar — each cell-width of drag steps one square
+// (pushing crates too). The origin resets per step, so one drag chains moves.
+let gActive=false,gX=0,gY=0;
+$("#grid").addEventListener("pointerdown",e=>{if(curScreen!=="sPlay"||won)return;gActive=true;gX=e.clientX;gY=e.clientY;e.preventDefault()});
+$("#grid").addEventListener("pointermove",e=>{if(!gActive||won)return;
+ const cs=$("#grid").getBoundingClientRect().width/W;
+ const dx=e.clientX-gX,dy=e.clientY-gY;
+ if(Math.abs(dx)>cs||Math.abs(dy)>cs){const horiz=Math.abs(dx)>Math.abs(dy);
+  move(horiz?Math.sign(dx):0,horiz?0:Math.sign(dy));gX=e.clientX;gY=e.clientY}});
+addEventListener("pointerup",()=>gActive=false);
+addEventListener("pointercancel",()=>gActive=false);
+$("#btnUndo").addEventListener("click",doUndo);
+$("#btnReset").addEventListener("click",resetLevel);
+$("#btnNext").addEventListener("click",nextLevel);
+$("#btnOverMenu").addEventListener("click",()=>show("sMenu"));
+$("#btnMenu").addEventListener("click",()=>show("sMenu"));
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
+$("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+buildLvRow();
+</script>
+</body>
+</html>

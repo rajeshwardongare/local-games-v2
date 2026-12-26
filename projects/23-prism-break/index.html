@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prism Break</title>
+<style>
+:root{--bg:#0b0d14;--fg:#e2e6f0;--dim:#8290a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#toolbar{width:100%;max-width:520px;display:flex;gap:10px;align-items:center;padding:10px 14px}
+#toolbar b{font-size:17px;letter-spacing:2px}
+button{background:#1b2233;color:var(--fg);border:1px solid #34405c;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover{background:#242e46}
+section{width:100%;max-width:520px;padding:0 14px 24px}
+.hidden{display:none!important}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:5}
+#obox{background:#141a28;border:1px solid #34405c;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px}
+h1{font-size:24px;margin:4px 0}
+.dim{color:var(--dim)}
+kbd{background:#1b2233;border:1px solid #34405c;border-radius:4px;padding:1px 6px;font-family:inherit}
+#hud{display:flex;gap:16px;margin:8px 0;color:var(--dim);flex-wrap:wrap}
+#hud b{color:var(--fg);font-size:16px}
+canvas{background:#0d1220;border:1px solid #2a3a58;border-radius:6px;width:min(420px,96vw);height:auto;touch-action:none}
+ul.keys{list-style:none;padding:0;line-height:2.1}
+</style>
+</head>
+<body>
+<div id="toolbar"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a><button id="btnMenu">Menu</button><b>PRISM BREAK</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+
+<section id="sMenu">
+ <h1>Prism Break</h1>
+ <p class="dim">A beam of light, one paddle, and tiers of glass that shatter on contact. Bounce the prism up through every tier — and catch the boosts that fall when bricks break.</p>
+ <ul class="keys">
+  <li><kbd>&larr;</kbd> / <kbd>→</kbd> or mouse / finger — move the paddle</li>
+  <li><kbd>Space</kbd> or tap — launch the beam</li>
+  <li><kbd>P</kbd> pause</li>
+ </ul>
+ <p>Brick 10 × tier · boost catch +50 · tier clear +250. Best score: <b id="mBest">0</b></p>
+ <button id="btnPlay">Play</button>
+</section>
+
+<section id="sPlay" class="hidden">
+ <div id="hud"><span>Score <b id="hScore">0</b></span><span>Tier <b id="hTier">1</b></span>
+ <span>Lives <b id="hLives">3</b></span><span>Best <b id="hBest">0</b></span><span class="dim" id="hEvent"></span></div>
+ <canvas id="cv" width="420" height="560"></canvas>
+ <p class="dim" style="text-align:center;margin-top:6px;font-size:.8rem">Move: arrows / A D / mouse / drag &middot; launch: Space or tap &middot; P pauses.</p>
+</section>
+
+<div id="overlay" class="hidden"><div id="obox">
+ <h2 id="ovTitle">Game over</h2>
+ <p id="ovMsg" class="dim"></p>
+ <button id="btnAgain">Play again</button> <button id="btnOverMenu">Menu</button>
+</div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const SFX=(()=>{
+ let ctx=null,muted=localStorage.getItem("pb_sound")==="off";
+ function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
+ function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
+ return{
+  bounce(){b(300,.04,"square",.07)},
+  brick(row){b(440+row*45,.06,"square",.11)},
+  crack(){b(220,.05,"sawtooth",.08)},
+  power(){[520,780,1040].forEach((f,i)=>setTimeout(()=>b(f,.09,"triangle",.12),i*70))},
+  drain(){b(240,.25,"sawtooth",.12);setTimeout(()=>b(120,.3,"sawtooth",.12),160)},
+  clear(){[440,550,660,880].forEach((f,i)=>setTimeout(()=>b(f,.12,"triangle",.12),i*90))},
+  over(){b(200,.4,"sawtooth",.14);setTimeout(()=>b(100,.5,"sawtooth",.14),220)},
+  toggle(){muted=!muted;localStorage.setItem("pb_sound",muted?"off":"on");return muted},
+  isMuted(){return muted}
+ };
+})();
+
+const cv=$("#cv"),c2=cv.getContext("2d");
+const W=420,H=560,PADH=12,PADY=532,BR=7;
+let ball=null,pad={x:W/2-35,w:70},bricks=[],drops=[];
+let lives=3,tier=1,score=0,broken=0;
+let state="menu",paused=false,wideT=0,slowT=0;
+let best=+(localStorage.getItem("pb_best")||0)||0;
+let curScreen="sMenu";
+const COLORS=["#e06060","#e0a050","#e0d050","#60c060","#50a0e0","#9070e0","#c060d0","#d06080"];
+
+function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
+ if(n==="sMenu")$("#mBest").textContent=best}
+function showOverlay(t,m){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;$("#overlay").classList.remove("hidden")}
+function hud(){$("#hScore").textContent=score;$("#hTier").textContent=tier;$("#hLives").textContent=lives;$("#hBest").textContent=best}
+function ev(t){$("#hEvent").textContent=t}
+
+function beamSpeed(){return Math.min(420,240+20*(tier-1)+12*Math.floor(broken/10))}
+function buildTier(){
+ bricks=[];const cols=8,rows=Math.min(3+tier,7),bw=(W-20)/cols;
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const hp=tier>=3&&((r*3+c)%5===0)?2:1;
+  bricks.push({x:10+c*bw+3,y:44+r*22+2,w:bw-6,h:14,hp:hp,row:r});
+ }
+}
+function serve(){ball={x:pad.x+pad.w/2,y:PADY-16,vx:0,vy:0};state="serve";ev("")}
+function launch(){
+ if(state!=="serve")return;
+ const sp=beamSpeed(),a=(50+Math.random()*40)*Math.PI/180,dir=Math.random()<.5?-1:1;
+ ball.vx=dir*sp*Math.cos(a)*.7;ball.vy=-sp*Math.sin(a);
+ const m=Math.hypot(ball.vx,ball.vy);ball.vx*=sp/m;ball.vy*=sp/m;
+ state="play";SFX.bounce();ev("")}
+function startGame(){lives=3;score=0;tier=1;broken=0;wideT=0;slowT=0;paused=false;
+ pad.w=70;pad.x=W/2-pad.w/2;buildTier();serve();show("sPlay");hud()}
+
+function applyDrop(d){
+ score+=50;SFX.power();
+ if(d.type==="W"){pad.w=110;pad.x=Math.max(0,Math.min(W-pad.w,pad.x));wideT=12;ev("Wide paddle! +50")}
+ else if(d.type==="S"){if(slowT<=0&&ball){const m=Math.hypot(ball.vx,ball.vy);if(m>0){ball.vx*=.75;ball.vy*=.75}}slowT=10;ev("Slow beam! +50")}
+ else{lives=Math.min(5,lives+1);ev("Extra life! +50")}
+ hud()}
+function maybeDrop(bk){if(Math.random()<.12){const types=["W","S","L","W","S"];drops.push({x:bk.x+bk.w/2,y:bk.y+bk.h,vy:130,type:types[Math.floor(Math.random()*types.length)]})}}
+
+function physics(dt){
+ const sub=3,h=dt/sub;
+ for(let s=0;s<sub;s++){
+  // effects timers
+  if(wideT>0){wideT-=h;if(wideT<=0){pad.w=70;pad.x=Math.max(0,Math.min(W-pad.w,pad.x));ev("")}}
+  if(slowT>0){slowT-=h;if(slowT<=0&&ball){const m=Math.hypot(ball.vx,ball.vy);if(m>0){ball.vx*=1/.75;ball.vy*=1/.75}}}
+  if(state==="serve"&&ball){ball.x=pad.x+pad.w/2;ball.y=PADY-16}
+  if(state!=="play"){break}
+  if(ball){
+   ball.x+=ball.vx*h;ball.y+=ball.vy*h;
+   // walls
+   if(ball.x<BR){ball.x=BR;ball.vx=Math.abs(ball.vx);SFX.bounce()}
+   if(ball.x>W-BR){ball.x=W-BR;ball.vx=-Math.abs(ball.vx);SFX.bounce()}
+   if(ball.y<BR){ball.y=BR;ball.vy=Math.abs(ball.vy);SFX.bounce()}
+   // paddle
+   if(ball.vy>0&&ball.y+BR>=PADY&&ball.y<PADY+PADH+BR&&ball.x>=pad.x-BR&&ball.x<=pad.x+pad.w+BR){
+    const off=Math.max(-1,Math.min(1,(ball.x-(pad.x+pad.w/2))/(pad.w/2)));
+    const ang=off*60*Math.PI/180,sp=Math.hypot(ball.vx,ball.vy);
+    ball.vx=sp*Math.sin(ang);ball.vy=-sp*Math.cos(ang);ball.y=PADY-BR;SFX.bounce()}
+   // bricks
+   let broke=false;
+   for(const bk of bricks){
+    const cx=Math.max(bk.x,Math.min(ball.x,bk.x+bk.w)),cy=Math.max(bk.y,Math.min(ball.y,bk.y+bk.h));
+    let dx=ball.x-cx,dy=ball.y-cy;const d2=dx*dx+dy*dy;
+    if(d2>=BR*BR)continue;
+    let nx,ny;
+    if(d2===0){ // dead center: push out the nearest face
+     const l=ball.x-bk.x,r2=bk.x+bk.w-ball.x,t=ball.y-bk.y,bo=bk.y+bk.h-ball.y,m=Math.min(l,r2,t,bo);
+     if(m===t){nx=0;ny=-1;ball.y=bk.y-BR}else if(m===bo){nx=0;ny=1;ball.y=bk.y+bk.h+BR}
+     else if(m===l){nx=-1;ny=0;ball.x=bk.x-BR}else{nx=1;ny=0;ball.x=bk.x+bk.w+BR}
+    }else{const d=Math.sqrt(d2);nx=dx/d;ny=dy/d;ball.x=cx+nx*BR;ball.y=cy+ny*BR}
+    const vn=ball.vx*nx+ball.vy*ny;
+    if(vn<0){ball.vx-=2*vn*nx;ball.vy-=2*vn*ny}
+    bk.hp--;
+    if(bk.hp<=0){score+=10*tier;broken++;maybeDrop(bk);SFX.brick(bk.row);ev("+"+(10*tier));broke=true}
+    else{SFX.crack();ev("Cracked")}
+   }
+   if(broke)bricks=bricks.filter(b2=>b2.hp>0);
+   // drops
+   for(const d of drops){
+    d.y+=d.vy*h;
+    if(d.y+8>=PADY&&d.y<=PADY+PADH+10&&d.x>=pad.x-10&&d.x<=pad.x+pad.w+10){applyDrop(d);d.dead=true}
+    if(d.y>H+20)d.dead=true;
+   }
+   drops=drops.filter(d=>!d.dead);
+   // drain
+   if(ball.y>H+BR*2){
+    lives--;SFX.drain();
+    if(lives<=0){state="over";
+     if(score>best){best=score;localStorage.setItem("pb_best",String(best))}
+     SFX.over();showOverlay("Game over","Score "+score+" · Best "+best);hud()}
+    else{serve();hud();ev("Beam lost — "+lives+" left")}
+    break}
+   // tier cleared
+   if(bricks.length===0){score+=250;SFX.clear();tier++;broken=0;buildTier();serve();hud();ev("Tier cleared! +250")}
+  }
+ }
+}
+
+function draw(){
+ c2.fillStyle="#0d1220";c2.fillRect(0,0,W,H);
+ for(const bk of bricks){
+  c2.fillStyle=COLORS[bk.row%COLORS.length];c2.fillRect(bk.x,bk.y,bk.w,bk.h);
+  if(bk.hp>1){c2.strokeStyle="#e8e8f0";c2.lineWidth=1.5;c2.strokeRect(bk.x+.5,bk.y+.5,bk.w-1,bk.h-1)}
+ }
+ for(const d of drops){
+  const col=d.type==="W"?"#50a0e0":d.type==="S"?"#9070e0":"#60c060";
+  c2.fillStyle=col;c2.beginPath();c2.arc(d.x,d.y,9,0,7);c2.fill();
+  c2.fillStyle="#0d1220";c2.font="700 10px sans-serif";c2.textAlign="center";
+  c2.fillText(d.type,d.x,d.y+3.5);c2.textAlign="start"}
+ // paddle
+ c2.fillStyle="#4a6cb0";c2.fillRect(pad.x,PADY,pad.w,PADH);
+ c2.fillStyle="#8ab0e8";c2.fillRect(pad.x,PADY,pad.w,3);
+ // ball
+ if(ball){
+  c2.fillStyle="#d8e0f0";c2.beginPath();c2.arc(ball.x,ball.y,BR,0,7);c2.fill();
+  c2.fillStyle="rgba(255,255,255,.5)";c2.beginPath();c2.arc(ball.x-2,ball.y-2,2.5,0,7);c2.fill()}
+ if(state==="serve"){
+  if(Date.now()%1200<700){c2.fillStyle="#a8b4cc";c2.font="700 13px sans-serif";c2.textAlign="center";
+   c2.fillText("SPACE or TAP to launch the beam",W/2,PADY-40);c2.textAlign="start"}}
+ if(paused){
+  c2.fillStyle="rgba(0,0,0,.55)";c2.fillRect(0,0,W,H);
+  c2.fillStyle="#e2e6f0";c2.font="700 22px sans-serif";c2.textAlign="center";
+  c2.fillText("PAUSED",W/2,H/2);c2.textAlign="start"}
+}
+let last=0;
+function frame(t){requestAnimationFrame(frame);
+ if(curScreen!=="sPlay")return;
+ const dt=Math.min(.04,(t-last)/1000);last=t;
+ if(!paused){
+  const dir=(mR?1:0)-(mL?1:0);
+  if(dir)pad.x=Math.max(0,Math.min(W-pad.w,pad.x+dir*460*dt));
+  physics(dt)}
+ draw()}
+requestAnimationFrame(frame);
+
+let mL=false,mR=false;
+document.addEventListener("keydown",e=>{
+ if(curScreen!=="sPlay")return;
+ const k=e.key;
+ if(k==="ArrowLeft"||k==="a"||k==="A"){e.preventDefault();mL=true}
+ else if(k==="ArrowRight"||k==="l"||k==="L"){e.preventDefault();mR=true}
+ else if(k===" "){e.preventDefault();if(state==="serve")launch()}
+ else if(k==="p"||k==="P"){if(state==="serve"||state==="play")paused=!paused}
+});
+document.addEventListener("keyup",e=>{
+ const k=e.key;
+ if(k==="ArrowLeft"||k==="a"||k==="A")mL=false;
+ else if(k==="ArrowRight"||k==="l"||k==="L")mR=false});
+
+function cvX(e){const r=cv.getBoundingClientRect();return(e.clientX-r.left)*W/r.width}
+function movePadTo(x){pad.x=Math.max(0,Math.min(W-pad.w,x-pad.w/2))}
+cv.addEventListener("pointermove",e=>{if(curScreen!=="sPlay")return;movePadTo(cvX(e))});
+cv.addEventListener("pointerdown",e=>{if(curScreen!=="sPlay")return;e.preventDefault();movePadTo(cvX(e));if(state==="serve")launch()});
+
+// keep Space away from focused buttons
+document.querySelectorAll("button").forEach(b=>b.addEventListener("click",e=>e.currentTarget.blur()));
+$("#btnPlay").addEventListener("click",startGame);
+$("#btnAgain").addEventListener("click",startGame);
+$("#btnOverMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
+$("#btnMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
+$("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+</script>
+</body>
+</html>

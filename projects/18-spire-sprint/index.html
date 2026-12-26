@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spire Sprint</title>
+<style>
+:root{--bg:#120c08;--fg:#f0e4d4;--dim:#a89078}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#toolbar{width:100%;max-width:520px;display:flex;gap:10px;align-items:center;padding:10px 14px}
+#toolbar b{font-size:17px;letter-spacing:2px}
+button{background:#2a1d12;color:var(--fg);border:1px solid #5c4228;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover{background:#3a2a18}
+section{width:100%;max-width:520px;padding:0 14px 24px}
+.hidden{display:none!important}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:5}
+#obox{background:#20160c;border:1px solid #5c4228;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px}
+h1{font-size:24px;margin:4px 0}
+.dim{color:var(--dim)}
+kbd{background:#2a1d12;border:1px solid #5c4228;border-radius:4px;padding:1px 6px;font-family:inherit}
+#hud{display:flex;gap:16px;margin:8px 0;color:var(--dim)}
+#hud b{color:var(--fg);font-size:16px}
+canvas{background:#0e0a06;border:1px solid #4a3620;border-radius:6px}
+ul.keys{list-style:none;padding:0;line-height:2.1}
+</style>
+</head>
+<body>
+<div id="toolbar"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a><button id="btnMenu">Menu</button><b>SPIRE SPRINT</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+
+<section id="sMenu">
+ <h1>Spire Sprint</h1>
+ <p class="dim">Ride an updraft up the inside of a ruined spire. Hold to burn upward, release to fall. Thread each stone band's arrow-slit gap — clip the stone and the ember goes out.</p>
+ <ul class="keys">
+  <li>Hold <kbd>Space</kbd> or the <kbd>mouse</kbd> to rise · release to fall</li>
+  <li><kbd>Enter</kbd> restart after a crash</li>
+ </ul>
+ <p>Best altitude: <b id="mBest">0</b> courses</p>
+ <button id="btnPlay">Ascend</button>
+</section>
+
+<section id="sPlay" class="hidden">
+ <div id="hud"><span>Altitude <b id="hFl">0</b></span><span>Sparks <b id="hSp">0</b></span><span>Best <b id="hBest">0</b></span></div>
+ <canvas id="cv" width="400" height="540"></canvas>
+</section>
+
+<div id="overlay" class="hidden"><div id="obox">
+ <h2 id="ovTitle">Out!</h2>
+ <p id="ovMsg" class="dim"></p>
+ <button id="btnAgain">Again</button> <button id="btnOverMenu">Menu</button>
+</div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const SFX=(()=>{
+ let ctx=null,muted=localStorage.getItem("ss_sound")==="off";
+ function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
+ function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
+ return{
+  pass(){b(620,.06,"triangle",.1);setTimeout(()=>b(760,.06,"triangle",.09),50)},
+  spark(){b(980,.05,"sine",.09)},
+  crash(){b(130,.4,"sawtooth",.18)},
+  toggle(){muted=!muted;localStorage.setItem("ss_sound",muted?"off":"on");return muted},
+  isMuted(){return muted}
+ };
+})();
+
+const cv=$("#cv"),c2=cv.getContext("2d"),W=400,H=540,BR=11;
+let by=0,vby=0,bands=[],sparks=[],trail=[];
+let fl=0,sp=0,dead=true,thrust=false,t=0;
+let best=+(localStorage.getItem("ss_best")||0)||0;
+let curScreen="sMenu";
+
+function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
+ if(n==="sMenu")$("#mBest").textContent=best}
+function showOverlay(t,m){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;$("#overlay").classList.remove("hidden")}
+
+function genBands(){let k=bands.length;
+ while(bands.length<fl+4){const yB=-(280+k*170);const gw=Math.max(76,152-k*6);
+  const gx=20+Math.random()*(W-40-gw);
+  bands.push({y:yB,gx,gw,passed:false});
+  sparks.push({x:gx+gw/2,y:yB+55,got:false});
+  k++}}
+function startGame(){by=0;vby=0;bands=[];sparks=[];trail=[];fl=0;sp=0;dead=false;t=0;genBands();
+ show("sPlay");hideOverlayIf();hud()}
+function hideOverlayIf(){$("#overlay").classList.add("hidden")}
+function hud(){$("#hFl").textContent=fl;$("#hSp").textContent=sp;$("#hBest").textContent=best}
+function die(){if(dead)return;dead=true;SFX.crash();
+ if(fl>best){best=fl;localStorage.setItem("ss_best",String(fl))}
+ showOverlay("Out!","Reached "+fl+" courses · Best "+best);hud()}
+
+function camY(){return by-380}
+function update(dt){
+ if(dead)return;
+ vby+=(thrust?-1500:1150)*dt;
+ vby=Math.max(-430,Math.min(540,vby));
+ const prevY=by;by+=vby*dt;t+=dt;
+ trail.push({x:200,y:by,a:1});if(trail.length>24)trail.shift();
+ genBands();
+ for(const bd of bands){
+  if(!bd.passed&&prevY>bd.y&&by<=bd.y){ // crossed upward
+   if(200>bd.gx+BR&&200<bd.gx+bd.gw-BR){bd.passed=true;fl++;SFX.pass();hud()}
+   else{die();return}}
+  if(!bd.passed&&prevY<bd.y&&by>=bd.y){ // smashed into a band from below
+   if(200>bd.gx+BR&&200<bd.gx+bd.gw-BR){}else{die();return}}}
+ for(const s of sparks){if(!s.got&&Math.abs(s.y-by)<26&&Math.abs(s.x-200)<20){s.got=true;sp+=5;SFX.spark();hud()}}
+}
+function draw(){
+ const cy=camY();
+ c2.fillStyle="#0e0a06";c2.fillRect(0,0,W,H);
+ // spire walls
+ c2.fillStyle="#1c140c";c2.fillRect(0,0,14,H);c2.fillRect(W-14,0,14,H);
+ for(const bd of bands){const sy=bd.y-cy;if(sy<-40||sy>H+40)continue;
+  c2.fillStyle=bd.passed?"#3a2a18":"#6a4c28";
+  c2.fillRect(14,sy-7,bd.gx-14,14);
+  c2.fillRect(bd.gx+bd.gw,sy,W-14-(bd.gx+bd.gw),14);
+  // slit light
+  const a=.25+.15*Math.sin(t*3+bd.gx);
+  c2.fillStyle="rgba(255,200,90,"+a.toFixed(3)+")";c2.fillRect(bd.gx,sy-7,bd.gw,14)}
+ for(const s of sparks){if(s.got)continue;const sy=s.y-cy;if(sy<-20||sy>H+20)continue;
+  c2.fillStyle="#ffd860";c2.beginPath();c2.arc(s.x,sy,5+2*Math.sin(t*5+s.x),0,7);c2.fill()}
+ for(let i=0;i<trail.length;i++){const tr=trail[i],sy=tr.y-cy;
+  c2.fillStyle="rgba(255,140,40,"+(i/trail.length*.4).toFixed(3)+")";
+  c2.beginPath();c2.arc(200,sy+BR,5+i/2,0,7);c2.fill()}
+ const py=by-cy;
+ c2.fillStyle="#ff8c28";c2.beginPath();c2.arc(200,py,BR,0,7);c2.fill();
+ c2.fillStyle="#ffe8a0";c2.beginPath();c2.arc(200,py,5,0,7);c2.fill();
+ if(thrust){c2.fillStyle="rgba(255,90,20,.6)";c2.beginPath();
+  c2.moveTo(193,py+10);c2.lineTo(200,py+26+(vby<-50?10:0));c2.lineTo(207,py+10);c2.fill()}
+}
+let last=0;
+function frame(ts){requestAnimationFrame(frame);
+ if(curScreen!=="sPlay")return;
+ const dt=Math.min(.04,(ts-last)/1000);last=ts;
+ update(dt);draw()}
+requestAnimationFrame(frame);
+
+document.addEventListener("keydown",e=>{
+ if(curScreen!=="sPlay")return;
+ if(e.key===" "){e.preventDefault();thrust=true}
+ if(e.key==="Enter"&&dead)startGame()});
+document.addEventListener("keyup",e=>{if(e.key===" ")thrust=false});
+cv.addEventListener("mousedown",e=>{e.preventDefault();thrust=true});
+cv.addEventListener("touchstart",e=>{e.preventDefault();thrust=true},{passive:false});
+document.addEventListener("mouseup",()=>{thrust=false});
+document.addEventListener("touchend",()=>{thrust=false});
+$("#btnPlay").addEventListener("click",startGame);
+$("#btnAgain").addEventListener("click",startGame);
+$("#btnOverMenu").addEventListener("click",()=>show("sMenu"));
+$("#btnMenu").addEventListener("click",()=>show("sMenu"));
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
+$("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+hud();
+</script>
+</body>
+</html>

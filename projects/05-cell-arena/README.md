@@ -1,0 +1,36 @@
+# Cell Arena — Conway's Game of Life duel
+
+Open `index.html` directly. One file, fully offline, no assets or network.
+
+## Premise
+One shared 40×22 lattice, two colours. Green is yours, red is the foe.
+Living cells follow standard Life survival rules; **a new birth takes the
+majority colour of its three parents** — so crowding an empty cell with your
+cells captures it, and the same goes for the enemy.
+
+## How to play
+- Pick a difficulty (Chill / Standard / Ruthless — the AI's energy income).
+- You and the foe both start with a single block. Patterns cost ⚡; you gain
+  ⚡ per tick plus a little per cell you hold, so territory pays for itself.
+- Click a pattern in the tray, aim with the mouse (ghost preview turns red
+  when illegal), click to drop it **in your left half only**. `R` rotates.
+- Catalogue: block 1⚡ (still life), blinker 2⚡ / toad 2⚡ (oscillators),
+  glider 3⚡ / LWSS 4⚡ (spaceships — rotate them toward the enemy),
+  R-pentomino 6⚡ (chaotic methuselah, a coin flip for both sides).
+- Win by wiping red off the board, or by holding more cells at tick 240.
+  Pause with `space`; speed button runs the sim at 1×/2×/4×.
+
+## Design notes
+- The simulation is a strict per-tick synchronous double-buffered step at
+  8 ticks/s base; placement happens between ticks in the same frame, so you
+  can never desync the board.
+- Extinction is permanent: a colour with zero cells can never be born again
+  (births need parents), so the win check is exact, not heuristic.
+- The AI aims spaceships toward your half and drops cheap oscillators along
+  its front line, with a per-tick energy budget.
+- Win/loss record persists in `localStorage` (`ca_wins`, `ca_losses`);
+  Web Audio SFX toggle under `ca_sound`.
+
+## Ideas if extended
+Shared-energy mode, pattern unlocks per difficulty, a "quiescence" bonus
+when your region stops changing.

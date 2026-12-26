@@ -1,0 +1,31 @@
+# Windshot (31)
+
+Archery range shooter — charge the bow, read the wind, ring the target.
+
+## Controls
+
+- **Pointer move / ↑ W ↓ S** — aim the bow (±72° clamp)
+- **Hold Click or Space** — charge power (1 s to full) · **release** — shoot
+- **Enter / Space / D** (menu) — start normal / daily · **any key** (results) — retry · **ESC** — menu
+
+## Rules
+
+- One arrow in flight at a time; 5 arrows per level, then level up.
+- Wind re-rolls every shot (random 360° direction + speed); it accelerates the arrow mid-flight alongside gravity (430 px/s²) and drag (0.15/s).
+- Hit scoring: bullseye (≤12% of target radius) = 10, outer rings 9→1 by distance from center. Miss (ground / overshoot / off-canvas) = lose a life.
+- Level scaling: wind 16+8·lvl+jitter (cap 130) · target radius 32−2·lvl (min 13) · distance 230+24·lvl+jitter · targets drift vertically from level 3.
+- Lives = 3 misses → game over; score vs best shown on the results screen.
+
+## Storage keys
+
+- `ws_best` — best score (normal mode)
+- `ws_daily_<date>` — best score for today's seeded run
+
+## Implementation notes
+
+- Canvas 640×600; single `<script>`; no build, no dependencies, no network.
+- Arrow physics (semi-implicit Euler per frame): `vx += (windAx − vx·drag)·dt`, `vy += (gravity + windAy − vy·drag)·dt`. Wind acceleration = speed × 1.5 in the rolled direction.
+- Daily mode: Mulberry32 seeded from FNV-1a of the date + `'ws_'` prefix; every rng draw happens in `rollWind`/`rollTarget`, so flight is fully deterministic and daily runs reproduce.
+- dt clamped to 0.05 s (tab-return safe); audio synthesized via lazy Web Audio oscillators; localStorage guarded (`loadNum` validates type/range, `saveNum` try/catch).
+- Charge gated while an arrow is in flight; `keyup`/`pointerup` release works from anywhere (window-level listeners).
+- `← Back to Launcher` link to `../../index.html`; wrap pointerdown ignores BUTTON/A targets.

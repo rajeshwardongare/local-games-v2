@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circuit Flow</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0b0b14; color:#e8e6f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+  #wrap { position:relative; width:560px; height:600px; }
+  canvas { display:block; background:#0e0e18; border:1px solid #2a2a40; border-radius:8px; }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:rgba(8,8,16,0.88); border-radius:8px; text-align:center; padding:24px; }
+  #overlay.hidden { display:none; }
+  h1 { font-size:42px; letter-spacing:4px; background:linear-gradient(135deg,#00d9ff,#7d6ff0); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; }
+  h1.win { background:none; -webkit-text-fill-color:#39ff88; }
+  .sub { color:#9a98b0; font-size:15px; line-height:1.7; }
+  .btnrow { margin-top:18px; display:flex; gap:12px; }
+  button { padding:10px 22px; background:#1e1e30; color:#e8e6f0; border:1px solid #7d6ff0; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; }
+  button:hover { background:#7d6ff0; color:#fff; }
+  .score-line { color:#ffcc00; font-size:20px; margin-top:12px; }
+  .stars-line { color:#ffd24d; font-size:30px; margin-top:8px; letter-spacing:6px; }
+  .hint { color:#7a7890; font-size:13px; margin-top:10px; }
+  #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:6px 12px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
+  #home-btn:hover { background:#7d6ff0; color:#fff; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <a id="home-btn" href="../../index.html">← Back to Launcher</a>
+  <canvas id="game" width="560" height="600"></canvas>
+  <div id="overlay">
+    <h1 id="ov-title">CIRCUIT FLOW</h1>
+    <div class="sub" id="ov-sub">Rotate the wires until current reaches every node.<br>Click a pipe to turn it · right-click turns back · ESC menu</div>
+    <div class="btnrow" id="ov-btns">
+      <button id="btn-play">&#9654; PLAY</button>
+      <button id="btn-daily">DAILY</button>
+    </div>
+    <div class="score-line" id="ov-score" style="display:none"></div>
+    <div class="stars-line" id="ov-stars" style="display:none"></div>
+    <div class="hint" id="ov-hint" style="display:none"></div>
+  </div>
+</div>
+<script>
+'use strict';
+/* ===== CONSTANTS ===== */
+const CW=560, CH=600, CELL=64, HUD=60;
+const BIT_U=1, BIT_R=2, BIT_D=4, BIT_L=8;
+const DIRS=[{dx:0,dy:-1,bit:BIT_U,opp:BIT_D},{dx:1,dy:0,bit:BIT_R,opp:BIT_L},{dx:0,dy:1,bit:BIT_D,opp:BIT_U},{dx:-1,dy:0,bit:BIT_L,opp:BIT_R}];
+function rotMask(m,k){ for(let i=0;i<k;i++){ m=((m<<1)|(m>>3))&15; } return m; }
+function popcount(m){ let c=0; while(m){ c+=m&1; m>>=1; } return c; }
+function sizeFor(level){ return level<=3?5:(level<=6?6:7); }
+function sinkCountFor(level){ return Math.min(5,2+Math.floor(level/2)); }
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+
+/* ===== PRNG ===== */
+function fnv1a(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193); } return h>>>0; }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+/* ===== AUDIO (synthesized, lazy) ===== */
+let actx=null;
+function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } return actx; }
+function tone(freq,dur,type,vol,slideTo){ const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; o.frequency.setValueAtTime(freq,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t0+dur); g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
+const sfx={
+  rotate(){ tone(420,0.04,'square',0.08); },
+  link(){ tone(660,0.07,'triangle',0.12); tone(990,0.06,'triangle',0.10); },
+  win(){ tone(520,0.10,'triangle',0.13); setTimeout(function(){ tone(660,0.10,'triangle',0.13); },110); setTimeout(function(){ tone(880,0.10,'triangle',0.13); },220); setTimeout(function(){ tone(1320,0.18,'triangle',0.14); },330); },
+  chirp(){ tone(880,0.05,'square',0.08); }
+};
+
+/* ===== STORAGE (guarded) ===== */
+function loadNum(key,dflt){ try{ const raw=localStorage.getItem(key); if(raw===null) return dflt; const v=JSON.parse(raw); return (typeof v==='number'&&isFinite(v)&&v>=0)?v:dflt; }catch(e){ return dflt; } }
+function saveNum(key,v){ try{ localStorage.setItem(key,String(v)); }catch(e){} }
+function loadStars(){ try{ const raw=localStorage.getItem('cf_stars'); if(raw===null) return []; const v=JSON.parse(raw); if(!Array.isArray(v)) return []; return v.map(function(s){ return (typeof s==='number'&&isFinite(s)&&s>=0)?s:0; }); }catch(e){ return []; } }
+function saveStars(){ try{ localStorage.setItem('cf_stars',JSON.stringify(G.stars)); }catch(e){} }
+
+/* ===== DOM ===== */
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+const overlay=document.getElementById('overlay'), ovTitle=document.getElementById('ov-title'), ovSub=document.getElementById('ov-sub');
+const ovBtns=document.getElementById('ov-btns'), ovScore=document.getElementById('ov-score'), ovStars=document.getElementById('ov-stars'), ovHint=document.getElementById('ov-hint');
+const btnPlay=document.getElementById('btn-play'), btnDaily=document.getElementById('btn-daily');
+
+/* ===== STATE ===== */
+const G={
+  screen:'menu', mode:'normal', rng:Math.random,
+  cols:0, rows:0, cells:null, sourceIdx:-1, sinks:[], powered:null, sinksReached:0,
+  moves:0, par:0, level:1, stars:[], dailyStars:0,
+  lastTime:0
+};
+/* ===== POWER FLOW (pure — reused by generator for solved-check) ===== */
+function powerFlow(solved,rot,type,n,srcIdx,sinks,cols,rows){
+  const mask=function(i){ return type[i]==='pipe'?rotMask(solved[i],rot[i]):solved[i]; };
+  const powered=new Array(n).fill(false);
+  const stack=[srcIdx]; powered[srcIdx]=true;
+  let reached=0;
+  while(stack.length){
+    const cur=stack.pop();
+    const x=cur%cols, y=(cur/cols)|0;
+    for(let b=0;b<4;b++){
+      const d=DIRS[b];
+      const nx=x+d.dx, ny=y+d.dy;
+      if(nx<0||ny<0||nx>=cols||ny>=rows) continue;
+      const ni=ny*cols+nx;
+      if(powered[ni]) continue;
+      const m1=mask(cur), m2=mask(ni);
+      if((m1&d.bit)&&(m2&d.opp)){
+        powered[ni]=true;
+        stack.push(ni);
+        if(sinks.indexOf(ni)>=0) reached++;
+      }
+    }
+  }
+  return {powered:powered, reached:reached};
+}
+function computePower(){ const r=powerFlow(G.solved,G.rot,G.type,G.cols*G.rows,G.sourceIdx,G.sinks,G.cols,G.rows); G.powered=r.powered; G.sinksReached=r.reached; }
+
+/* ===== PUZZLE GENERATION — solvability guaranteed by spanning tree ===== */
+function genPuzzle(cols,rows,rng,level){
+  const n=cols*rows;
+  const solved=new Array(n).fill(0);
+  const type=new Array(n).fill('pipe');
+  const rot=new Array(n).fill(0);
+  const sx=Math.floor(cols/2), sy=Math.floor(rows/2), srcIdx=sy*cols+sx;
+  const visited=new Array(n).fill(false);
+  const frontier=[];
+  visited[srcIdx]=true; type[srcIdx]='source';
+  function pushFrom(idx){
+    const x=idx%cols, y=(idx/cols)|0;
+    for(const d of DIRS){
+      const nx=x+d.dx, ny=y+d.dy;
+      if(nx<0||ny<0||nx>=cols||ny>=rows) continue;
+      const ni=ny*cols+nx;
+      if(!visited[ni]) frontier.push({from:idx,to:ni});
+    }
+  }
+  pushFrom(srcIdx);
+  const target=Math.min(n-1,Math.floor(n*(0.45+0.03*level))+3);
+  let added=0;
+  while(frontier.length>0&&added<target){
+    const i=Math.floor(rng()*frontier.length);
+    const e=frontier.splice(i,1)[0];
+    if(visited[e.to]) continue;
+    visited[e.to]=true;
+    const fx=e.from%cols, fy=(e.from/cols)|0, tx=e.to%cols, ty=(e.to/cols)|0;
+    const d=DIRS.find(function(dd){return dd.dx===tx-fx&&dd.dy===ty-fy;});
+    solved[e.from]|=d.bit;
+    solved[e.to]|=d.opp;
+    added++;
+    pushFrom(e.to);
+  }
+  // BFS distances (adjacency over visited cells) to place sinks far from source
+  const dist=new Array(n).fill(-1);
+  const q=[srcIdx]; dist[srcIdx]=0;
+  while(q.length){
+    const cur=q.shift();
+    const x=cur%cols, y=(cur/cols)|0;
+    for(const d of DIRS){
+      const nx=x+d.dx, ny=y+d.dy;
+      if(nx<0||ny<0||nx>=cols||ny>=rows) continue;
+      const ni=ny*cols+nx;
+      if(visited[ni]&&dist[ni]<0){ dist[ni]=dist[cur]+1; q.push(ni); }
+    }
+  }
+  const leaves=[];
+  for(let i=0;i<n;i++){ if(visited[i]&&i!==srcIdx&&popcount(solved[i])===1) leaves.push({i:i,d:dist[i]}); }
+  leaves.sort(function(a,b){ return b.d-a.d; });
+  const pool=Math.max(sinkCountFor(level),Math.ceil(sinkCountFor(level)*1.6));
+  const cand=leaves.slice(0,pool);
+  for(let i=cand.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); const t=cand[i]; cand[i]=cand[j]; cand[j]=t; }
+  const sinks=[];
+  const want=Math.min(sinkCountFor(level),cand.length);
+  for(let i=0;i<want;i++){ sinks.push(cand[i].i); type[cand[i].i]='sink'; }
+  for(let i=0;i<n;i++){ if(!visited[i]) type[i]='empty'; }
+  // Scramble pipes; re-scramble if accidentally already solved
+  const nSolved=n;
+  let tries=0;
+  do{
+    for(let i=0;i<nSolved;i++){ if(type[i]==='pipe') rot[i]=Math.floor(rng()*4); }
+    tries++;
+  }while(tries<20&&powerFlow(solved,rot,type,nSolved,srcIdx,sinks,cols,rows).reached===sinks.length);
+  return {solved:solved, rot:rot, type:type, sinks:sinks, sourceIdx:srcIdx};
+}
+
+/* ===== PAR (min CW clicks from scramble back to solved) ===== */
+function computePar(){
+  let par=0; const n=G.cols*G.rows;
+  for(let i=0;i<n;i++){
+    if(G.type[i]!=='pipe') continue;
+    const disp=rotMask(G.solved[i],G.rot[i]);
+    let k=4;
+    for(let j=0;j<4;j++){ if(rotMask(disp,j)===G.solved[i]){ k=j; break; } }
+    if(k<4) par+=k;
+  }
+  return par;
+}
+
+/* ===== LEVEL / GAME FLOW ===== */
+function setupLevel(level){
+  const cols=sizeFor(level), rows=sizeFor(level);
+  const p=genPuzzle(cols,rows,G.rng,level);
+  G.cols=cols; G.rows=rows;
+  G.solved=p.solved; G.rot=p.rot; G.type=p.type; G.sinks=p.sinks; G.sourceIdx=p.sourceIdx;
+  G.moves=0; G.par=computePar();
+  computePower();
+}
+function starsFor(moves,par){ return moves<=par?3:(moves<=Math.ceil(par*1.5)?2:1); }
+function winLevel(){
+  const st=starsFor(G.moves,G.par);
+  G.screen='over';
+  if(G.mode==='daily'){
+    if(st>G.dailyStars){ G.dailyStars=st; saveNum('cf_daily_'+todayKey(),G.dailyStars); }
+    showOver('CIRCUIT COMPLETE',st,'Daily run · '+G.moves+' moves · par '+G.par,'Press any key for menu');
+    sfx.win();
+  }else{
+    const idx=G.level-1;
+    const prev=G.stars.length>idx?G.stars[idx]:0;
+    if(st>prev){ G.stars[idx]=st; saveStars(); }
+    saveNum('cf_level',G.level+1);
+    showOver('CIRCUIT COMPLETE',st,'Level '+G.level+' solved · '+G.moves+' moves · par '+G.par,'Press any key for next level');
+    sfx.win();
+  }
+}
+function startGame(mode){
+  G.mode=mode;
+  if(mode==='daily'){
+    G.rng=mulberry32(fnv1a('cf_'+todayKey()));
+    G.level=1; G.stars=[];
+    G.dailyStars=loadNum('cf_daily_'+todayKey(),0);
+  }else{
+    G.rng=Math.random;
+    G.stars=loadStars();
+    G.level=Math.max(1,loadNum('cf_level',1));
+    G.dailyStars=0;
+  }
+  setupLevel(G.level);
+  G.screen='play';
+  overlay.classList.add('hidden');
+  sfx.chirp();
+}
+/* ===== SCREENS ===== */
+function showMenu(){
+  G.screen='menu';
+  ovTitle.textContent='CIRCUIT FLOW'; ovTitle.classList.remove('win');
+  ovSub.style.display='';
+  ovSub.innerHTML='Rotate the wires until current reaches every node.<br>Click a pipe to turn it · right-click turns back · ESC menu';
+  ovBtns.style.display='flex';
+  ovScore.style.display='none'; ovStars.style.display='none'; ovHint.style.display='none';
+  const solved=G.stars.filter(function(s){return s>0;}).length;
+  if(G.cols>0){ ovScore.textContent='Level '+G.level+' · '+solved+' circuit'+(solved===1?'':'s')+' solved'; ovScore.style.display=''; }
+  overlay.classList.remove('hidden');
+}
+function showOver(title,stars,line,hint){
+  ovTitle.textContent=title; ovTitle.classList.add('win');
+  ovSub.style.display='none'; ovBtns.style.display='none';
+  ovScore.textContent=line; ovScore.style.display='';
+  let s=''; for(let i=0;i<3;i++) s+=i<stars?'★':'☆';
+  ovStars.textContent=s; ovStars.style.display='';
+  ovHint.textContent=hint; ovHint.style.display='';
+  overlay.classList.remove('hidden');
+}
+
+/* ===== ROTATION ===== */
+let suppressClick=false;
+function rotateTile(idx,dir){
+  const before=G.sinksReached;
+  G.rot[idx]=(G.rot[idx]+dir+4)%4;
+  G.moves++;
+  computePower();
+  sfx.rotate();
+  if(G.sinksReached===G.sinks.length){ winLevel(); return; }
+  if(G.sinksReached>before) sfx.link();
+}
+function hitTile(e){
+  const r=canvas.getBoundingClientRect();
+  const mx=(e.clientX-r.left)*(CW/r.width), my=(e.clientY-r.top)*(CH/r.height);
+  const ox=(CW-G.cols*CELL)/2, oy=HUD+16;
+  const cx=Math.floor((mx-ox)/CELL), cy=Math.floor((my-oy)/CELL);
+  if(cx<0||cy<0||cx>=G.cols||cy>=G.rows) return -1;
+  return cy*G.cols+cx;
+}
+canvas.addEventListener('click',function(e){
+  if(suppressClick){ suppressClick=false; return; }
+  if(G.screen!=='play') return;
+  const idx=hitTile(e);
+  if(idx>=0&&G.type[idx]==='pipe') rotateTile(idx,1);
+});
+canvas.addEventListener('contextmenu',function(e){
+  e.preventDefault();
+  if(suppressClick){ suppressClick=false; return; }
+  if(G.screen!=='play') return;
+  const idx=hitTile(e);
+  if(idx>=0&&G.type[idx]==='pipe') rotateTile(idx,-1);
+});
+
+/* ===== DRAW ===== */
+function draw(now){
+  ctx.clearRect(0,0,CW,CH);
+  ctx.fillStyle='#0e0e18'; ctx.fillRect(0,0,CW,CH);
+  ctx.textBaseline='middle';
+  ctx.font='13px Segoe UI, sans-serif'; ctx.fillStyle='#9a98b0';
+  ctx.fillText('LEVEL '+G.level,12,24);
+  ctx.fillText('MOVES '+G.moves+'  ·  PAR '+G.par,CW/2-70,24);
+  ctx.fillText('LINKED '+G.sinksReached+'/'+G.sinks.length,CW-140,24);
+  if(G.mode==='daily'){ ctx.fillStyle='#ffd24d'; ctx.font='11px Segoe UI, sans-serif'; ctx.fillText('DAILY RUN',12,46); }
+  const ox=(CW-G.cols*CELL)/2, oy=HUD+16;
+  ctx.fillStyle='#10101c'; ctx.fillRect(ox-8,oy-8,G.cols*CELL+16,G.rows*CELL+16);
+  const pulse=0.5+0.5*Math.sin(now*0.004);
+  const n=G.cols*G.rows;
+  for(let i=0;i<n;i++){
+    const t=G.type[i];
+    if(t==='empty') continue;
+    const x=ox+(i%G.cols)*CELL, y=oy+((i/G.cols)|0)*CELL;
+    const cx=x+CELL/2, cy=y+CELL/2;
+    ctx.fillStyle='#141422'; ctx.fillRect(x+1,y+1,CELL-2,CELL-2);
+    const mask=t==='pipe'?rotMask(G.solved[i],G.rot[i]):G.solved[i];
+    const on=G.powered[i];
+    let col;
+    if(t==='source') col='#ffd24d';
+    else if(t==='sink') col=on?'#39ff88':'#5a5a78';
+    else col=on?'#00d9ff':'#4a4a66';
+    ctx.strokeStyle=col; ctx.lineWidth=10; ctx.lineCap='round';
+    if(on){ ctx.shadowColor=col; ctx.shadowBlur=10+6*pulse; } else ctx.shadowBlur=0;
+    for(let b=0;b<4;b++){
+      if(mask&DIRS[b].bit){
+        const d=DIRS[b];
+        ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+d.dx*CELL/2,cy+d.dy*CELL/2); ctx.stroke();
+      }
+    }
+    ctx.beginPath(); ctx.arc(cx,cy,6,0,Math.PI*2); ctx.fillStyle=col; ctx.fill();
+    if(t==='source'){
+      ctx.beginPath(); ctx.arc(cx,cy,16,0,Math.PI*2);
+      ctx.strokeStyle='#ffd24d'; ctx.lineWidth=3; ctx.stroke();
+      ctx.fillStyle='rgba(255,210,77,0.22)'; ctx.fill();
+    }
+    if(t==='sink'){
+      ctx.beginPath(); ctx.arc(cx,cy,16,0,Math.PI*2);
+      ctx.strokeStyle=col; ctx.lineWidth=3; ctx.stroke();
+      if(on){ ctx.fillStyle=col; ctx.globalAlpha=0.28; ctx.fill(); ctx.globalAlpha=1; }
+    }
+    ctx.shadowBlur=0;
+  }
+}
+
+/* ===== LOOP ===== */
+let lastT=0;
+function loop(now){
+  const dt=Math.min(0.05,Math.max(0,(now-lastT)/1000)); lastT=now; // dt clamped — tab-return safe
+  if(G.cols>0&&G.solved) draw(now);
+  requestAnimationFrame(loop);
+}
+
+/* ===== INPUT ===== */
+document.addEventListener('keydown',function(e){
+  if(G.screen==='menu'){
+    if(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'){ e.preventDefault(); startGame('normal'); }
+    else if(e.code==='KeyD'){ e.preventDefault(); startGame('daily'); }
+  }else if(G.screen==='over'){
+    if(!e.repeat){
+      e.preventDefault();
+      if(G.mode==='daily'){ showMenu(); }
+      else{ G.level++; setupLevel(G.level); G.screen='play'; overlay.classList.add('hidden'); sfx.chirp(); }
+    }
+  }else if(G.screen==='play'){
+    if(e.code==='KeyR'&&G.mode==='normal'&&!e.repeat){ e.preventDefault(); setupLevel(G.level); sfx.chirp(); }
+    else if(e.code==='Escape'){ e.preventDefault(); showMenu(); }
+  }
+});
+btnPlay.addEventListener('click',function(){ startGame('normal'); });
+btnDaily.addEventListener('click',function(){ startGame('daily'); });
+const wrap=document.getElementById('wrap');
+wrap.addEventListener('pointerdown',function(e){
+  if(e.target.tagName==='BUTTON'||e.target.tagName==='A') return; // don't swallow overlay button or home-link clicks
+  if(G.screen==='menu'){ startGame('normal'); }
+  else if(G.screen==='over'){
+    suppressClick=true;
+    if(G.mode==='daily'){ showMenu(); }
+    else{ G.level++; setupLevel(G.level); G.screen='play'; overlay.classList.add('hidden'); }
+  }
+});
+
+/* ===== INIT ===== */
+showMenu();
+lastT=performance.now();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

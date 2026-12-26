@@ -1,0 +1,30 @@
+# Lumen Maze
+
+Pac-Man-style maze chase on a procedurally generated, braided maze. Eat every lumen-dot to clear the level while four wraiths hunt you; grab power flares to turn the hunt around. Open `index.html` in a browser to play.
+
+## Controls
+- **Arrow keys / WASD** — move (direction held between steps; turns apply at cell boundaries)
+- **Enter / Space** or the PLAY button — normal run
+- **D** or the DAILY button — daily run (same maze + dot layout for everyone today)
+- **ESC** — back to the menu
+- On game over: **any key** restarts, **ESC** returns to the menu
+
+## Rules
+- Eat all dots to clear the level — score carries over, maze regenerates, speed increases.
+- A wraith touch costs one of three lives and resets positions.
+- Power flares (the four big pulsing dots) make wraiths flee and edible for 8 seconds; eating wraiths in one window pays 100, 200, 400, then 800.
+- Wraiths cycle between scatter (corner patrol) and chase (BFS toward you); frightened wraiths wander randomly.
+
+## Storage keys (localStorage)
+- `lm_best` — best score, normal mode
+- `lm_daily_YYYY-MM-DD` — best score for that day's daily run
+
+All storage reads are try/catch-wrapped with type validation; corrupt or blocked storage falls back to defaults instead of killing the script.
+
+## Implementation notes
+- Single file, canvas rendering, zero network dependencies.
+- Maze: recursive-backtracker carve on the odd-cell lattice, then ~6% of interior walls braided out to create loops (chase routes, no dead-end traps everywhere).
+- Wraith AI: BFS distance maps — chase re-floods from the player each step, scatter uses four pre-flooded corner maps, fright picks random legal moves. No reversing unless forced.
+- Movement is discrete cell-steps with interpolated drawing; `dt` is clamped (max 50 ms) so a backgrounded tab never fast-forwards the maze. Swap-collisions (player and wraith exchanging cells) are detected.
+- Daily mode: FNV-1a hash of the date seeds a mulberry32 PRNG driving maze, dots, and flares.
+- Sound is synthesized Web Audio (oscillators + gain envelopes), AudioContext created lazily on first gesture.

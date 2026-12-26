@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Space Invaders</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            touch-action: none;
+        }
+        #game-container {
+            position: relative;
+            width: min(800px, 96vw, 128vh); /* scales to phone screens, keeps 4:3 */
+            aspect-ratio: 4 / 3;
+            background-color: #000;
+            border: 2px solid #333;
+            touch-action: none;
+        }
+        canvas { display: block; width: 100%; height: 100%; }
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 10;
+        }
+        #overlay.hidden { display: none; }
+        h1 {
+            font-size: clamp(26px, 7vw, 48px);
+            color: #fff;
+            text-shadow: 4px 4px 0px #6a00ff, -2px -2px 0px #00d9ff;
+            margin-bottom: 20px;
+            letter-spacing: 4px;
+        }
+        .subtitle {
+            font-size: clamp(13px, 3.6vw, 18px);
+            color: #aaa;
+            text-align: center;
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+        .point-info {
+            font-size: 14px;
+            color: #ffcc00;
+            text-align: center;
+            margin-top: 15px;
+        }
+        #mystery-ufo-point { color: #ff6b9d; font-weight: bold; }
+        .home-btn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background: #00d9ff;
+            color: #000;
+            border: none;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .home-btn:hover {
+            background: #6a00ff;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+        <div id="overlay">
+            <h1 id="title-text">SPACE INVADERS</h1>
+            <p class="subtitle" id="subtitle-text">
+                Drag to Move · ← → keys work too<br>
+                Tap to Shoot · SPACE works too<br>
+                ESC to Quit<br><br>
+                Destroy all aliens before they reach you!<br>
+                Each wave gets faster and harder...<br><br>
+                Press any key or click to start
+            </p>
+            <div class="point-info" id="points-display"></div>
+            <button class="home-btn" id="home-btn" style="display:none;">← Back to Launcher</button>
+        </div>
+    </div>
+
+<script>
+/**
+ * Space Invaders Clone (game #26)
+ * A single-file implementation using HTML5 Canvas and vanilla JavaScript
+ */
+
+// ==================== GAME CONSTANTS ====================
+const CANVAS_WIDTH = 800;
+const CANVAS_HEIGHT = 600;
+const FPS_MAX_DT = 0.05; // Clamp delta time after tab switches
+
+const SPRITE_SCALE = 2;
+const PLAYER_WIDTH = 13 * SPRITE_SCALE;   // 26
+const PLAYER_HEIGHT = 12 * SPRITE_SCALE;  // 24
+const PLAYER_SPEED = 300;                 // px / second
+
+const ALIEN_ROWS = 5;
+const ALIEN_COLS = 11;
+const ALIEN_PADDING = 22;
+const ALIEN_WIDTH = 15 * SPRITE_SCALE;    // 30
+const ALIEN_HEIGHT = 7 * SPRITE_SCALE;    // 14
+const ALIEN_BASE_SPEED = 45;              // px / second
+const ALIEN_DROP_Y = 22;
+const ALIEN_START_Y = 75;
+
+const BULLET_WIDTH = 4;
+const BULLET_HEIGHT = 12;
+const PLAYER_BULLET_SPEED = -450;
+const ALIEN_BULLET_SPEED = 200;
+const MAX_PLAYER_BULLETS = 3;
+const MAX_ALIEN_BULLETS = 5;
+const ALIEN_SHOOT_CHANCE = 0.45;          // Expected shots per second
+
+const EXPLOSION_LIFETIME = 0.5;
+const PARTICLE_LIFETIME = 0.5;
+
+// ==================== GAME STATE ====================
+const state = {
+    canvas: null,
+    ctx: null,
+    running: false,
+    score: 0,
+    wave: 1,
+
+    player: null,
+    aliens: [],
+    playerBullets: [],
+    alienBullets: [],
+    explosions: [],
+    particles: [],
+    stars: [],
+
+    alienDirection: 1, // 1 = right, -1 = left
+    lastTime: 0,
+    gameOver: false,
+    waveCleared: false,
+};
+
+const keys = {};
+
+// ==================== SPRITE DEFINITIONS ====================
+const ALIEN_SPRITES = {
+    row0: [
+        "          X     ",
+        "         XX     ",
+        "       XXX   XX ",
+        "      X      XX ",
+        "       XXX   XX ",
+        "         XX     ",
+        "          X     "
+    ],
+    row1: [
+        "           XX   ",
+        "          XX  XX",
+        "         XX   XX",
+        "        X      X",
+        "        X      X",
+        "       X        ",
+        "      XXXXX     "
+    ],
+    row2: [
+        "            XX  ",
+        "           XX XX",
+        "          XX XX ",
+        "         X   X  ",
+        "         X   X  ",
+        "        X       ",
+        "       XXXXXX   "
+    ]
+};
+
+/** Convert a sprite array into a flat pixel buffer with its dimensions. */
+function createSpriteBuffer(sprite) {
+    const height = sprite.length;
+    const width = sprite[0].length;
+    const data = new Uint8Array(width * height);
+
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            data[y * width + x] = sprite[y][x] === 'X' ? 1 : 0;
+        }
+    }
+    return { width, height, data };
+}
+
+const ALIEN_BUFFERS = {
+    row0: createSpriteBuffer(ALIEN_SPRITES.row0),
+    row1: createSpriteBuffer(ALIEN_SPRITES.row1),
+    row2: createSpriteBuffer(ALIEN_SPRITES.row2)
+};
+
+const PLAYER_SPRITE = [
+    "             ",
+    "     X       ",
+    "    XXX      ",
+    "   XX  X     ",
+    "  X    X     ",
+    "   XX  X     ",
+    "  X    X     ",
+    "   XX  X     ",
+    "    X        ",
+    "   XXX       ",
+    "         XXX ",
+    "      XXX    "
+];
+const PLAYER_BUFFER = createSpriteBuffer(PLAYER_SPRITE);
+
+function drawSprite(buffer, x, y, scale, color) {
+    const ctx = state.ctx;
+    ctx.fillStyle = color;
+    for (let i = 0; i < buffer.data.length; i++) {
+        if (buffer.data[i]) {
+            const row = Math.floor(i / buffer.width);
+            const col = i % buffer.width;
+            ctx.fillRect(x + col * scale, y + row * scale, scale, scale);
+        }
+    }
+}
+
+// ==================== CLASSES ====================
+
+class Player {
+    constructor() {
+        this.width = PLAYER_WIDTH;
+        this.height = PLAYER_HEIGHT;
+        this.x = CANVAS_WIDTH / 2 - this.width / 2;
+        this.y = CANVAS_HEIGHT - this.height - 14;
+        this.alive = true;
+    }
+
+    handleInput(dt) {
+        if (!this.alive) return;
+
+        if (keys.ArrowLeft) this.x -= PLAYER_SPEED * dt;
+        if (keys.ArrowRight) this.x += PLAYER_SPEED * dt;
+        this.x = Math.max(0, Math.min(CANVAS_WIDTH - this.width, this.x));
+    }
+
+    getRect() {
+        // Inset hitbox so near misses feel fair.
+        return {
+            x: this.x + 4, y: this.y + 3,
+            width: this.width - 8, height: this.height - 6
+        };
+    }
+
+    draw() {
+        if (!this.alive) return;
+        drawSprite(PLAYER_BUFFER, this.x, this.y, SPRITE_SCALE, '#00ff00');
+
+        // Flashing engine glow.
+        if (Math.random() > 0.5) {
+            const ctx = state.ctx;
+            ctx.fillStyle = '#ffaa00';
+            ctx.beginPath();
+            ctx.arc(this.x + this.width / 2, this.y + this.height, 5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+}
+
+class Alien {
+    constructor(row, col) {
+        this.row = row;
+        this.col = col;
+        this.width = ALIEN_WIDTH;
+        this.height = ALIEN_HEIGHT;
+        this.alive = true;
+        this.frameTimer = Math.random() * 0.3;
+
+        const formationWidth = ALIEN_COLS * (ALIEN_WIDTH + ALIEN_PADDING) - ALIEN_PADDING;
+        const startX = (CANVAS_WIDTH - formationWidth) / 2;
+        this.x = startX + col * (ALIEN_WIDTH + ALIEN_PADDING);
+        this.y = ALIEN_START_Y + row * (ALIEN_HEIGHT + ALIEN_PADDING);
+        this.spriteKey = ['row2', 'row1', 'row0', 'row1', 'row2'][row % 5];
+    }
+
+    getRect() {
+        return { x: this.x, y: this.y, width: this.width, height: this.height };
+    }
+
+    update(dt) {
+        this.frameTimer += dt;
+    }
+
+    draw(ctx) {
+        // Alternate two frames for simple animation.
+        const frame = Math.floor(this.frameTimer * 6) % 2;
+        const key = frame === 0 ? this.spriteKey : (
+            this.spriteKey === 'row0' ? 'row1' : 'row0'
+        );
+        const colors = { row0: '#ff44aa', row1: '#44ddff', row2: '#ffdd44' };
+        drawSprite(ALIEN_BUFFERS[key], this.x, this.y, SPRITE_SCALE, colors[key]);
+    }
+}
+
+class Bullet {
+    constructor(x, y, isPlayerBullet) {
+        this.x = x;
+        this.y = y;
+        this.width = BULLET_WIDTH;
+        this.height = BULLET_HEIGHT;
+        this.isPlayerBullet = isPlayerBullet;
+        this.speed = isPlayerBullet ? PLAYER_BULLET_SPEED : ALIEN_BULLET_SPEED;
+        this.dead = false;
+    }
+
+    update(dt) {
+        this.y += this.speed * dt;
+        if (this.y + this.height < 0 || this.y > CANVAS_HEIGHT) {
+            this.dead = true;
+        }
+    }
+
+    getRect() {
+        return { x: this.x, y: this.y, width: this.width, height: this.height };
+    }
+
+    draw(ctx) {
+        ctx.fillStyle = this.isPlayerBullet ? '#00ffff' : '#ff3333';
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+    }
+}
+
+class Explosion {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.age = 0;
+        this.maxAge = EXPLOSION_LIFETIME;
+        this.dead = false;
+    }
+
+    update(dt) {
+        this.age += dt;
+        if (this.age >= this.maxAge) this.dead = true;
+    }
+
+    draw(ctx) {
+        const progress = Math.min(1, this.age / this.maxAge);
+        const radius = 6 + progress * 26;
+        const green = Math.max(0, Math.floor(220 - progress * 180));
+
+        ctx.strokeStyle = `rgba(255, ${green}, 0, ${1 - progress})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (progress < 0.6) {
+            ctx.fillStyle = `rgba(255, 255, 180, ${1 - progress})`;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, Math.max(2, radius / 3), 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+}
+
+// ==================== GAME FUNCTIONS ====================
+
+function rectsOverlap(a, b) {
+    return !(b.x > a.x + a.width ||
+             b.x + b.width < a.x ||
+             b.y > a.y + a.height ||
+             b.y + b.height < a.y);
+}
+
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
+function spawnExplosion(x, y) {
+    state.explosions.push(new Explosion(x, y));
+    for (let i = 0; i < 8; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 60 + Math.random() * 120;
+        state.particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            age: 0,
+            maxAge: PARTICLE_LIFETIME
+        });
+    }
+}
+
+function setupAlienGrid() {
+    state.aliens = [];
+    const rows = Math.min(ALIEN_ROWS, 5);
+    for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < ALIEN_COLS; col++) {
+            state.aliens.push(new Alien(row, col));
+        }
+    }
+    state.alienDirection = 1;
+}
+
+function makeStars() {
+    state.stars = [];
+    for (let i = 0; i < 90; i++) {
+        state.stars.push({
+            x: Math.random() * CANVAS_WIDTH,
+            y: Math.random() * CANVAS_HEIGHT,
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+}
+
+function moveAliens(dt) {
+    if (state.aliens.length === 0) return;
+
+    const speed = ALIEN_BASE_SPEED * (1 + (state.wave - 1) * 0.2);
+    const step = speed * dt * state.alienDirection;
+    for (const alien of state.aliens) alien.x += step;
+
+    const hitEdge = state.aliens.some(
+        a => a.x <= 0 || a.x + a.width >= CANVAS_WIDTH
+    );
+    if (hitEdge) {
+        state.alienDirection *= -1;
+        for (const alien of state.aliens) {
+            alien.x = clamp(alien.x, 0, CANVAS_WIDTH - alien.width);
+            alien.y += ALIEN_DROP_Y;
+        }
+    }
+}
+
+function maybeAlienShoot(dt) {
+    if (state.alienBullets.length >= MAX_ALIEN_BULLETS) return;
+    if (Math.random() >= ALIEN_SHOOT_CHANCE * dt) return;
+    if (state.aliens.length === 0) return;
+
+    // Fire from the lowest alien in a random column.
+    const column = Math.floor(Math.random() * ALIEN_COLS);
+    const candidates = state.aliens.filter(a => a.col === column);
+    const shooter = candidates.length
+        ? candidates.reduce((lowest, a) => a.y > lowest.y ? a : lowest)
+        : state.aliens[0];
+
+    const bulletX = shooter.x + shooter.width / 2 - BULLET_WIDTH / 2;
+    state.alienBullets.push(
+        new Bullet(bulletX, shooter.y + shooter.height, false)
+    );
+}
+
+function shoot() {
+    if (!state.running || state.gameOver || state.waveCleared) return;
+    if (!state.player.alive) return;
+    if (state.playerBullets.length >= MAX_PLAYER_BULLETS) return;
+
+    const x = state.player.x + state.player.width / 2 - BULLET_WIDTH / 2;
+    state.playerBullets.push(new Bullet(x, state.player.y - BULLET_HEIGHT, true));
+}
+
+function gameOver() {
+    state.gameOver = true;
+    showGameOverScreen();
+}
+
+function startNextWave() {
+    state.wave++;
+    setupAlienGrid();
+    state.player.x = CANVAS_WIDTH / 2 - state.player.width / 2;
+    state.player.alive = true;
+    state.playerBullets = [];
+    state.alienBullets = [];
+    state.explosions = [];
+    state.particles = [];
+    state.waveCleared = false;
+    state.running = true;
+    overlay.classList.add('hidden');
+}
+
+function updateUI(ctx) {
+    ctx.fillStyle = '#ffff00';
+    ctx.font = '22px Courier New';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Score: ${state.score}`, 12, 28);
+
+    ctx.fillStyle = '#ff8800';
+    ctx.textAlign = 'right';
+    ctx.fillText(`Wave: ${state.wave}`, CANVAS_WIDTH - 12, 28);
+    ctx.textAlign = 'left';
+}
+
+function drawStars(ctx, time) {
+    for (const star of state.stars) {
+        const alpha = 0.25 + 0.25 * Math.sin(time * 0.003 + star.phase);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.fillRect(star.x, star.y, 2, 2);
+    }
+}
+
+function draw(ctx, time) {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    if (!state.running) return;
+
+    drawStars(ctx, time);
+
+    for (const explosion of state.explosions) explosion.draw(ctx);
+
+    for (const particle of state.particles) {
+        const alpha = Math.max(0, 1 - particle.age / particle.maxAge);
+        ctx.fillStyle = `rgba(255, 170, 0, ${alpha})`;
+        ctx.fillRect(particle.x, particle.y, 3, 3);
+    }
+
+    state.player.draw();
+    for (const alien of state.aliens) alien.draw(ctx);
+    for (const bullet of state.playerBullets) bullet.draw(ctx);
+    for (const bullet of state.alienBullets) bullet.draw(ctx);
+
+    updateUI(ctx);
+}
+
+function update(dt) {
+    if (!state.running || state.gameOver || state.waveCleared) return;
+
+    state.player.handleInput(dt);
+    moveAliens(dt);
+    maybeAlienShoot(dt);
+
+    for (const alien of state.aliens) alien.update(dt);
+
+    // Player bullets vs aliens.
+    for (let i = state.playerBullets.length - 1; i >= 0; i--) {
+        const bullet = state.playerBullets[i];
+        bullet.update(dt);
+        if (bullet.dead) {
+            state.playerBullets.splice(i, 1);
+            continue;
+        }
+
+        for (let j = state.aliens.length - 1; j >= 0; j--) {
+            const alien = state.aliens[j];
+            if (rectsOverlap(bullet.getRect(), alien.getRect())) {
+                bullet.dead = true;
+                state.aliens.splice(j, 1);
+                state.score += 10 * state.wave;
+                spawnExplosion(
+                    alien.x + alien.width / 2,
+                    alien.y + alien.height / 2
+                );
+                break;
+            }
+        }
+        if (bullet.dead) state.playerBullets.splice(i, 1);
+    }
+
+    // Alien bullets vs player.
+    for (let i = state.alienBullets.length - 1; i >= 0; i--) {
+        const bullet = state.alienBullets[i];
+        bullet.update(dt);
+        if (bullet.dead) {
+            state.alienBullets.splice(i, 1);
+            continue;
+        }
+
+        if (state.player.alive && rectsOverlap(bullet.getRect(), state.player.getRect())) {
+            state.player.alive = false;
+            spawnExplosion(
+                state.player.x + state.player.width / 2,
+                state.player.y + state.player.height / 2
+            );
+            state.alienBullets.splice(i, 1);
+            gameOver();
+            return;
+        }
+    }
+
+    for (let i = state.explosions.length - 1; i >= 0; i--) {
+        state.explosions[i].update(dt);
+        if (state.explosions[i].dead) state.explosions.splice(i, 1);
+    }
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.age += dt;
+        if (p.age >= p.maxAge) state.particles.splice(i, 1);
+    }
+
+    // Aliens reaching the player or the bottom of the screen.
+    for (const alien of state.aliens) {
+        if (rectsOverlap(alien.getRect(), state.player.getRect()) ||
+            alien.y + alien.height >= CANVAS_HEIGHT - 20) {
+            gameOver();
+            return;
+        }
+    }
+
+    // Wave cleared.
+    if (state.aliens.length === 0) {
+        state.waveCleared = true;
+        showWinScreen();
+    }
+}
+
+// ==================== UI SCREENS ====================
+
+const overlay = document.getElementById('overlay');
+const titleText = document.getElementById('title-text');
+const subtitleText = document.getElementById('subtitle-text');
+const pointsDisplay = document.getElementById('points-display');
+const homeBtn = document.getElementById('home-btn');
+
+function showStartScreen() {
+    overlay.classList.remove('hidden');
+    titleText.textContent = 'SPACE INVADERS';
+    titleText.style.color = '#fff';
+    subtitleText.style.display = 'block';
+    pointsDisplay.style.display = 'none';
+    homeBtn.style.display = 'block';
+}
+
+function showGameOverScreen() {
+    overlay.classList.remove('hidden');
+    titleText.textContent = 'GAME OVER';
+    titleText.style.color = '#ff0000';
+    subtitleText.style.display = 'none';
+    pointsDisplay.style.display = 'block';
+    pointsDisplay.innerHTML =
+        `Final Score: <span style="color:#ffcc00; font-size:24px">${state.score}</span><br>` +
+        `<span style="font-size:14px">Press any key or click to play again</span>`;
+    homeBtn.style.display = 'block';
+}
+
+function showWinScreen() {
+    overlay.classList.remove('hidden');
+    titleText.textContent = 'WAVE CLEARED!';
+    titleText.style.color = '#00ff00';
+    subtitleText.style.display = 'none';
+    pointsDisplay.style.display = 'block';
+    pointsDisplay.innerHTML =
+        `Wave ${state.wave} complete!<br>Score: ` +
+        `<span style="color:#ffcc00; font-size:24px">${state.score}</span><br>` +
+        `<span style="font-size:14px">Press any key or click for the next wave</span>`;
+    homeBtn.style.display = 'block';
+}
+
+function initGame() {
+    state.running = true;
+    state.score = 0;
+    state.wave = 1;
+    state.player = new Player();
+    state.playerBullets = [];
+    state.alienBullets = [];
+    state.explosions = [];
+    state.particles = [];
+    state.gameOver = false;
+    state.waveCleared = false;
+    setupAlienGrid();
+    overlay.classList.add('hidden');
+    homeBtn.style.display = 'none';
+}
+
+function startOrAdvance() {
+    if (!state.running || state.gameOver) {
+        initGame();
+    } else if (state.waveCleared) {
+        startNextWave();
+    }
+}
+
+// ==================== EVENT HANDLERS ====================
+
+function handleKeyDown(e) {
+    if (['ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+    }
+    keys[e.code] = true;
+
+    if (e.code === 'Escape') {
+        if (state.running) {
+            state.running = false;
+            showStartScreen();
+        }
+        return;
+    }
+
+    if (e.repeat) return;
+
+    if (!state.running || state.gameOver || state.waveCleared) {
+        startOrAdvance();
+        return;
+    }
+
+    if (e.code === 'Space') shoot();
+}
+
+function handleKeyUp(e) {
+    keys[e.code] = false;
+}
+
+// ==================== MAIN LOOP ====================
+
+function gameLoop(timestamp) {
+    const dt = Math.min(FPS_MAX_DT, Math.max(0, (timestamp - state.lastTime) / 1000));
+    state.lastTime = timestamp;
+
+    if (state.running) update(dt);
+    draw(state.ctx, timestamp);
+
+    requestAnimationFrame(gameLoop);
+}
+
+// ==================== INITIALIZATION ====================
+
+state.canvas = document.getElementById('gameCanvas');
+state.ctx = state.canvas.getContext('2d');
+
+document.addEventListener('keydown', handleKeyDown);
+document.addEventListener('keyup', handleKeyUp);
+
+// ---- Touch controls: drag moves the cannon, a stationary tap fires ----
+const touch = { active: false, id: null, lastX: 0, moved: 0, scale: 1 };
+
+document.getElementById('game-container').addEventListener('pointerdown', (e) => {
+    if (e.target.id === 'home-btn') return; // Home button handles its own click
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (!state.running || state.gameOver || state.waveCleared) {
+        startOrAdvance();
+        return;
+    }
+    if (e.pointerType === 'touch') {
+        const rect = state.canvas.getBoundingClientRect();
+        touch.active = true; touch.id = e.pointerId;
+        touch.lastX = e.clientX; touch.moved = 0;
+        touch.scale = CANVAS_WIDTH / rect.width; // client px → game px
+    } else {
+        shoot(); // mouse click fires, like before
+    }
+});
+
+document.addEventListener('pointermove', (e) => {
+    if (!touch.active || e.pointerId !== touch.id || !state.running) return;
+    const dx = (e.clientX - touch.lastX) * touch.scale;
+    touch.lastX = e.clientX;
+    touch.moved += Math.abs(dx);
+    state.player.x = clamp(state.player.x + dx, 0, CANVAS_WIDTH - state.player.width);
+});
+
+function endTouch(e) {
+    if (!touch.active || e.pointerId !== touch.id) return;
+    touch.active = false;
+    // Barely moved = tap → fire one shot (dragging never fires).
+    if (touch.moved < 14 && state.running && !state.gameOver && !state.waveCleared) shoot();
+}
+document.addEventListener('pointerup', endTouch);
+document.addEventListener('pointercancel', endTouch);
+
+homeBtn.addEventListener('click', () => {
+    window.location.href = '../../index.html';
+});
+
+makeStars();
+showStartScreen();
+state.lastTime = performance.now();
+requestAnimationFrame(gameLoop);
+
+</script>
+</body>
+</html>

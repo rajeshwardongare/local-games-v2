@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blokfall</title>
+<style>
+:root{--bg:#0e0e16;--fg:#e8e8f0;--dim:#8888a0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#toolbar{width:100%;max-width:680px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px}
+#toolbar b{font-size:17px;letter-spacing:2px}
+button{background:#22223a;color:var(--fg);border:1px solid #3a3a5a;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover{background:#2c2c4a}
+section{width:100%;max-width:680px;padding:0 14px 24px}
+.hidden{display:none!important}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:5}
+#obox{background:#181828;border:1px solid #3a3a5a;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px}
+h1{font-size:24px;margin:4px 0}
+.dim{color:var(--dim)}
+kbd{background:#22223a;border:1px solid #3a3a5a;border-radius:4px;padding:1px 6px;font-family:inherit}
+#hud{display:flex;gap:18px;margin:8px 0;color:var(--dim);flex-wrap:wrap}
+#hud b{color:var(--fg);font-size:16px}
+canvas{background:#0a0a12;border:1px solid #2a2a44;border-radius:6px;width:min(330px,96vw);height:auto;aspect-ratio:11/12;touch-action:none}
+ul.keys{list-style:none;padding:0;line-height:2.1}
+</style>
+</head>
+<body>
+<div id="toolbar"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a><button id="btnMenu">Menu</button><b>BLOKFALL</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+
+<section id="sMenu">
+ <h1>Blokfall</h1>
+ <p class="dim">The classic well. Seven-bag pieces, hold slot, ghost block. The speed climbs every ten lines.</p>
+ <ul class="keys">
+  <li><kbd>&larr;</kbd> <kbd>&rarr;</kbd> move &nbsp; <kbd>&darr;</kbd> soft drop &nbsp; <kbd>Space</kbd> hard drop</li>
+  <li><kbd>&uarr;</kbd> / <kbd>X</kbd> rotate CW &nbsp; <kbd>Z</kbd> rotate CCW &nbsp; <kbd>C</kbd> hold &nbsp; <kbd>P</kbd> pause</li>
+  <li>Touch: swipe left/right to slide, down to soft-drop (long swipe = hard drop), up or tap to rotate</li>
+ </ul>
+ <p>Best score: <b id="mBest">0</b></p>
+ <button id="btnPlay">Play</button> <button id="btnResume" class="hidden">Resume</button>
+</section>
+
+<section id="sPlay" class="hidden">
+ <div id="hud">
+  <span>Score <b id="hScore">0</b></span><span>Level <b id="hLevel">1</b></span>
+  <span>Lines <b id="hLines">0</b></span><span>Combo <b id="hCombo">-</b></span><span>Best <b id="hBest">0</b></span>
+ </div>
+ <canvas id="cv" width="330" height="360"></canvas>
+</section>
+
+<div id="overlay" class="hidden"><div id="obox">
+ <h2 id="ovTitle">Top out!</h2>
+ <p id="ovMsg" class="dim"></p>
+ <button id="btnAgain">Play again</button> <button id="btnOverMenu">Menu</button>
+</div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const SFX=(()=>{
+ let ctx=null,muted=localStorage.getItem("bf_sound")==="off";
+ function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
+ function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
+ return{
+  move(){b(240,.03,"square",.04)},
+  rot(){b(320,.04,"square",.06)},
+  lock(){b(150,.07,"square",.1)},
+  clear(n){for(let i=0;i<=n;i++)setTimeout(()=>b(380+i*130,.12,"triangle",.14),i*70)},
+  hold(){b(520,.06,"sine",.1)},
+  over(){b(220,.35,"sawtooth",.14);setTimeout(()=>b(110,.5,"sawtooth",.14),220)},
+  toggle(){muted=!muted;localStorage.setItem("bf_sound",muted?"off":"on");return muted},
+  isMuted(){return muted}
+ };
+})();
+
+const W=10,H=18,CS=20,OX=8;
+const cv=$("#cv"),c2=cv.getContext("2d");
+const SHAPES={
+ I:{c:"#40d8d8",m:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]]},
+ O:{c:"#e8d24a",m:[[1,1],[1,1]]},
+ T:{c:"#b06ae0",m:[[0,1,0],[1,1,1],[0,0,0]]},
+ S:{c:"#4ac860",m:[[0,1,1],[1,1,0],[0,0,0]]},
+ Z:{c:"#e05a5a",m:[[1,1,0],[0,1,1],[0,0,0]]},
+ J:{c:"#5a86e0",m:[[1,0,0],[1,1,1],[0,0,0]]},
+ L:{c:"#e0913c",m:[[0,0,1],[1,1,1],[0,0,0]]}
+};
+let board=[],cur=null,hold=null,holdUsed=true,queue=[],bag=[];
+let score=0,level=1,lines=0,combo=0,acc=0,over=true,paused=true,flash=0,started=false;
+let best=+(localStorage.getItem("bf_best")||0)||0;
+let curScreen="sMenu";
+
+function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
+ if(n==="sMenu"){$("#mBest").textContent=best;$("#btnResume").classList.toggle("hidden",!(started&&!over));}}
+function showOverlay(t,m){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;$("#overlay").classList.remove("hidden")}
+function hideOverlay(){$("#overlay").classList.add("hidden")}
+
+function newBag(){const k=Object.keys(SHAPES);for(let i=k.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[k[i],k[j]]=[k[j],k[i]]}return k}
+function pull(){if(!bag.length)bag=newBag();return bag.shift()}
+function fillQueue(){while(queue.length<4)queue.push(pull())}
+function makePiece(k){const m=SHAPES[k].m.map(r=>r.slice());return{k,m,x:Math.floor((W-m.length)/2),y:0}}
+function collide(m,x,y){for(let r=0;r<m.length;r++)for(let cc=0;cc<m[r].length;cc++)if(m[r][cc]){const X=x+cc,Y=y+r;if(X<0||X>=W||Y>=H)return true;if(Y>=0&&board[Y][X])return true}return false}
+
+function moveP(dx){if(over||paused)return;if(!collide(cur.m,cur.x+dx,cur.y)){cur.x+=dx;SFX.move()}}
+function rot(d){if(over||paused)return;const m=cur.m,N=m.length;const nm=Array.from({length:N},()=>Array(N).fill(0));
+ for(let r=0;r<N;r++)for(let cc=0;cc<N;cc++){if(d>0)nm[cc][N-1-r]=m[r][cc];else nm[N-1-cc][r]=m[r][cc]}
+ for(const dx of[0,-1,1,-2,2])if(!collide(nm,cur.x+dx,cur.y)){cur.m=nm;cur.x+=dx;SFX.rot();return}}
+function soft(){if(over||paused)return;if(collide(cur.m,cur.x,cur.y+1)){lockPiece();return}cur.y++;score++;acc=0;hud()}
+function hard(){if(over||paused)return;let d=0;while(!collide(cur.m,cur.x,cur.y+1)){cur.y++;d++}score+=2*d;lockPiece()}
+function doHold(){if(over||paused||holdUsed)return;const k=cur.k;
+ if(hold){cur=makePiece(hold);hold=k}else{hold=k;fillQueue();cur=makePiece(queue.shift())}
+ holdUsed=true;SFX.hold();if(collide(cur.m,cur.x,cur.y)){flash=.5;endGame()}}
+
+function lockPiece(){
+ let top=false;
+ for(let r=0;r<cur.m.length;r++)for(let cc=0;cc<cur.m[r].length;cc++)if(cur.m[r][cc]){const Y=cur.y+r,X=cur.x+cc;if(Y<0){top=true;continue}board[Y][X]=SHAPES[cur.k].c}
+ if(top){flash=.5;endGame();return}
+ SFX.lock();
+ let n=0;
+ for(let y=H-1;y>=0;y--){if(board[y].every(v=>v)){board.splice(y,1);board.unshift(Array(W).fill(null));n++;y++}}
+ if(n){combo++;score+=[0,40,100,300,1200][n]*level+(combo>1?50*combo*level:0);lines+=n;level=1+Math.floor(lines/10);SFX.clear(n)}else combo=0;
+ nextPiece();hud()}
+function nextPiece(){fillQueue();cur=makePiece(queue.shift());holdUsed=false;acc=0;if(collide(cur.m,cur.x,cur.y)){flash=.5;endGame()}}
+function endGame(){if(over)return;over=true;started=false;
+ if(score>best){best=score;localStorage.setItem("bf_best",String(best))}
+ SFX.over();showOverlay("Top out!","Score "+score+" · Level "+level+" · Best "+best);hud()}
+function startGame(){board=Array.from({length:H},()=>Array(W).fill(null));bag=[];queue=[];hold=null;holdUsed=false;
+ score=0;level=1;lines=0;combo=0;acc=0;over=false;paused=false;flash=0;started=true;
+ hideOverlay();nextPiece();show("sPlay");hud()}
+function togglePause(){if(over)return;paused=!paused;
+ if(paused)showOverlay("Paused","Press P to resume");else hideOverlay()}
+function hud(){$("#hScore").textContent=score;$("#hLevel").textContent=level;$("#hLines").textContent=lines;
+ $("#hCombo").textContent=combo>1?"x"+combo:"-";$("#hBest").textContent=best}
+
+function cell(x,y,col){c2.fillStyle=col;c2.fillRect(x+1,y+1,CS-2,CS-2);c2.fillStyle="rgba(255,255,255,.18)";c2.fillRect(x+1,y+1,CS-2,4)}
+function mini(k,x,y){if(!k)return;const m=SHAPES[k].m,S=12;
+ for(let r=0;r<m.length;r++)for(let cc=0;cc<m[r].length;cc++)if(m[r][cc]){c2.fillStyle=SHAPES[k].c;c2.fillRect(x+cc*S,y+r*S,S-1,S-1)}}
+function draw(){
+ c2.fillStyle="#0a0a12";c2.fillRect(0,0,cv.width,cv.height);
+ c2.strokeStyle="#191930";c2.lineWidth=1;
+ for(let x=0;x<=W;x++){c2.beginPath();c2.moveTo(OX+x*CS+.5,0);c2.lineTo(OX+x*CS+.5,H*CS);c2.stroke()}
+ for(let y=0;y<=H;y++){c2.beginPath();c2.moveTo(0,y*CS+.5);c2.lineTo(OX+W*CS,y*CS+.5);c2.stroke()}
+ c2.strokeStyle="#2a2a44";c2.strokeRect(OX-.5,.5,W*CS,H*CS);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(board[y][x])cell(OX+x*CS,y*CS,board[y][x]);
+ if(cur&&!over){
+  let gy=cur.y;while(!collide(cur.m,cur.x,gy+1))gy++;
+  c2.globalAlpha=.22;
+  for(let r=0;r<cur.m.length;r++)for(let cc=0;cc<cur.m[r].length;cc++)if(cur.m[r][cc]&&gy+r>=0)cell(OX+(cur.x+cc)*CS,(gy+r)*CS,SHAPES[cur.k].c);
+  c2.globalAlpha=1;
+  for(let r=0;r<cur.m.length;r++)for(let cc=0;cc<cur.m[r].length;cc++)if(cur.m[r][cc]&&cur.y+r>=0)cell(OX+(cur.x+cc)*CS,(cur.y+r)*CS,SHAPES[cur.k].c);
+ }
+ c2.fillStyle="#8888a0";c2.font="11px sans-serif";
+ c2.fillText("HOLD",232,16);mini(hold,232,22);
+ c2.fillText("NEXT",232,150);for(let i=0;i<3;i++)mini(queue[i],232,158+i*56);
+ if(flash>0){c2.fillStyle="rgba(255,60,60,"+(flash*.6).toFixed(3)+")";c2.fillRect(0,0,cv.width,cv.height)}
+}
+let last=0;
+function frame(t){requestAnimationFrame(frame);
+ if(curScreen!=="sPlay")return;
+ const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(flash>0)flash=Math.max(0,flash-dt);
+ if(!over&&!paused&&cur){acc+=dt;const iv=Math.max(.09,1.05*Math.pow(.855,level-1));
+  while(acc>=iv){acc-=iv;if(collide(cur.m,cur.x,cur.y+1)){lockPiece();break}cur.y++;}}
+ draw()}
+requestAnimationFrame(frame);
+
+document.addEventListener("keydown",e=>{
+ if(curScreen!=="sPlay")return;
+ if(e.key==="p"||e.key==="P"){e.preventDefault();togglePause();return}
+ if(over){if(e.key==="Enter")startGame();return}
+ if(paused)return;
+ switch(e.key){
+  case "ArrowLeft":e.preventDefault();moveP(-1);break;
+  case "ArrowRight":e.preventDefault();moveP(1);break;
+  case "ArrowDown":e.preventDefault();soft();break;
+  case " ":e.preventDefault();if(!e.repeat)hard();break;
+  case "ArrowUp":case "x":case "X":e.preventDefault();if(!e.repeat)rot(1);break;
+  case "z":case "Z":if(!e.repeat)rot(-1);break;
+  case "c":case "C":if(!e.repeat)doHold();break;
+ }
+});
+// Touch: swipe the well. Left/right slides the piece a cell per swipe-step,
+// down soft-drops (a fast long swipe hard-drops), up rotates; a tap rotates.
+// The origin resets per step so one drag can chain moves.
+let tActive=false,tX=0,tY=0,sX=0,sY=0;
+cv.addEventListener("pointerdown",e=>{if(curScreen!=="sPlay"||over||paused)return;
+ tActive=true;tX=sX=e.clientX;tY=sY=e.clientY;e.preventDefault()});
+cv.addEventListener("pointermove",e=>{if(!tActive||curScreen!=="sPlay"||over||paused)return;
+ const cs=cv.getBoundingClientRect().width*20/330; // board cell (10 cols @ 20px) in screen px
+ const dx=e.clientX-tX,dy=e.clientY-tY;
+ if(Math.abs(dx)>Math.abs(dy)){if(Math.abs(dx)>cs){moveP(Math.sign(dx));tX=e.clientX;tY=e.clientY}}
+ else if(dy>0){if(dy>cs*6){hard();tX=e.clientX;tY=e.clientY}else if(dy>cs){soft();tX=e.clientX;tY=e.clientY}}
+ else if(dy<-cs){rot(1);tX=e.clientX;tY=e.clientY}});
+cv.addEventListener("pointerup",e=>{if(tActive&&Math.hypot(e.clientX-sX,e.clientY-sY)<14&&curScreen==="sPlay"&&!over&&!paused)rot(1);tActive=false});
+cv.addEventListener("pointercancel",()=>tActive=false);
+$("#btnPlay").addEventListener("click",()=>startGame());
+$("#btnResume").addEventListener("click",()=>{if(started&&!over){paused=false;show("sPlay")}});
+$("#btnAgain").addEventListener("click",()=>startGame());
+$("#btnOverMenu").addEventListener("click",()=>{over=true;show("sMenu")});
+$("#btnMenu").addEventListener("click",()=>{if(curScreen==="sPlay"){paused=true}show("sMenu")});
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
+$("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+hud();
+</script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Ludo</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0b0b14;color:#e8e6f0;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
+#wrap{position:relative}
+canvas{display:block;background:#0e0e18;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,0.6)}
+#home-btn{position:absolute;top:10px;left:10px;z-index:5;color:#9a98b0;font-size:13px;text-decoration:none;padding:6px 10px;border:1px solid #2a2a44;border-radius:8px;background:rgba(14,14,24,0.7)}
+#home-btn:hover{color:#e0455a;border-color:#e0455a}
+#overlay{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(11,11,20,0.88);border-radius:12px;text-align:center;padding:20px}
+#overlay.hide{display:none}
+#ov-title{font-size:40px;font-weight:800;background:linear-gradient(90deg,#ffd24d,#e0455a);-webkit-background-clip:text;background-clip:text;color:transparent}
+#ov-sub{color:#9a98b0;font-size:14px;line-height:1.6;max-width:460px}
+#ov-btns{display:flex;gap:12px}
+#ov-btns button{background:#1a1a2c;border:1px solid #2a2a44;color:#e8e6f0;font-size:15px;font-weight:700;padding:10px 22px;border-radius:10px;cursor:pointer}
+#ov-btns button:hover{border-color:#ffd24d;color:#ffd24d}
+#ov-score{color:#ffd24d;font-size:14px;font-weight:700}
+#ov-hint{color:#7a7890;font-size:12px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <a id="home-btn" href="../../index.html">&#8592; Back to Launcher</a>
+  <canvas id="game" width="640" height="680"></canvas>
+  <div id="overlay">
+    <h1 id="ov-title">LUDO</h1>
+    <div id="ov-sub">Four tokens each — roll a 6 to release, capture rivals on their way home.<br>First to bring all four tokens home wins.<br>Click or Space to roll · moves are chosen automatically</div>
+    <div id="ov-btns">
+      <button id="btn-2p">&#9654; 2 PLAYER</button>
+      <button id="btn-4p">&#9876; 4 PLAYER</button>
+    </div>
+    <div id="ov-score"></div>
+    <div id="ov-hint"></div>
+  </div>
+</div>
+<script>
+/* ===== CONSTANTS (verified geometry — see ideas/34-ludo.md) ===== */
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const CW=640,CH=680,HUD=48,CELL=36,BX=50,BY=56;
+const TRACK=[[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,6],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8],[8,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],[6,13],[6,12],[6,11],[6,10],[6,9],[6,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[6,5],[6,4],[6,3],[6,2],[6,1]];
+const HOME=[[[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],[[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]]];
+const START=[0,14,28,42];
+const YARD=[[0,0],[9,0],[9,9],[0,9]];
+const SLOTS=[[1,1],[4,1],[1,4],[4,4]];
+const COLORS=['#e0455a','#39ff88','#44d7ff','#ffd24d'];
+const FILLS=['rgba(224,69,90,0.10)','rgba(57,255,136,0.10)','rgba(68,215,255,0.10)','rgba(255,210,77,0.10)'];
+const TINTS=['rgba(224,69,90,0.30)','rgba(57,255,136,0.30)','rgba(68,215,255,0.30)','rgba(255,210,77,0.30)'];
+const NAMES=['RED','GREEN','CYAN','GOLD'];
+const PIPS={1:[[1,1]],2:[[0,0],[2,2]],3:[[0,0],[1,1],[2,2]],4:[[0,0],[0,2],[2,0],[2,2]],5:[[0,0],[0,2],[1,1],[2,0],[2,2]],6:[[0,0],[0,2],[1,0],[1,2],[2,0],[2,2]]};
+/* ===== AUDIO (synthesized only) ===== */
+let AC=null;
+function tone(f,d,t,v,s){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.setValueAtTime(f,AC.currentTime);if(s)o.frequency.exponentialRampToValueAtTime(s,AC.currentTime+d);g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+const sfx={
+  roll(){tone(180,0.06,'square',0.2);},
+  hop(){tone(430,0.05,'square',0.12);},
+  cap(){tone(320,0.16,'sawtooth',0.22,120);},
+  home(){tone(660,0.12,'triangle',0.2,880);},
+  win(){tone(523,0.14,'square',0.22);setTimeout(()=>tone(659,0.14,'square',0.22),130);setTimeout(()=>tone(784,0.28,'square',0.26),260);},
+  chirp(){tone(660,0.09,'triangle',0.18,990);}
+};
+/* ===== GUARDED STORAGE ===== */
+function loadNum(k,d){try{const v=localStorage.getItem(k);const n=Number(v);return typeof n==='number'&&isFinite(n)&&n>=0?n:d;}catch(e){return d;}}
+function saveNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
+/* ===== DOM ===== */
+const overlay=document.getElementById('overlay'),ovTitle=document.getElementById('ov-title'),ovSub=document.getElementById('ov-sub'),btn2=document.getElementById('btn-2p'),btn4=document.getElementById('btn-4p'),ovScore=document.getElementById('ov-score'),ovHint=document.getElementById('ov-hint');
+/* ===== STATE ===== */
+const G={screen:'menu',mode:'2p',players:[0,2],turn:0,started:false,running:false,prog:[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]],disp:null,phase:'idle',pendingFace:1,dieFace:1,rollT:0,flick:0,holdT:0,waitT:0,wins:[0,0,0,0],lastTime:0,flashMsg:'',flashColor:'#39ff88',flashT:0};
+/* ===== HELPERS ===== */
+function flash(msg,color){G.flashMsg=msg;G.flashColor=color||'#39ff88';G.flashT=1.2;}
+function cellPx(x,y){return{x:BX+x*CELL+CELL/2,y:BY+y*CELL+CELL/2};}
+function sameCell(a,b){return a[0]===b[0]&&a[1]===b[1];}
+function isSafeCell(cell){for(const s of START)if(sameCell(TRACK[s],cell))return true;return false;}
+function tokenCell(p,i){
+  const pr=G.prog[p][i];
+  if(pr<0){const o=YARD[p],s=SLOTS[i];return[o[0]+s[0],o[1]+s[1]];}
+  if(pr<=55)return TRACK[(START[p]+pr)%56];
+  if(pr<=61)return HOME[p][pr-56];
+  return [7,7];
+}
+function initDisp(){G.disp=[];for(let p=0;p<4;p++){G.disp[p]=[];for(let i=0;i<4;i++){const c=tokenCell(p,i);G.disp[p][i]=cellPx(c[0],c[1]);}}}
+function winsLine(){return 'Wins — '+G.players.map(p=>NAMES[p]+' '+G.wins[p]).join(' · ');}
+/* ===== SCREENS ===== */
+function showMenu(){
+  G.screen='menu';G.running=false;
+  overlay.classList.remove('hide');
+  ovTitle.textContent='LUDO';
+  ovSub.innerHTML='Four tokens each — roll a 6 to release, capture rivals on their way home.<br>First to bring all four tokens home wins.<br>Click or Space to roll · moves are chosen automatically';
+  btn2.style.display='';btn4.style.display='';
+  ovScore.style.display='';ovScore.textContent=winsLine();
+  ovHint.textContent='Enter — 2 player · 2 — 4 player hot-seat';
+}
+function showOver(title){
+  G.screen='over';G.running=false;
+  overlay.classList.remove('hide');
+  ovTitle.textContent=title;
+  ovSub.innerHTML='All four tokens brought home.<br>Run it back — the dice don\'t remember.';
+  btn2.style.display='none';btn4.style.display='none';
+  ovScore.style.display='';ovScore.textContent=winsLine();
+  ovHint.textContent='Any key — replay · ESC — menu';
+}
+function startGame(mode){
+  G.mode=mode;
+  G.players=mode==='2p'?[0,2]:[0,1,2,3];
+  G.turn=0;G.phase='idle';
+  for(let p=0;p<4;p++)for(let i=0;i<4;i++)G.prog[p][i]=-1;
+  initDisp();
+  for(let p=0;p<4;p++)G.wins[p]=loadNum('ludo_w'+p,0);
+  G.screen='play';G.running=true;G.started=true;
+  overlay.classList.add('hide');
+  flash(NAMES[G.players[0]]+' — ROLL',COLORS[G.players[0]]);
+  G.lastTime=performance.now();
+  sfx.chirp();
+}
+/* ===== UPDATE ===== */
+function update(dt){
+  if(G.flashT>0)G.flashT-=dt;
+  for(let p=0;p<4;p++)for(let i=0;i<4;i++){
+    const c=tokenCell(p,i),t=cellPx(c[0],c[1]);
+    G.disp[p][i].x+=(t.x-G.disp[p][i].x)*Math.min(1,dt*8);
+    G.disp[p][i].y+=(t.y-G.disp[p][i].y)*Math.min(1,dt*8);
+  }
+  if(G.screen!=='play')return;
+  if(G.phase==='roll'){
+    G.rollT+=dt;G.flick+=dt;
+    if(G.flick>=0.08){G.flick-=0.08;G.dieFace=1+Math.floor(Math.random()*6);}
+    if(G.rollT>=0.55){G.dieFace=G.pendingFace;resolve(G.pendingFace);}
+  } else if(G.phase==='hold'){
+    G.holdT-=dt;
+    if(G.holdT<=0)afterMove();
+  } else if(G.phase==='wait'){
+    G.waitT-=dt;
+    if(G.waitT<=0)afterTurn();
+  }
+}
+/* ===== TURN LOGIC ===== */
+function doRoll(){
+  if(G.phase!=='idle'||G.screen!=='play')return;
+  G.pendingFace=1+Math.floor(Math.random()*6);
+  G.phase='roll';G.rollT=0;G.flick=0;
+  sfx.roll();
+}
+function resolve(roll){
+  const p=G.players[G.turn];
+  const list=legalMoves(p,roll);
+  if(!list.length){flash('NO MOVE','#e0455a');G.phase='wait';G.waitT=0.7;return;}
+  const m=pickMove(p,roll,list);
+  applyMove(p,m);
+  G.phase='hold';G.holdT=0.45;
+}
+function legalMoves(p,roll){
+  const out=[];
+  for(let i=0;i<4;i++){
+    const pr=G.prog[p][i];
+    if(pr===62)continue;
+    if(pr<0){if(roll===6)out.push({ti:i,to:0});continue;}
+    if(pr+roll<=62)out.push({ti:i,to:pr+roll});
+  }
+  return out;
+}
+function pickMove(p,roll,list){
+  // 1. capture if possible
+  let cap=null;
+  for(const m of list){
+    if(m.to>=1&&m.to<=55){
+      const cell=TRACK[(START[p]+m.to)%56];
+      if(isSafeCell(cell))continue;
+      let hit=false;
+      for(const q of G.players){
+        if(q===p)continue;
+        for(let i=0;i<4;i++){if(G.prog[q][i]>=0&&G.prog[q][i]<=55&&sameCell(tokenCell(q,i),cell)){hit=true;break;}}
+        if(hit){cap=m;break;}
+      }
+      if(cap)break;
+    }
+  }
+  if(cap)return cap;
+  // 2. release on a six
+  if(roll===6)for(const m of list)if(m.to===0)return m;
+  // 3. furthest-along token
+  let best=null;
+  for(const m of list)if(!best||m.to>best.to)best=m;
+  return best;
+}
+function applyMove(p,m){
+  G.prog[p][m.ti]=m.to;
+  sfx.hop();
+  if(m.to===0){flash(NAMES[p]+' RELEASED',COLORS[p]);return;}
+  if(m.to<=55){
+    const cell=TRACK[(START[p]+m.to)%56];
+    if(!isSafeCell(cell)){
+      let capped=false;
+      for(const q of G.players){
+        if(q===p)continue;
+        for(let i=0;i<4;i++){
+          if(G.prog[q][i]>=0&&G.prog[q][i]<=55&&sameCell(tokenCell(q,i),cell)){G.prog[q][i]=-1;capped=true;}
+        }
+      }
+      if(capped){flash('CAPTURE!','#e0455a');sfx.cap();}
+    }
+  }
+  if(m.to===62){flash(NAMES[p]+' TOKEN HOME!',COLORS[p]);sfx.home();}
+}
+function afterMove(){
+  const p=G.players[G.turn];
+  let done=true;
+  for(let i=0;i<4;i++)if(G.prog[p][i]!==62)done=false;
+  if(done){winGame(p);return;}
+  if(G.pendingFace===6){flash(NAMES[p]+' — SIX, ROLL AGAIN',COLORS[p]);G.phase='idle';return;}
+  afterTurn();
+}
+function afterTurn(){
+  G.turn=(G.turn+1)%G.players.length;
+  flash(NAMES[G.players[G.turn]]+' — ROLL',COLORS[G.players[G.turn]]);
+  G.phase='idle';
+}
+function winGame(p){
+  G.wins[p]++;saveNum('ludo_w'+p,G.wins[p]);
+  sfx.win();
+  showOver(NAMES[p]+' WINS');
+}
+/* ===== DRAW ===== */
+function drawDie(x,y,face){
+  ctx.fillStyle='#1a1a2c';ctx.fillRect(x,y,48,48);
+  ctx.strokeStyle='#2a2a44';ctx.lineWidth=2;ctx.strokeRect(x,y,48,48);
+  ctx.fillStyle='#e8e6f0';
+  const pts=PIPS[face]||PIPS[1];
+  for(const p of pts){ctx.beginPath();ctx.arc(x+10+p[0]*14,y+10+p[1]*14,4,0,Math.PI*2);ctx.fill();}
+}
+function draw(now){
+  ctx.fillStyle='#0e0e18';ctx.fillRect(0,0,CW,CH);
+  ctx.fillStyle='#10101c';ctx.fillRect(0,0,CW,HUD);
+  // yards (6×6 tinted blocks with slot rings)
+  for(let p=0;p<4;p++){
+    const x=BX+YARD[p][0]*CELL,y=BY+YARD[p][1]*CELL;
+    ctx.fillStyle=FILLS[p];ctx.fillRect(x,y,6*CELL,6*CELL);
+    ctx.strokeStyle=COLORS[p];ctx.lineWidth=1.5;ctx.strokeRect(x+0.5,y+0.5,6*CELL-1,6*CELL-1);
+    for(let i=0;i<4;i++){
+      const s=cellPx(YARD[p][0]+SLOTS[i][0],YARD[p][1]+SLOTS[i][1]);
+      ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(s.x,s.y,12,0,Math.PI*2);ctx.stroke();
+    }
+  }
+  // track cells (start cells tinted with their owner's color + star)
+  for(let n=0;n<56;n++){
+    const c=TRACK[n],x=BX+c[0]*CELL,y=BY+c[1]*CELL;
+    let sp=-1;for(let p=0;p<4;p++)if(START[p]===n)sp=p;
+    ctx.fillStyle=sp>=0?TINTS[sp]:'#16162a';ctx.fillRect(x,y,CELL,CELL);
+    ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=1;ctx.strokeRect(x+0.5,y+0.5,CELL-1,CELL-1);
+    if(sp>=0){ctx.font='bold 13px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e8e6f0';ctx.fillText('★',x+CELL/2,y+CELL/2);ctx.textBaseline='alphabetic';}
+  }
+  // home columns (tinted)
+  for(let p=0;p<4;p++)for(let k=0;k<6;k++){
+    const c=HOME[p][k],x=BX+c[0]*CELL,y=BY+c[1]*CELL;
+    ctx.fillStyle=TINTS[p];ctx.fillRect(x,y,CELL,CELL);
+    ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=1;ctx.strokeRect(x+0.5,y+0.5,CELL-1,CELL-1);
+  }
+  // center finish (gold diamond)
+  const cc=cellPx(7,7);
+  ctx.fillStyle='#1a1a2c';ctx.fillRect(BX+7*CELL,BY+7*CELL,CELL,CELL);
+  ctx.save();ctx.translate(cc.x,cc.y);ctx.rotate(Math.PI/4);ctx.fillStyle='#ffd24d';ctx.fillRect(-9,-9,18,18);ctx.restore();
+  // tokens (grouped by logical cell; stacked tokens fan out diagonally)
+  const groups={};
+  for(let p=0;p<4;p++)for(let i=0;i<4;i++){
+    const c=tokenCell(p,i),key=c[0]+','+c[1];
+    (groups[key]=groups[key]||[]).push({p:p,i:i});
+  }
+  const OFFS=[[0,0],[-8,-8],[8,8],[-8,8],[8,-8],[-7,-13],[7,-13],[-7,13],[7,13],[0,-14],[0,14],[-14,0],[14,0]];
+  ctx.font='bold 12px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const key in groups){
+    const g=groups[key],parts=key.split(','),bx=BX+(+parts[0])*CELL+CELL/2,by=BY+(+parts[1])*CELL+CELL/2;
+    for(let k=0;k<g.length;k++){
+      const t=g[k],px=G.disp[t.p][t.i].x+(OFFS[k]||[0,0])[0],py=G.disp[t.p][t.i].y+(OFFS[k]||[0,0])[1];
+      ctx.beginPath();ctx.arc(px,py,10,0,Math.PI*2);ctx.fillStyle=COLORS[t.p];ctx.fill();
+      ctx.strokeStyle='#0b0b14';ctx.lineWidth=2;ctx.stroke();
+      if(G.prog[t.p][t.i]===62){ctx.strokeStyle='#ffd24d';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,13,0,Math.PI*2);ctx.stroke();}
+    }
+  }
+  ctx.textBaseline='alphabetic';
+  // HUD: per-player chips (home count), turn name, wins
+  ctx.font='bold 12px Segoe UI, sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+  let hx=12;
+  for(const p of G.players){
+    let h=0;for(let i=0;i<4;i++)if(G.prog[p][i]===62)h++;
+    ctx.beginPath();ctx.arc(hx+6,24,6,0,Math.PI*2);ctx.fillStyle=COLORS[p];ctx.fill();
+    ctx.fillStyle='#e8e6f0';ctx.fillText(h+'/4',hx+16,24);
+    hx+=64;
+  }
+  ctx.textBaseline='alphabetic';
+  ctx.font='bold 14px Segoe UI, sans-serif';ctx.textAlign='center';
+  ctx.fillStyle=COLORS[G.players[G.turn]];
+  ctx.fillText(NAMES[G.players[G.turn]]+(G.screen==='play'?' — ROLL':''),CW/2,30);
+  ctx.font='11px Segoe UI, sans-serif';ctx.textAlign='right';ctx.fillStyle='#7a7890';
+  ctx.fillText('wins '+G.players.map(p=>G.wins[p]).join('–'),CW-12,30);
+  // dice (bottom-right), roll hint (bottom-left), flash (center)
+  drawDie(CW-92,CH-66,G.dieFace);
+  if(G.screen==='play'&&G.phase==='idle'){
+    ctx.font='12px Segoe UI, sans-serif';ctx.textAlign='left';ctx.fillStyle='#7a7890';
+    ctx.fillText('Click or Space to roll',12,CH-18);
+  }
+  if(G.flashT>0){ctx.globalAlpha=Math.min(1,G.flashT);ctx.font='bold 24px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle=G.flashColor;ctx.fillText(G.flashMsg,CW/2,CH-42);ctx.globalAlpha=1;}
+}
+/* ===== LOOP (dt clamped — tab-return safe) ===== */
+function loop(now){
+  const dt=Math.min(0.05,Math.max(0,(now-G.lastTime)/1000));
+  G.lastTime=now;
+  if(G.running&&G.screen==='play')update(dt);
+  if(G.started)draw(now);
+  requestAnimationFrame(loop);
+}
+/* ===== INPUT ===== */
+function onKey(e){
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].indexOf(e.code)>=0)e.preventDefault();
+  if(e.code==='Escape'){if(G.screen!=='menu')showMenu();return;}
+  if(G.screen==='menu'){
+    if(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'||e.code==='Digit1')startGame('2p');
+    else if(e.code==='Digit2')startGame('4p');
+    return;
+  }
+  if(G.screen==='over'){if(!e.repeat)startGame(G.mode);return;}
+  if((e.code==='Space'||e.code==='Enter')&&!e.repeat)doRoll();
+}
+document.addEventListener('keydown',onKey);
+canvas.addEventListener('pointerdown',function(e){if(G.screen==='play')doRoll();});
+btn2.addEventListener('click',function(){startGame('2p');});
+btn4.addEventListener('click',function(){startGame('4p');});
+document.getElementById('wrap').addEventListener('pointerdown',function(e){
+  if(e.target.tagName==='BUTTON'||e.target.tagName==='A')return; // home link navigates on its own
+  if(G.screen==='menu')startGame('2p');
+  else if(G.screen==='over')startGame(G.mode);
+});
+/* ===== INIT ===== */
+for(let p=0;p<4;p++)G.wins[p]=loadNum('ludo_w'+p,0);
+showMenu();
+G.lastTime=performance.now();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

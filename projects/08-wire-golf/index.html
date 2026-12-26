@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wire Golf</title>
+<style>
+  :root{ --paper:#eef3f8; --ink:#1d3557; --accent:#2a6f9e; --soft:#bcd6ea; --line:#c9d8e6; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:12px;-webkit-user-select:none;user-select:none;}
+  h1{font-size:1.4rem;letter-spacing:.08em;font-weight:900;}
+  .sub{color:#5a7186;font-size:.82rem;margin:3px 0 10px;text-align:center;}
+  .hidden{display:none !important;}
+  button{font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 14px;
+    font-weight:700;font-size:.9rem;cursor:pointer;color:var(--ink);}
+  button:hover{border-color:var(--accent);}
+  .toolbar{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;justify-content:center;}
+  #bar{display:flex;gap:16px;font-weight:700;font-size:.88rem;margin-bottom:6px;flex-wrap:wrap;justify-content:center;}
+  canvas{background:#f6f9fc;border:1px solid var(--line);border-radius:12px;touch-action:none;
+    width:min(94vw,900px);height:auto;display:block;box-shadow:0 2px 12px rgba(29,53,87,.08);}
+  #hint{color:#5a7186;font-size:.78rem;margin-top:8px;text-align:center;max-width:620px;}
+  #overlay{position:fixed;inset:0;background:rgba(238,243,248,.93);display:flex;align-items:center;justify-content:center;z-index:5;}
+  #overlay .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 30px;text-align:center;}
+  #overlay .big{font-weight:900;font-size:1.15rem;}
+  #overlay .stars{color:var(--accent);font-size:1.6rem;letter-spacing:5px;margin:6px 0;}
+  #overlay .row{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap;}
+  #lvsel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;}
+  .howto{max-width:560px;font-size:.9rem;line-height:1.6;}
+  footer{margin-top:auto;padding-top:12px;font-size:.72rem;color:#7a8ea0;}
+</style>
+</head>
+<body>
+<h1>WIRE GOLF</h1>
+<div class="sub">the ball is pudding &middot; the course is wire &middot; the hole is patience</div>
+
+<div class="toolbar">
+  <a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a>
+  <button id="btnLevels">Levels</button>
+  <button id="btnReset">Reset ball (R)</button>
+  <button id="btnHelp">How to play</button>
+  <button id="muteBtn">&#9834; on</button>
+</div>
+
+<section id="menu"><div id="lvsel"></div></section>
+<section id="game" class="hidden">
+  <div id="bar"><span id="bLevel"></span><span id="bStrokes"></span><span id="bPar" style="color:#5a7186;"></span></div>
+  <canvas id="cv" width="900" height="540"></canvas>
+  <div id="hint">Drag from anywhere and release — the ball launches opposite your drag, like pulling back a slingshot. The ball is a soft blob; it squashes through gaps a rigid ball couldn't.</div>
+</section>
+<section id="helpsec" class="hidden">
+  <div class="howto">
+    <p><b>Drag &amp; release</b> to launch: the ball flies opposite the drag, power grows with drag length (capped). Strokes count per launch.</p>
+    <p>The ball is a <b>Verlet soft body</b> — deformable. Squeeze it through narrow slots, bounce off slopes, ride conveyors (arrows) into the cup. It sinks when most of its body settles low inside the cup.</p>
+    <p><b>R</b> resets the ball to the tee. Beating par earns stars: 3 under-or-at par, 2 within par+2, 1 otherwise. Best scores are saved in this browser.</p>
+  </div>
+</section>
+
+<div id="overlay" class="hidden"><div class="card">
+  <div class="big" id="ovTitle"></div><div class="stars" id="ovStars"></div>
+  <div id="ovInfo" style="color:#5a7186;font-size:.85rem;"></div>
+  <div class="row"><button id="ovReplay">Replay</button><button id="ovNext">Next hole</button><button id="ovMenu">Levels</button></div>
+</div></div>
+<footer>Wire Golf — one file, zero network, pure verlet.</footer>
+
+<script>
+"use strict";
+const W=900,H=540,GY=510;
+// ---------- levels ----------
+const ground=[[0,GY],[W,GY]];
+function cupSegs(cx){return [[[cx-24,470],[cx-24,GY]],[[cx+24,470],[cx+24,GY]]];}
+const LEVELS=[
+ {tee:[120,0],cup:650,segs:[],conv:[],par:1},
+ {tee:[100,0],cup:740,segs:[[450,430,450,GY]],conv:[],par:2},
+ {tee:[100,0],cup:760,segs:[[300,GY,470,442]],conv:[],par:2},
+ {tee:[120,0],cup:620,segs:[[490,360,710,360]],conv:[],par:2},
+ {tee:[120,0],cup:450,segs:[[296,420,296,GY],[604,420,604,GY]],conv:[],par:3},
+ {tee:[100,0],cup:700,segs:[],conv:[{x:340,y:472,w:220,h:38,fx:-0.9}],par:3},
+ {tee:[120,0],cup:760,segs:[[700,440,700,GY],[824,440,824,GY],[700,440,742,440],[778,440,824,440]],conv:[],par:3},
+ {tee:[100,0],cup:780,segs:[[280,GY,430,448],[560,470,560,GY],[640,400,700,400]],conv:[{x:600,y:362,w:120,h:36,fx:0.8}],par:4}
+];
+let best=Array(LEVELS.length).fill(0);
+try{const p=JSON.parse(localStorage.getItem("wg_best"));if(Array.isArray(p))best=Array(LEVELS.length).fill(0).map((_,i)=>+p[i]||0);}catch(e){}
+
+// ---------- physics ----------
+const G=0.34, PR=6, BR=16, ITER=7, SUB=2;
+let lvl=0, def=null, parts=[], links=[], segs=[], state="aim", strokes=0, restFrames=0, sinkCheck=0;
+let aiming=false, aimX=0, aimY=0;
+
+function buildLevel(i){
+  lvl=i; def=LEVELS[i];
+  segs=[ground,...cupSegs(def.cup),...def.segs.map(s=>[[s[0],s[1]],[s[2],s[3]]])];
+  parts=[];links=[];
+  const tx=def.tee[0], ty=GY-BR-PR;
+  const mk=(x,y)=>parts.push({x,y,px:x,py:y});
+  mk(tx,ty);
+  for(let a=0;a<8;a++){const th=a*Math.PI/4; mk(tx+Math.cos(th)*BR, ty+Math.sin(th)*BR);}
+  for(let a=1;a<=8;a++){const b=1+(a%8); links.push([a,b,2*BR*Math.sin(Math.PI/8)]);}
+  for(let a=1;a<=8;a++){const b=1+((a+1)%8); links.push([a,b,2*BR*Math.sin(Math.PI/4)]);}
+  for(let a=1;a<=8;a++) links.push([0,a,BR]);
+  state="aim"; strokes=0; restFrames=0;
+  updateBar();
+}
+function centroid(){let x=0,y=0;for(const p of parts){x+=p.x;y+=p.y;}return[x/parts.length,y/parts.length];}
+function avgSpeed(){let s=0;for(const p of parts)s+=Math.hypot(p.x-p.px,p.y-p.py);return s/parts.length;}
+
+function collideSeg(p,a,b){
+  const abx=b[0]-a[0],aby=b[1]-a[1];
+  const len2=abx*abx+aby*aby; if(!len2)return 0;
+  const t=Math.max(0,Math.min(1,((p.x-a[0])*abx+(p.y-a[1])*aby)/len2));
+  const qx=a[0]+abx*t,qy=a[1]+aby*t;
+  const dx=p.x-qx,dy=p.y-qy,d2=dx*dx+dy*dy;
+  if(d2>=PR*PR||d2===0)return 0;
+  const d=Math.sqrt(d2),nx=dx/d,ny=dy/d;
+  p.x=qx+nx*PR;p.y=qy+ny*PR;
+  const vx=p.x-p.px,vy=p.y-p.py,vn=vx*nx+vy*ny;
+  let impact=0;
+  if(vn<0){p.px=p.x-(vx-vn*nx*1.45);p.py=p.y-(vy-vn*ny*1.45);impact=-vn;}
+  return impact;
+}
+function step(){
+  let impact=0;
+  for(let s=0;s<SUB;s++){
+    for(const p of parts){
+      let vx=(p.x-p.px)*0.999, vy=(p.y-p.py)*0.999;
+      p.px=p.x;p.py=p.y;p.x+=vx;p.y+=vy+G;
+      for(const c of def.conv){
+        if(p.x>c.x&&p.x<c.x+c.w&&p.y>c.y&&p.y<c.y+c.h) p.x+=c.fx;
+      }
+    }
+    for(let it=0;it<ITER;it++){
+      for(const p of parts)for(const sg of segs) impact=Math.max(impact,collideSeg(p,sg[0],sg[1]));
+      for(const l of links){
+        const A=parts[l[0]],B=parts[l[1]];
+        let dx=B.x-A.x,dy=B.y-A.y;const d=Math.hypot(dx,dy)||1;
+        const f=(d-l[2])/d*0.5;dx*=f;dy*=f;
+        A.x+=dx;A.y+=dy;B.x-=dx;B.y-=dy;
+      }
+    }
+  }
+  if(impact>2.2)SFX.thud(impact);
+}
+
+function launch(){
+  const[cx,cy]=centroid();
+  const dx=cx-aimX,dy=cy-aimY;
+  const d=Math.hypot(dx,dy);
+  if(d<18)return;
+  const pow=Math.min(d,240)/240*8.4;
+  const vx=dx/d*pow, vy=dy/d*pow;
+  for(const p of parts){p.px=p.x-vx;p.py=p.y-vy;}
+  strokes++;state="fly";restFrames=0;
+  SFX.launch(pow);updateBar();
+}
+
+function update(){
+  if(state==="fly"){
+    step();
+    const[cx,cy]=centroid();
+    // out of bounds — auto-return the blob to the tee
+    if(cy>H+80||cx<-60||cx>W+60){resetBall();return;}
+    // sunk?
+    const inCup=parts.filter(p=>p.x>def.cup-17&&p.x<def.cup+17&&p.y>476&&p.y<GY-2).length;
+    if(inCup>=5&&avgSpeed()<1.6){sinkCheck++; if(sinkCheck>14)holeOut();}
+    else sinkCheck=0;
+    // resting?
+    if(avgSpeed()<0.14)restFrames++; else restFrames=0;
+    if(restFrames>50)state="aim";
+  }
+}
+
+function holeOut(){
+  state="sunk";
+  const s=strokes<=def.par?3:strokes<=def.par+2?2:1;
+  if(!best[lvl]||strokes<best[lvl]){best[lvl]=strokes;localStorage.setItem("wg_best",JSON.stringify(best));}
+  SFX.sink();
+  setTimeout(()=>{
+    document.getElementById("ovTitle").textContent="HOLE "+(lvl+1)+" — holed in "+strokes;
+    document.getElementById("ovStars").textContent="★".repeat(s)+"☆".repeat(3-s);
+    document.getElementById("ovInfo").textContent="par "+def.par+" · best "+best[lvl];
+    document.getElementById("ovNext").style.display=lvl<LEVELS.length-1?"":"none";
+    document.getElementById("overlay").classList.remove("hidden");
+  },650);
+}
+
+// ---------- render ----------
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+function render(){
+  ctx.clearRect(0,0,W,H);
+  // grid paper
+  ctx.strokeStyle="#dde7f0";ctx.lineWidth=1;
+  for(let x=0;x<W;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  // conveyors
+  for(const c of def.conv){
+    ctx.fillStyle="rgba(42,111,158,.12)";ctx.fillRect(c.x,c.y,c.w,c.h);
+    ctx.fillStyle="#2a6f9e";
+    for(let ax=c.x+12;ax<c.x+c.w-8;ax+=30){
+      const ay=c.y+c.h/2;ctx.beginPath();
+      if(c.fx>0){ctx.moveTo(ax,ay-5);ctx.lineTo(ax+9,ay);ctx.lineTo(ax,ay+5);}
+      else{ctx.moveTo(ax+9,ay-5);ctx.lineTo(ax,ay);ctx.lineTo(ax+9,ay+5);}
+      ctx.fill();
+    }
+  }
+  // segments
+  ctx.strokeStyle="#1d3557";ctx.lineWidth=4;ctx.lineCap="round";
+  for(const sg of segs){ctx.beginPath();ctx.moveTo(sg[0][0],sg[0][1]);ctx.lineTo(sg[1][0],sg[1][1]);ctx.stroke();}
+  // tee marker
+  ctx.strokeStyle="#8fb3d0";ctx.setLineDash([4,5]);
+  ctx.beginPath();ctx.moveTo(def.tee[0],GY-40);ctx.lineTo(def.tee[0],GY);ctx.stroke();ctx.setLineDash([]);
+  // flag
+  ctx.strokeStyle="#b5372a";ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(def.cup+24,470);ctx.lineTo(def.cup+24,432);ctx.stroke();
+  ctx.fillStyle="#b5372a";ctx.beginPath();ctx.moveTo(def.cup+24,432);ctx.lineTo(def.cup+44,438);ctx.lineTo(def.cup+24,444);ctx.fill();
+  // ball blob
+  ctx.beginPath();
+  for(let i=0;i<8;i++){const p=parts[1+i];const q=parts[1+((i+1)%8)];
+    const mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
+    i===0?ctx.moveTo(mx,my):ctx.lineTo(mx,my);}
+  ctx.closePath();
+  ctx.fillStyle="rgba(120,170,210,.75)";ctx.fill();
+  ctx.strokeStyle="#1d3557";ctx.lineWidth=3;ctx.stroke();
+  // aim
+  if(aiming){
+    const[cx,cy]=centroid();
+    ctx.strokeStyle="#b5372a";ctx.setLineDash([6,6]);
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(aimX,aimY);ctx.stroke();
+    const dx=cx-aimX,dy=cy-aimY,d=Math.hypot(dx,dy),pow=Math.min(d,240)/240*8.4;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+dx/d*pow*26,cy+dy/d*pow*26);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+// ---------- sound ----------
+const SFX=(()=>{let ac=null,on=localStorage.getItem("wg_sound")!=="off",lastThud=0;
+  function ensure(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();return ac;}
+  function b(f0,f1,d,ty,v,t0){if(!on)return;try{const c=ensure(),o=c.createOscillator(),g=c.createGain();
+    o.type=ty;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t0+d);
+    g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+    o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+d);}catch(e){}}
+  return {toggle(){on=!on;localStorage.setItem("wg_sound",on?"on":"off");return on;},isOn:()=>on,
+    launch(p){const c=on?ensure():null;if(!c)return;const t=c.currentTime;b(200+p*40,90,.25,"sawtooth",.12,t);},
+    thud(v){if(!on)return;const now=performance.now();if(now-lastThud<70)return;lastThud=now;
+      const c=ensure(),t=c.currentTime;b(120+Math.min(v,8)*40,60,.12,"square",.05+Math.min(v,8)*.008,t);},
+    sink(){if(!on)return;const c=ensure(),t=c.currentTime;b(500,120,.4,"sine",.12,t);b(300,80,.5,"triangle",.1,t+.15);}};
+})();
+
+// ---------- ui ----------
+function updateBar(){
+  document.getElementById("bLevel").textContent="hole "+(lvl+1)+"/"+LEVELS.length;
+  document.getElementById("bStrokes").textContent="strokes "+strokes;
+  document.getElementById("bPar").textContent="par "+def.par+(best[lvl]?" · best "+best[lvl]:"");
+}
+const screens={menu:document.getElementById("menu"),game:document.getElementById("game"),helpsec:document.getElementById("helpsec")};
+function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!==n);
+  document.getElementById("muteBtn").innerHTML="&#9834; "+(SFX.isOn()?"on":"off");}
+function buildMenu(){
+  const el=document.getElementById("lvsel");el.innerHTML="";
+  LEVELS.forEach((L,i)=>{const unlocked=i===0||best[i-1]>0;const b=document.createElement("button");
+    if(!unlocked)b.classList.add("hidden");
+    b.innerHTML="Hole "+(i+1)+(best[i]?"<br><small style='font-weight:400'>best "+best[i]+"</small>":"");
+    b.addEventListener("click",()=>{show("game");buildLevel(i);});
+    el.appendChild(b);});
+}
+function toWorld(e){
+  const r=cv.getBoundingClientRect();
+  return [ (e.clientX-r.left)*W/r.width, (e.clientY-r.top)*H/r.height ];
+}
+cv.addEventListener("pointerdown",e=>{
+  if(state!=="aim")return;
+  const[x,y]=toWorld(e);aiming=true;aimX=x;aimY=y;cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove",e=>{if(!aiming)return;const[x,y]=toWorld(e);aimX=x;aimY=y;});
+window.addEventListener("pointerup",()=>{if(aiming){aiming=false;launch();}});
+document.getElementById("btnReset").addEventListener("click",resetBall);
+function resetBall(){
+  const tx=def.tee[0],ty=GY-BR-PR;
+  parts[0].x=tx;parts[0].y=ty;parts[0].px=tx;parts[0].py=ty;
+  for(let a=0;a<8;a++){const th=a*Math.PI/4;const p=parts[1+a];
+    p.x=tx+Math.cos(th)*BR;p.y=ty+Math.sin(th)*BR;p.px=p.x;p.py=p.y;}
+  state="aim";restFrames=0;
+}
+document.addEventListener("keydown",e=>{if(e.key==="r"||e.key==="R")resetBall();});
+document.getElementById("btnLevels").addEventListener("click",()=>{buildMenu();show("menu");});
+document.getElementById("btnHelp").addEventListener("click",()=>show("helpsec"));
+document.getElementById("ovReplay").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");buildLevel(lvl);});
+document.getElementById("ovNext").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");buildLevel(Math.min(lvl+1,LEVELS.length-1));});
+document.getElementById("ovMenu").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");buildMenu();show("menu");});
+document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.innerHTML="&#9834; "+(SFX.isOn()?"on":"off");});
+
+// ---------- loop ----------
+function frame(){ if(!screens.game.classList.contains("hidden")){update();render();} requestAnimationFrame(frame); }
+buildLevel(0);buildMenu();frame();
+show("game");
+</script>
+</body>
+</html>

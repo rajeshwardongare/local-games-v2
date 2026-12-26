@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Domino Yard</title>
+<style>
+:root{--bg:#12100c;--fg:#ece4d4;--dim:#9a8f7c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#toolbar{width:100%;max-width:600px;display:flex;gap:10px;align-items:center;padding:10px 14px}
+#toolbar b{font-size:17px;letter-spacing:2px}
+button{background:#2a2118;color:var(--fg);border:1px solid #55432c;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover{background:#3a2f20}
+section{width:100%;max-width:600px;padding:0 14px 24px}
+.hidden{display:none!important}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.74);display:flex;align-items:center;justify-content:center;z-index:5}
+#obox{background:#1c1710;border:1px solid #55432c;border-radius:10px;padding:22px 30px;text-align:center;min-width:300px}
+h1{font-size:24px;margin:4px 0}
+.dim{color:var(--dim)}
+kbd{background:#2a2118;border:1px solid #55432c;border-radius:4px;padding:1px 6px;font-family:inherit}
+#hud{display:flex;gap:16px;margin:8px 0;color:var(--dim)}
+#hud b{color:var(--fg);font-size:16px}
+canvas{background:#20180f;border:1px solid #55432c;border-radius:6px;touch-action:none}
+#bar{display:flex;gap:10px;margin:8px 0}
+#msg{margin:4px 0;min-height:22px;font-weight:bold}
+.lv{display:inline-block;margin:4px}
+.stars{color:#e8c050;font-size:18px;letter-spacing:3px}
+</style>
+</head>
+<body>
+<div id="toolbar"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a><button id="btnMenu">Menu</button><b>DOMINO YARD</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+
+<section id="sMenu">
+ <h1>Domino Yard</h1>
+ <p class="dim">Line up a chain of dominoes, then knock it down. Each domino topples the next only if it is close enough <i>and</i> roughly in line with the fall — sharp zigzags break the chain. Puddles make a falling domino reach farther. Barrels are in the way.</p>
+ <ul class="keys" style="list-style:none;padding:0;line-height:2.1">
+  <li><kbd>Click</kbd> an empty tile to place the next domino · <kbd>click</kbd> a domino to remove it and everything after</li>
+  <li>Press <b>Play</b> to topple. Beat par for three stars.</li>
+ </ul>
+ <div id="lvsel"></div>
+ <button id="btnPlay0">Start level 1</button>
+</section>
+
+<section id="sPlay" class="hidden">
+ <div id="hud"><span>Level <b id="hLv">1</b></span><span>Placed <b id="hN">0</b></span><span>Par <b id="hPar">0</b></span></div>
+ <canvas id="cv" width="560" height="360"></canvas>
+ <div id="bar"><button id="btnUndo">Undo last</button><button id="btnClear">Clear</button><button id="btnGo">Play ▶</button></div>
+ <p id="msg" class="dim">Place dominoes from the green start to the gold ring.</p>
+</section>
+
+<div id="overlay" class="hidden"><div id="obox">
+ <h2 id="ovTitle">Chain fell!</h2>
+ <div id="ovStars" class="stars"></div>
+ <p id="ovMsg" class="dim"></p>
+ <button id="btnRetry">Keep editing</button> <button id="btnNext">Next level ▶</button> <button id="btnBackMenu">Menu</button>
+</div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const SFX=(()=>{
+ let ctx=null,muted=localStorage.getItem("dy_sound")==="off";
+ function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
+ function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
+ return{
+  place(){b(440,.06,"triangle",.08)},
+  cut(){b(220,.08,"square",.07)},
+  tick(i){b(300+Math.min(10,i)*30,.05,"square",.05)},
+  win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>b(f,.16,"triangle",.13),i*110))},
+  fail(){b(160,.3,"sawtooth",.1)},
+  toggle(){muted=!muted;localStorage.setItem("dy_sound",muted?"off":"on");return muted},
+  isMuted(){return muted}
+ };
+})();
+
+const GW=14,GH=9,CS=40;
+// levels: start, goal, par, barrels[[x,y]...], puddles[[x,y]...]
+const LEVELS=[
+ {s:[1,4],g:[12,4],par:13,barrels:[],puddles:[]},
+ {s:[1,7],g:[12,1],par:14,barrels:[[6,3],[6,4],[6,5]],puddles:[]},
+ {s:[1,4],g:[12,4],par:13,puddles:[[4,4],[6,4]],barrels:[[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6],[5,7],[5,8]]},
+ {s:[2,7],g:[11,7],par:16,barrels:[[5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[8,3],[8,4],[8,5],[8,6],[8,7],[8,8]],puddles:[[4,7],[9,2]]},
+ {s:[1,1],g:[12,7],par:15,barrels:[[4,4],[5,4],[6,4],[8,3],[9,3],[10,3]],puddles:[[5,3],[7,5],[9,6]]},
+ {s:[3,4],g:[10,4],par:13,barrels:[[5,3],[5,4],[5,5],[7,3],[7,4],[7,5],[6,2],[6,6]],puddles:[[4,4],[8,4]]},
+ {s:[1,8],g:[12,0],par:16,barrels:[[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[9,1],[9,2],[9,3],[9,4],[9,5],[9,6],[9,7],[9,8]],puddles:[[3,8],[10,0]]},
+ {s:[1,4],g:[12,4],par:15,barrels:[[6,2],[6,3],[6,4],[6,5],[6,6],[5,4],[7,4],[8,3],[8,5]],puddles:[[4,4],[4,3],[8,4]]}
+];
+
+let cur=0,chain=[],phase="edit",curScreen="sMenu";
+let fall=[],lean=[],simT=0,simLen=0,stars=0,won=false;
+let best={};try{best=JSON.parse(localStorage.getItem("dy_best")||"{}")||{}}catch(e){best={}}
+let done=+(localStorage.getItem("dy_done")||1)||1;
+
+function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);
+ if(n==="sMenu"){$("#overlay").classList.add("hidden");buildLvSel()}}
+function showOverlay(t,m,st){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;
+ $("#ovStars").textContent=st?"★".repeat(st)+"☆".repeat(3-st):"";
+ $("#btnNext").style.display=(won&&cur<LEVELS.length-1)?"":"none";
+ $("#overlay").classList.remove("hidden")}
+function buildLvSel(){const d=$("#lvsel");d.innerHTML="";
+ for(let i=0;i<LEVELS.length;i++){const b=document.createElement("button");b.className="lv";
+  const unlocked=i<done;
+  b.textContent=(i+1)+(best[i+1]?" ★"+best[i+1]:"")+(!unlocked?" 🔒":"");
+  b.disabled=!unlocked;
+  b.addEventListener("click",()=>loadLevel(i));
+  d.appendChild(b)}}
+function say(m){$("#msg").textContent=m}
+function hud(){$("#hLv").textContent=cur+1;$("#hN").textContent=chain.length;$("#hPar").textContent=LEVELS[cur].par}
+
+function loadLevel(i){cur=i;chain=[];phase="edit";
+ fall=[];lean=[];simT=0;won=false;
+ $("#btnGo").textContent="Play ▶";$("#btnGo").disabled=false;
+ say("Place dominoes from the green start to the gold ring.");
+ show("sPlay");hud()}
+
+const inGrid=(x,y)=>x>=0&&y>=0&&x<GW&&y<GH;
+const isBarrel=(x,y)=>LEVELS[cur].barrels.some(p=>p[0]===x&&p[1]===y);
+const isPuddle=(x,y)=>LEVELS[cur].puddles.some(p=>p[0]===x&&p[1]===y);
+const isStart=(x,y)=>LEVELS[cur].s[0]===x&&LEVELS[cur].s[1]===y;
+const isGoal=(x,y)=>LEVELS[cur].g[0]===x&&LEVELS[cur].g[1]===y;
+const placedAt=(x,y)=>chain.findIndex(d=>d[0]===x&&d[1]===y);
+
+function reach(i){return 1.6+(isPuddle(chain[i][0],chain[i][1])?1.2:0)}
+function angOK(i){ // angle between push direction (i-1 -> i) and (i -> i+1)
+ if(i===0)return true;
+ const a=lean[i];if(!a)return true;
+ const dx=chain[i+1][0]-chain[i][0],dy=chain[i+1][1]-chain[i][1];
+ const m1=Math.hypot(a[0],a[1]),m2=Math.hypot(dx,dy);
+ if(m1<1e-9||m2<1e-9)return false;
+ const cos=(a[0]*dx+a[1]*dy)/(m1*m2);
+ return cos>=Math.cos(Math.PI/3);}
+function computeLeans(){lean=[];
+ for(let i=0;i<chain.length;i++){
+  const p=i===0?LEVELS[cur].s:chain[i-1];
+  lean[i]=[chain[i][0]-p[0],chain[i][1]-p[1]];}
+}
+function simulate(){
+ computeLeans();
+ fall=chain.map(()=>false);
+ if(chain.length)fall[0]=true;
+ for(let i=0;i<chain.length-1;i++){
+  if(!fall[i])break;
+  const d=Math.hypot(chain[i+1][0]-chain[i][0],chain[i+1][1]-chain[i][1]);
+  fall[i+1]=d<=reach(i)+1e-9&&angOK(i);
+ }
+ return fall;}
+
+function runSim(){
+ if(!chain.length){say("Place at least one domino first.");return}
+ phase="sim";simT=0;
+ simulate();
+ // animation length: stagger by path distance
+ let tot=0;
+ for(let i=0;i<chain.length;i++){
+  const p=i===0?LEVELS[cur].s:chain[i-1];
+  if(fall[i])tot+=Math.max(.12,Math.hypot(chain[i][0]-p[0],chain[i][1]-p[1])/10);
+ }
+ simLen=Math.max(.4,tot)+.35;
+ $("#btnGo").disabled=true;
+ say("Toppling…");
+}
+function endSim(){
+ phase="edit";$("#btnGo").disabled=false;
+ let deepest=-1;for(let i=0;i<fall.length;i++)if(fall[i])deepest=i;
+ const g=LEVELS[cur].g;
+ won=deepest>=0&&Math.hypot(chain[deepest][0]-g[0],chain[deepest][1]-g[1])<=1.6;
+ const n=chain.length;
+ stars=won?(n<=LEVELS[cur].par?3:n<=LEVELS[cur].par+2?2:1):0;
+ if(won){
+  SFX.win();
+  if((best[cur+1]||0)<stars)best[cur+1]=stars;
+  localStorage.setItem("dy_best",JSON.stringify(best));
+  if(cur+2>done){done=Math.min(LEVELS.length,cur+2);localStorage.setItem("dy_done",String(done))}
+  showOverlay("Chain fell!","Dominoes used: "+n+" · par "+LEVELS[cur].par,stars);
+ }else{
+  SFX.fail();
+  const stopAt=deepest;
+  let why="";
+  if(stopAt+1<chain.length)why="The chain broke at domino "+(stopAt+2)+" — too far, or out of line. Red domino stopped the fall.";
+  else why="The last domino is too far from the gold ring.";
+  showOverlay("Chain stopped",""+why,0);
+ }
+ hud();
+}
+
+const cv=$("#cv");const c2=cv.getContext("2d");
+cv.addEventListener("click",e=>{
+ if(curScreen!=="sPlay"||phase!=="edit")return;
+ const r=cv.getBoundingClientRect();
+ const x=Math.floor((e.clientX-r.left)*(cv.width/r.width)/CS);
+ const y=Math.floor((e.clientY-r.top)*(cv.height/r.height)/CS);
+ if(!inGrid(x,y))return;
+ const p=placedAt(x,y);
+ if(p>=0){chain.length=p;SFX.cut();hud();say("Removed that domino and everything after it.");return}
+ if(isBarrel(x,y)||isStart(x,y)||isGoal(x,y))return;
+ chain.push([x,y]);SFX.place();hud();
+});
+
+function draw(){
+ const g=c2;g.fillStyle="#20180f";g.fillRect(0,0,560,360);
+ // grid
+ g.strokeStyle="#2c2214";g.lineWidth=1;
+ for(let x=0;x<=GW;x++){g.beginPath();g.moveTo(x*CS,0);g.lineTo(x*CS,GH*CS);g.stroke()}
+ for(let y=0;y<=GH;y++){g.beginPath();g.moveTo(0,y*CS);g.lineTo(GW*CS,y*CS);g.stroke()}
+ // puddles
+ for(const p of LEVELS[cur].puddles){g.fillStyle="#26405c";g.fillRect(p[0]*CS+4,p[1]*CS+4,CS-8,CS-8)}
+ // barrels
+ for(const p of LEVELS[cur].barrels){g.fillStyle="#4a3320";g.beginPath();g.arc(p[0]*CS+20,p[1]*CS+20,14,0,7);g.fill();
+  g.strokeStyle="#6a4c2c";g.stroke();g.beginPath();g.arc(p[0]*CS+20,p[1]*CS+20,7,0,7);g.stroke()}
+ // start
+ g.fillStyle="#3f7d4a";g.beginPath();g.arc(LEVELS[cur].s[0]*CS+20,LEVELS[cur].s[1]*CS+20,11,0,7);g.fill();
+ g.fillStyle="#9adc9a";g.font="11px sans-serif";g.fillText("start",LEVELS[cur].s[0]*CS+8,LEVELS[cur].s[1]*CS+38);
+ // goal
+ g.strokeStyle="#d8b040";g.lineWidth=3;g.beginPath();g.arc(LEVELS[cur].g[0]*CS+20,LEVELS[cur].g[1]*CS+20,13,0,7);g.stroke();
+ g.fillStyle="#d8b040";g.font="11px sans-serif";g.fillText("goal",LEVELS[cur].g[0]*CS+12,LEVELS[cur].g[1]*CS+38);
+ // dominoes
+ computeLeans();
+ const deepest=(()=>{let d=-1;for(let i=0;i<fall.length;i++)if(fall[i])d=i;return d})();
+ for(let i=0;i<chain.length;i++){
+  const cx=chain[i][0]*CS+20,cy=chain[i][1]*CS+20;
+  const a=lean[i],ang=Math.atan2(a[1],a[0]);
+  let tilt=0;
+  if(phase==="sim"&&fall[i]){
+   let tot=0;for(let j=0;j<=i;j++){const p=j===0?LEVELS[cur].s:chain[j-1];
+    tot+=Math.max(.12,Math.hypot(chain[j][0]-p[0],chain[j][1]-p[1])/10)}
+   const t=Math.max(0,Math.min(1,(simT-tot+.12)/.3));
+   tilt=t*(Math.PI/2.2);
+   if(simT>tot-.12&&simT<tot-.12+.02)SFX.tick(i);
+  }
+  g.save();g.translate(cx,cy);g.rotate(ang);g.rotate(tilt);
+  g.fillStyle=(fall[i]&&i===deepest&&!won&&phase!=="sim")?"#c05040":(phase==="sim"&&fall[i]&&i===deepest&&!won)?"#c05040":"#e8e0cc";
+  g.fillRect(-4,-9,8,18);
+  g.strokeStyle="#665c44";g.strokeRect(-4,-9,8,18);
+  g.restore();
+ }
+}
+let last=0;
+function frame(ts){requestAnimationFrame(frame);
+ if(curScreen!=="sPlay")return;
+ const dt=Math.min(.04,(ts-last)/1000);last=ts;
+ if(phase==="sim"){simT+=dt;if(simT>=simLen)endSim()}
+ draw()}
+requestAnimationFrame(frame);
+
+$("#btnUndo").addEventListener("click",()=>{if(phase==="edit"&&chain.length){chain.pop();SFX.cut();hud()}});
+$("#btnClear").addEventListener("click",()=>{if(phase==="edit"){chain=[];SFX.cut();hud()}});
+$("#btnGo").addEventListener("click",()=>{if(phase==="edit")runSim()});
+$("#btnRetry").addEventListener("click",()=>{$("#overlay").classList.add("hidden");
+ if(!won)simulate(); // keep red break marker visible while editing
+});
+$("#btnNext").addEventListener("click",()=>{$("#overlay").classList.add("hidden");loadLevel(cur+1)});
+$("#btnBackMenu").addEventListener("click",()=>show("sMenu"));
+$("#btnMenu").addEventListener("click",()=>show("sMenu"));
+$("#btnPlay0").addEventListener("click",()=>loadLevel(Math.min(done-1,0)));
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
+$("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+buildLvSel();
+</script>
+</body>
+</html>

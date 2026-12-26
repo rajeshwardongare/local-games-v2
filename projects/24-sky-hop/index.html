@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sky Hop</title>
+<style>
+:root{--bg:#0b0d14;--fg:#e2e6f0;--dim:#8290a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#toolbar{width:100%;max-width:520px;display:flex;gap:10px;align-items:center;padding:10px 14px}
+#toolbar b{font-size:17px;letter-spacing:2px}
+button{background:#1b2233;color:var(--fg);border:1px solid #34405c;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover{background:#242e46}
+section{width:100%;max-width:520px;padding:0 14px 24px}
+.hidden{display:none!important}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:5}
+#obox{background:#141a28;border:1px solid #34405c;border-radius:10px;padding:22px 30px;text-align:center;min-width:280px}
+h1{font-size:24px;margin:4px 0}
+.dim{color:var(--dim)}
+kbd{background:#1b2233;border:1px solid #34405c;border-radius:4px;padding:1px 6px;font-family:inherit}
+#hud{display:flex;gap:16px;margin:8px 0;color:var(--dim);flex-wrap:wrap}
+#hud b{color:var(--fg);font-size:16px}
+canvas{background:#0d1220;border:1px solid #2a3a58;border-radius:6px;width:min(420px,96vw);height:auto;touch-action:none}
+ul.keys{list-style:none;padding:0;line-height:2.1}
+</style>
+</head>
+<body>
+<div id="toolbar"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a><button id="btnMenu">Menu</button><b>SKY HOP</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+
+<section id="sMenu">
+ <h1>Sky Hop</h1>
+ <p class="dim">An ember that never stops bouncing. Steer onto the next platform — solid, drifting, or brittle — and keep climbing. Fall off the bottom and the run ends.</p>
+ <ul class="keys">
+  <li><kbd>&larr;</kbd> / <kbd>→</kbd> or <kbd>A</kbd> / <kbd>D</kbd> — steer</li>
+  <li>Touch: hold the <b>left</b> or <b>right</b> half of the canvas</li>
+ </ul>
+ <p><button id="btnPlay">Play</button> <button id="btnDaily">Daily Hop</button></p>
+ <p class="dim">Daily Hop seeds the platforms from today's date — same layout for everyone. Best: free <b id="mBest">0</b> m · daily <b id="mDaily">0</b> m</p>
+</section>
+
+<section id="sPlay" class="hidden">
+ <div id="hud"><span>Altitude <b id="hAlt">0</b> m</span><span>Best <b id="hBest">0</b> m</span>
+ <span class="dim" id="hMode"></span><span class="dim" id="hEvent"></span></div>
+ <canvas id="cv" width="420" height="600"></canvas>
+ <p class="dim" style="text-align:center;margin-top:6px;font-size:.8rem">Steer with arrows / A D, or hold the left / right half of the canvas. Green is solid · blue drifts · brown crumbles.</p>
+</section>
+
+<div id="overlay" class="hidden"><div id="obox">
+ <h2 id="ovTitle">Game over</h2>
+ <p id="ovMsg" class="dim"></p>
+ <button id="btnAgain">Play again</button> <button id="btnOverMenu">Menu</button>
+</div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const SFX=(()=>{
+ let ctx=null,muted=localStorage.getItem("sh_sound")==="off";
+ function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
+ function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
+ return{
+  bounce(){b(430,.05,"square",.09)},
+  crumble(){b(170,.09,"sawtooth",.1)},
+  fall(){b(260,.3,"sawtooth",.13);setTimeout(()=>b(120,.4,"sawtooth",.13),200)},
+  mile(){b(660,.08,"triangle",.1)},
+  toggle(){muted=!muted;localStorage.setItem("sh_sound",muted?"off":"on");return muted},
+  isMuted(){return muted}
+ };
+})();
+
+const cv=$("#cv"),c2=cv.getContext("2d");
+const W=420,H=600,PR=11,GRAV=1300,JUMP=640,SPEED=330,CAM=240;
+let player=null,plats=[],topY=0,alt=0,rng=null,daily=false,lastMile=0;
+let state="menu",mL=false,mR=false,touchDir=0;
+let bestF=+(localStorage.getItem("sh_best")||0)||0,bestD=+(localStorage.getItem("sh_daily")||0)||0;
+let curScreen="sMenu";
+
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function todayKey(){return new Date().toISOString().slice(0,10)}
+
+function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
+ if(n==="sMenu"){$("#mBest").textContent=bestF;$("#mDaily").textContent=bestD}}
+function showOverlay(t,m){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;$("#overlay").classList.remove("hidden")}
+function hud(){$("#hAlt").textContent=Math.floor(alt/10);$("#hBest").textContent=daily?bestD:bestF;$("#hMode").textContent=daily?"daily hop":"free hop"}
+function ev(t){$("#hEvent").textContent=t}
+
+function addPlat(){
+ const gap=55+rng()*35;topY-=gap;
+ const w=64;let x=rng()*(W-w);
+ const r=rng();
+ const p={x:x,y:topY,w:w,h:10,dead:false};
+ if(r<.55){p.type="static"}
+ else if(r<.82){p.type="move";p.vx=(rng()<.5?-1:1)*(50+rng()*50)}
+ else{p.type="frag"}
+ plats.push(p)}
+
+function startGame(isDaily){
+ daily=isDaily;
+ rng=daily?mulberry32(hashStr(todayKey())):mulberry32((Math.random()*4294967296)>>>0);
+ player={x:210,y:470,vy:0};
+ plats=[{x:178,y:520,w:64,h:10,type:"static",dead:false}];
+ topY=520;alt=0;lastMile=0;state="play";
+ while(topY>player.y-720)addPlat();
+ show("sPlay");hud();ev(daily?"Daily layout — good luck":"Climb!")
+}
+
+function physics(dt){
+ const sub=3,h=dt/sub;
+ for(let s=0;s<sub;s++){
+  const dir=Math.max(-1,Math.min(1,(mR?1:0)-(mL?1:0)+touchDir));
+  player.x+=dir*SPEED*h;
+  if(player.x<0)player.x+=W;if(player.x>W)player.x-=W;
+  const prevBottom=player.y+PR;
+  player.vy+=GRAV*h;
+  player.y+=player.vy*h;
+  // platforms
+  let broke=false;
+  for(const p of plats){
+   if(p.dead)continue;
+   if(p.type==="move"){p.x+=p.vx*h;if(p.x>W)p.x=-p.w;if(p.x<-p.w)p.x=W}
+   if(player.vy>0&&player.x+PR>p.x&&player.x-PR<p.x+p.w&&prevBottom<=p.y+4&&player.y+PR>=p.y-2){
+    if(p.type==="frag"){p.dead=true;broke=true;SFX.crumble();ev("Platform crumbled!")}
+    else{player.vy=-JUMP;player.y=p.y-PR;SFX.bounce()}}
+  }
+  if(broke)plats=plats.filter(p=>!p.dead);
+  // camera
+  if(player.y<CAM){
+   const dy=CAM-player.y;player.y=CAM;
+   for(const p of plats)p.y+=dy;
+   topY+=dy;alt+=dy;
+   const m=Math.floor(alt/10);
+   if(m>lastMile){lastMile=m-m%100;SFX.mile();ev(lastMile+" m!")}
+   while(topY>player.y-720)addPlat();
+   plats=plats.filter(p=>p.y<H+60);
+  }
+  // fall
+  if(player.y>H+40){
+   state="over";SFX.fall();
+   const m=Math.floor(alt/10);
+   if(daily){if(m>bestD){bestD=m;localStorage.setItem("sh_daily",String(bestD))}}
+   else if(m>bestF){bestF=m;localStorage.setItem("sh_best",String(bestF))}
+   showOverlay("You fell",Math.floor(alt/10)+" m · Best "+(daily?bestD:bestF)+" m");hud()}
+ }
+}
+
+function draw(){
+ c2.fillStyle="#0d1220";c2.fillRect(0,0,W,H);
+ // faint stars keyed to altitude band so climbing feels like motion
+ c2.fillStyle="#2a3a58";
+ for(let i=0;i<14;i++){const sx=(i*97+Math.floor(alt/3))%W,sy=(i*173)%H;c2.fillRect(sx,sy,2,2)}
+ for(const p of plats){
+  c2.fillStyle=p.type==="static"?"#3a7c50":p.type==="move"?"#4a6cb0":"#8a5a30";
+  c2.fillRect(p.x,p.y,p.w,p.h);
+  if(p.type==="frag"){c2.strokeStyle="#c8a070";c2.lineWidth=1;
+   c2.beginPath();c2.moveTo(p.x+p.w*.3,p.y);c2.lineTo(p.x+p.w*.45,p.y+p.h);
+   c2.moveTo(p.x+p.w*.65,p.y);c2.lineTo(p.x+p.w*.55,p.y+p.h);c2.stroke()}
+  if(p.type==="move"){c2.fillStyle="#8ab0e8";c2.fillRect(p.x,p.y,p.w,2)}
+ }
+ // player
+ c2.fillStyle="#e0d050";c2.beginPath();c2.arc(player.x,player.y,PR,0,7);c2.fill();
+ c2.fillStyle="#0d1220";c2.beginPath();c2.arc(player.x+3,player.y-3,3,0,7);c2.fill();
+ c2.fillStyle="rgba(255,255,255,.4)";c2.beginPath();c2.arc(player.x-3,player.y-4,3.5,0,7);c2.fill();
+}
+let last=0;
+function frame(t){requestAnimationFrame(frame);
+ if(curScreen!=="sPlay"||state!=="play")return;
+ const dt=Math.min(.04,(t-last)/1000);last=t;
+ physics(dt);draw()}
+requestAnimationFrame(frame);
+
+document.addEventListener("keydown",e=>{
+ if(curScreen!=="sPlay")return;
+ const k=e.key;
+ if(k==="ArrowLeft"||k==="a"||k==="A"){e.preventDefault();mL=true}
+ else if(k==="ArrowRight"||k==="l"||k==="L"){e.preventDefault();mR=true}
+ else if(k===" "){e.preventDefault()}
+});
+document.addEventListener("keyup",e=>{
+ const k=e.key;
+ if(k==="ArrowLeft"||k==="a"||k==="A")mL=false;
+ else if(k==="ArrowRight"||k==="l"||k==="L")mR=false});
+
+function cvX(e){const r=cv.getBoundingClientRect();return(e.clientX-r.left)*W/r.width}
+cv.addEventListener("pointerdown",e=>{
+ if(curScreen!=="sPlay"||state!=="play")return;
+ e.preventDefault();touchDir=cvX(e)<W/2?-1:1});
+window.addEventListener("pointerup",()=>{touchDir=0});
+
+// keep Space away from focused buttons
+document.querySelectorAll("button").forEach(b=>b.addEventListener("click",e=>e.currentTarget.blur()));
+$("#btnPlay").addEventListener("click",()=>startGame(false));
+$("#btnDaily").addEventListener("click",()=>startGame(true));
+$("#btnAgain").addEventListener("click",()=>startGame(daily));
+$("#btnOverMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
+$("#btnMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
+$("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+</script>
+</body>
+</html>

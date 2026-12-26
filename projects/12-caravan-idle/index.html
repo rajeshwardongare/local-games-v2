@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caravan Idle</title>
+<style>
+  :root{ --cream:#f3ead8; --panel:#fffaf0; --ink:#3a2f22; --brown:#8a5a2b; --green:#4d7a3f; --red:#a34632; --line:#d8c9ae; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--cream);color:var(--ink);font-family:Georgia,"Times New Roman",serif;
+    display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px;}
+  h1{font-size:1.5rem;color:var(--brown);letter-spacing:.06em;}
+  .sub{color:#8b7a61;font-size:.83rem;margin:3px 0 12px;text-align:center;}
+  .wrap{width:100%;max-width:640px;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;}
+  .hidden{display:none !important;}
+  button{font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 11px;
+    font-size:.85rem;cursor:pointer;color:var(--ink);}
+  button:hover{border-color:var(--brown);}
+  button:disabled{opacity:.4;cursor:default;}
+  .topline{display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem;}
+  .topline b{color:var(--brown);}
+  #route{position:relative;height:34px;background:#efe3cc;border-radius:8px;border:1px solid var(--line);margin:8px 0;}
+  #routeFill{position:absolute;left:0;top:0;bottom:0;background:rgba(138,90,43,.25);border-radius:8px 0 0 8px;}
+  .pin{position:absolute;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--brown);transform:translateX(-6px);}
+  .caravan{position:absolute;top:-8px;font-size:1.25rem;transform:translateX(-10px);transition:left .25s linear;}
+  table{width:100%;border-collapse:collapse;font-size:.85rem;}
+  th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);}
+  td.num,th.num{text-align:right;font-family:ui-monospace,Consolas,monospace;}
+  .good-name{font-weight:700;}
+  .log{font-size:.83rem;line-height:1.55;max-height:160px;overflow-y:auto;}
+  .log .g{color:var(--green);} .log .r{color:var(--red);} .log .dim{color:#8b7a61;font-style:italic;}
+  .rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+  .statbar{font-size:.83rem;display:flex;gap:12px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;}
+  h3{font-size:.95rem;color:var(--brown);margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em;}
+  footer{margin-top:auto;padding-top:12px;font-size:.72rem;color:#9b8a6d;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>CARAVAN IDLE</h1>
+<div class="sub">a trading route that keeps moving even when you don't &middot; the caravan earns while you're away</div>
+<p style="margin:6px 0"><a href="../../index.html" style="color:inherit;opacity:.8;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font-size:.85rem">&#8962; Index</a></p>
+
+<div class="panel">
+  <div class="topline">
+    <span>coin <b id="stMoney">0</b></span><span>net worth <b id="stWorth">0</b></span>
+    <span>day <b id="stDay">1</b></span><span id="stWhere"></span>
+  </div>
+  <div id="route"><div id="routeFill"></div></div>
+  <div class="statbar" id="stStats"></div>
+  <div class="rowbtns">
+    <button id="btnPrestige">Retire &amp; restart (prestige)</button>
+    <button id="btnHelp">How it works</button>
+    <button id="muteBtn">&#9834; on</button>
+  </div>
+</div>
+
+<div class="panel hidden" id="townPanel">
+  <h3 id="townName">—</h3>
+  <div id="townChoice"></div>
+  <table id="tradeTbl"></table>
+  <div class="rowbtns">
+    <button id="btnBuyUp">Capacity +5 (cost <span id="capCost"></span>)</button>
+    <button id="btnSpeedUp">Wheels +speed (cost <span id="spdCost"></span>)</button>
+    <button id="btnGuardUp">Hire guard (cost <span id="grdCost"></span>)</button>
+    <button id="btnHaggle">Haggling +3% (cost <span id="hagCost"></span>)</button>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>Journey log</h3>
+  <div class="log" id="log"></div>
+</div>
+</div>
+<footer>Caravan Idle — one file, zero network, earns offline (capped at 12h).</footer>
+
+<script>
+"use strict";
+const GOODS=["grain","ore","spice","timber","cloth","fish"];
+const BASE={grain:8,ore:14,spice:22,timber:10,cloth:16,fish:12};
+const TOWN_NAMES=["Millbrook","Oakhollow","Greystone","Ferngate","Ashford","Belhaven","Copperdale","Rivermoor","Stonebridge","Highpasture","Saltmere","Dunmore","Elmwick","Fallowfield"];
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hashStr(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0;}
+
+// ---------- state ----------
+let S=null;
+function newRoute(seed){
+  const r=mulberry32(seed);
+  const towns=[];
+  const used=new Set();
+  for(let i=0;i<10;i++){
+    let name;do{name=TOWN_NAMES[Math.floor(r()*TOWN_NAMES.length)];}while(used.has(name)&&used.size<TOWN_NAMES.length);
+    used.add(name);
+    const mods={};for(const g of GOODS)mods[g]=0.55+r()*1.1; // price multiplier vs base
+    towns.push({name,mods,dist:300+Math.floor(r()*300)}); // distance FROM this town to next (last unused)
+  }
+  return {seed,towns};
+}
+function newRun(prestigeMult){
+  const d=new Date();const ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const route=newRoute(hashStr("caravan:"+ds));
+  S={route, seg:0, prog:0, traveling:false, money:120*(prestigeMult||1), mult:prestigeMult||1,
+     capacity:8, speed:18, guards:0, haggle:0, cargo:{}, day:1, log:[], lastTick:Date.now(), autoAt:0};
+  for(const g of GOODS)S.cargo[g]=0;
+  // start in town 0
+  logLine("The caravan assembles at "+route.towns[0].name+".","dim");
+  save();renderAll();
+}
+
+// ---------- economy ----------
+function price(g){
+  const t=S.route.towns[S.seg];
+  return Math.max(2,Math.round(BASE[g]*t.mods[g]*(1+S.haggle*(S._selling?0.03:-0.03))));
+}
+function buy(g){const p=price(g);if(S.money>=p&&cargoCount()<S.capacity){S.money-=p;S.cargo[g]++;S._selling=false;SFX.coin(1);renderAll();save();}}
+function sell(g){if(S.cargo[g]>0){S._selling=true;const p=price(g);S.money+=p;S.cargo[g]--;SFX.coin(2);renderAll();save();}}
+function sellAll(){S._selling=true;let tot=0;for(const g of GOODS){if(S.cargo[g]>0){const p=price(g);tot+=p*S.cargo[g];S.money+=p*S.cargo[g];S.cargo[g]=0;}}if(tot){logLine("Sold all goods for "+tot+" coin.","g");SFX.coin(3);}renderAll();save();}
+function cargoCount(){return GOODS.reduce((a,g)=>a+S.cargo[g],0);}
+function upgradeCosts(){return {cap:Math.round(40*Math.pow(1.5,(S.capacity-8)/5)),spd:Math.round(50*Math.pow(1.55,(S.speed-18)/4)),grd:Math.round(80*Math.pow(1.7,S.guards)),hag:Math.round(60*Math.pow(1.6,S.haggle))};}
+function upgrade(kind){
+  const c=upgradeCosts();
+  const cost={cap:c.cap,spd:c.spd,grd:c.grd,hag:c.hag}[kind];
+  if(S.money<cost)return;
+  S.money-=cost;
+  if(kind==="cap")S.capacity+=5;
+  if(kind==="spd")S.speed+=4;
+  if(kind==="grd")S.guards+=1;
+  if(kind==="hag")S.haggle+=1;
+  SFX.coin(2);renderAll();save();
+}
+
+// ---------- travel ----------
+const EVENTS=[
+ {w:3,f:(r)=>{const d=1+r()*4;if(S.guards>0&&r()<0.35+0.18*S.guards){logLine("Bandits! The guards turn them away.","g");return;}
+   const lost=Math.min(cargoCount(),1+Math.floor(r()*3));const tot=cargoCount()||1;
+   for(const g of GOODS){const take=Math.round(lost*S.cargo[g]/tot);S.cargo[g]-=take;}
+   logLine("Bandits took ~"+lost+" goods. Hire guards next town.","r");}},
+ {w:2,f:(r)=>{if(r()<0.4){const g=GOODS[Math.floor(r()*GOODS.length)];if(cargoCount()<S.capacity){S.cargo[g]+=2;logLine("A spilled cart: you salvage 2 "+g+".","g");}}
+   else logLine("Weather rough, nothing lost. The mules complain.","dim");}},
+ {w:2,f:(r)=>{const g=GOODS[Math.floor(r()*GOODS.length)];
+   logLine("Rumor: "+g+" is fetching a fortune ahead.","dim");}},
+ {w:1,f:(r)=>{const c=8+Math.floor(r()*14);S.money+=c;logLine("A found cache: +"+c+" coin.","g");}},
+];
+function rollEvents(){
+  const r=mulberry32((S.seed+S.seg*104729+Math.floor(Math.random()*9999))>>>0);
+  const pool=EVENTS.filter(e=>r()<0.7?true:r()<0.3); // each event independently possible
+  let fired=0;
+  for(const e of EVENTS){ if(r()<e.w/6 && fired<2){e.f(r);fired++;} }
+  if(!fired)logLine("A quiet stretch of road.","dim");
+}
+function depart(branch){
+  if(S.seg>=S.route.towns.length-1)return; // finished the route; wait for the player
+  const t=S.route.towns[S.seg];
+  let dist=t.dist, danger=t.dist;
+  if(branch==="direct"){dist=Math.round(dist*0.7);S._danger=true;}
+  else{S._danger=false;}
+  S.segDist=dist;
+  S.traveling=true;S.prog=0;
+  logLine("Departing "+t.name+" ("+(branch==="direct"?"direct route":"scenic route")+").","dim");
+  SFX.wagon();
+  renderAll();save();
+}
+function arrive(){
+  S.traveling=false;S.day++;
+  S.seg++;
+  if(S.seg>=S.route.towns.length){ // finished route
+    logLine("Route complete! Total coin: "+S.money+". Retire to restart with a bonus.","g");
+    S.seg=S.route.towns.length-1;S.prog=0;
+    renderAll();save();return;
+  }
+  rollEvents();
+  logLine("Arrived in "+S.route.towns[S.seg].name+".","g");
+  S.autoAt=Date.now()+45000; // auto-depart after 45s idle
+  renderAll();save();
+}
+function tick(){
+  const now=Date.now();
+  let dt=(now-S.lastTick)/1000;S.lastTick=now;
+  if(dt<=0)return;
+  if(dt>12*3600)dt=12*3600;
+  let away=dt>2;
+  if(away)logLine("(away report — catching up "+fmtDur(dt)+")","dim");
+  while(dt>0.01){
+    if(S.traveling){
+      const step=Math.min(dt,(S.segDist-S.prog)/S.speed);
+      S.prog+=S.speed*step;dt-=step;
+      if(S.prog>=(S.segDist||S.route.towns[S.seg].dist)){arrive();if(!S.traveling){S.autoAt=Date.now()+45000;}}
+    } else {
+      // route finished: the caravan rests at the last town (prevents a catch-up deadlock)
+      if(S.seg>=S.route.towns.length-1){dt=0;break;}
+      // at town: wait until auto-depart
+      const wait=Math.min(dt,Math.max(0,(S.autoAt-Date.now())/1000));
+      dt-=wait;
+      if(dt>0){depart("direct");}
+    }
+  }
+  if(away)renderAll(),save();
+}
+function fmtDur(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+"h ":"")+m+"m";}
+
+// ---------- rendering ----------
+function logLine(t,cls){S.log.push({t,cls});if(S.log.length>40)S.log.shift();}
+function netWorth(){let v=S.money;for(const g of GOODS)v+=S.cargo[g]*BASE[g];return v;}
+function renderAll(){
+  if(!S)return;
+  document.getElementById("stMoney").textContent=S.money;
+  document.getElementById("stWorth").textContent=netWorth();
+  document.getElementById("stDay").textContent=S.day;
+  document.getElementById("stWhere").textContent=S.traveling?"on the road to "+S.route.towns[Math.min(S.seg+1,9)].name:"in "+S.route.towns[S.seg].name;
+  document.getElementById("stStats").innerHTML="capacity "+cargoCount()+"/"+S.capacity+" &middot; speed "+S.speed+" &middot; guards "+S.guards+" &middot; haggling "+(S.haggle*3)+"%"+(S.mult>1?" &middot; prestige ×"+S.mult.toFixed(2):"");
+  // route bar
+  const total=S.route.towns.length-1;
+  const frac=(S.seg+Math.min(1,S.prog/(S.segDist||1)))/total;
+  document.getElementById("routeFill").style.width=(Math.min(1,frac)*100)+"%";
+  const rEl=document.getElementById("route");
+  rEl.querySelectorAll(".pin,.caravan").forEach(e=>e.remove());
+  for(let i=0;i<=total;i++){const p=document.createElement("div");p.className="pin";p.style.left=(i/total*100)+"%";rEl.appendChild(p);}
+  const cv=document.createElement("div");cv.className="caravan";cv.textContent="🛞";cv.style.left=(Math.min(1,frac)*100)+"%";rEl.appendChild(cv);
+  // town panel
+  const tp=document.getElementById("townPanel");
+  if(S.traveling){tp.classList.add("hidden");}
+  else{
+    tp.classList.remove("hidden");
+    const t=S.route.towns[S.seg];
+    document.getElementById("townName").textContent=t.name+" — market";
+    const c=upgradeCosts();
+    document.getElementById("capCost").textContent=c.cap;
+    document.getElementById("spdCost").textContent=c.spd;
+    document.getElementById("grdCost").textContent=c.grd;
+    document.getElementById("hagCost").textContent=c.hag;
+    document.getElementById("btnBuyUp").disabled=S.money<c.cap;
+    document.getElementById("btnSpeedUp").disabled=S.money<c.spd;
+    document.getElementById("btnGuardUp").disabled=S.money<c.grd;
+    document.getElementById("btnHaggle").disabled=S.money<c.hag;
+    // trade table
+    const tbl=document.getElementById("tradeTbl");
+    let html="<tr><th>good</th><th class='num'>price</th><th class='num'>held</th><th></th><th></th></tr>";
+    for(const g of GOODS){
+      html+="<tr><td class='good-name'>"+g+"</td><td class='num'>"+price(g)+"</td><td class='num'>"+S.cargo[g]+"</td>"+
+        "<td><button data-buy='"+g+"'>+1</button></td><td><button data-sell='"+g+"'>−1</button></td></tr>";
+    }
+    tbl.innerHTML=html;
+    // branch choice
+    const ch=document.getElementById("townChoice");
+    if(S.seg<S.route.towns.length-1){
+      ch.innerHTML="<div style='margin-bottom:8px;font-size:.85rem;'>Next leg is ~"+S.route.towns[S.seg].dist+" leagues. Choose a route:</div>"+
+        "<div class='rowbtns'><button data-depart='direct'>Direct (faster, riskier)</button><button data-depart='scenic'>Scenic (slower, calmer)</button>"+
+        "<button id='btnSellAll'>Sell all</button></div>";
+    } else ch.innerHTML="<div class='rowbtns'><button id='btnSellAll'>Sell all</button></div>";
+    document.getElementById("btnSellAll").addEventListener("click",sellAll);
+    ch.querySelectorAll("[data-depart]").forEach(b=>b.addEventListener("click",()=>depart(b.dataset.depart)));
+    tbl.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(b.dataset.buy)));
+    tbl.querySelectorAll("[data-sell]").forEach(b=>b.addEventListener("click",()=>sell(b.dataset.sell)));
+  }
+  const lg=document.getElementById("log");
+  lg.innerHTML=S.log.map(e=>"<p class='"+(e.cls||"")+"'>"+e.t+"</p>").join("");
+  lg.scrollTop=lg.scrollHeight;
+}
+
+// ---------- sound ----------
+const SFX=(()=>{let ac=null,on=localStorage.getItem("ci_sound")!=="off";
+  function b(f,d,ty,v){if(!on)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;
+    g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
+    o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+  return {toggle(){on=!on;localStorage.setItem("ci_sound",on?"on":"off");return on;},isOn:()=>on,
+    coin(k){[660,780,990][k-1]&&b([660,780,990][k-1],.15,"sine",.1);},
+    wagon(){b(140,.3,"triangle",.08);}};
+})();
+
+// ---------- persistence ----------
+function save(){S.lastTick=Date.now();localStorage.setItem("ci_save",JSON.stringify(S));}
+function load(){try{const s=JSON.parse(localStorage.getItem("ci_save"));if(s&&s.route)return s;}catch(e){}return null;}
+
+// ---------- boot ----------
+document.getElementById("btnBuyUp").addEventListener("click",()=>upgrade("cap"));
+document.getElementById("btnSpeedUp").addEventListener("click",()=>upgrade("spd"));
+document.getElementById("btnGuardUp").addEventListener("click",()=>upgrade("grd"));
+document.getElementById("btnHaggle").addEventListener("click",()=>upgrade("hag"));
+document.getElementById("btnPrestige").addEventListener("click",()=>{
+  if(S.seg<S.route.towns.length-1){if(!confirm("Retire mid-route? Net worth sets your starting bonus."))return;}
+  const nw=netWorth();const mult=(S.mult||1)*(1+nw/2000);
+  localStorage.setItem("ci_prestige",String(mult));
+  newRun(mult);
+});
+document.getElementById("btnHelp").addEventListener("click",()=>{
+  alert("Buy low in one town, sell high in another. Upgrades raise capacity, speed, guard defense and haggling. Choose route branches each leg — direct is faster but invites bandits. The caravan keeps traveling while the tab is closed (offline progress capped at 12 hours). Finish the 10-town route, then retire: your net worth multiplies your next run.");
+});
+document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.innerHTML="&#9834; "+(SFX.isOn()?"on":"off");});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
+window.addEventListener("beforeunload",save);
+
+S=load();
+if(S){logLine("The caravan resumes its ledger.","dim");tick();}else{newRun(parseFloat(localStorage.getItem("ci_prestige")||"1"));}
+renderAll();
+setInterval(tick,250);
+document.getElementById("muteBtn").innerHTML="&#9834; "+(SFX.isOn()?"on":"off");
+</script>
+</body>
+</html>

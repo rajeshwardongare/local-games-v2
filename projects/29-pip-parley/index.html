@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pip Parley</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0b0b14; color:#e8e6f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+  #wrap { position:relative; width:560px; height:640px; }
+  canvas { display:block; background:#0e0e18; border:1px solid #2a2a40; border-radius:8px; }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:rgba(8,8,16,0.88); border-radius:8px; text-align:center; padding:24px; }
+  #overlay.hidden { display:none; }
+  h1 { font-size:42px; letter-spacing:4px; background:linear-gradient(135deg,#ff4466,#ffd24d); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; }
+  h1.win { background:none; -webkit-text-fill-color:#39ff88; }
+  .sub { color:#9a98b0; font-size:15px; line-height:1.7; }
+  .btnrow { margin-top:18px; display:flex; gap:12px; }
+  button { padding:10px 22px; background:#1e1e30; color:#e8e6f0; border:1px solid #ff4466; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; }
+  button:hover { background:#ff4466; color:#fff; }
+  .score-line { color:#ffcc00; font-size:22px; margin-top:12px; }
+  .stars-line { color:#ffd24d; font-size:30px; margin-top:8px; letter-spacing:6px; }
+  .hint { color:#7a7890; font-size:13px; margin-top:10px; }
+  #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:6px 12px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
+  #home-btn:hover { background:#ff4466; color:#fff; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <a id="home-btn" href="../../index.html">← Back to Launcher</a>
+  <canvas id="game" width="560" height="640"></canvas>
+  <div id="overlay">
+    <h1 id="ov-title">PIP PARLEY</h1>
+    <div class="sub" id="ov-sub">Five dice · three rolls · thirteen categories.<br>Click dice to hold · click a row to bank it · ESC menu</div>
+    <div class="btnrow" id="ov-btns">
+      <button id="btn-play">&#9654; PLAY</button>
+      <button id="btn-daily">DAILY</button>
+    </div>
+    <div class="score-line" id="ov-score" style="display:none"></div>
+    <div class="stars-line" id="ov-stars" style="display:none"></div>
+    <div class="hint" id="ov-hint" style="display:none"></div>
+  </div>
+</div>
+<script>
+'use strict';
+/* ===== LAYOUT CONSTANTS ===== */
+const CW=560, CH=640;
+const DICE=64, DGAP=24, DICE_OX=72, DICE_Y=56;
+const BTN={x:190,y:142,w:180,h:36};
+const TBL_Y=212, TBL_ROW=30;
+const CATS=['Ones','Twos','Threes','Fours','Fives','Sixes','3 of a Kind','4 of a Kind','Full House','Small Straight','Large Straight','Yahtzee','Chance'];
+const PIPS={
+  1:[[32,32]],
+  2:[[16,16],[48,48]],
+  3:[[16,16],[32,32],[48,48]],
+  4:[[16,16],[48,16],[16,48],[48,48]],
+  5:[[16,16],[48,16],[32,32],[16,48],[48,48]],
+  6:[[16,16],[48,16],[16,32],[48,32],[16,48],[48,48]]
+};
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+
+/* ===== PRNG ===== */
+function fnv1a(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193); } return h>>>0; }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+/* ===== AUDIO (synthesized, lazy) ===== */
+let actx=null;
+function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } return actx; }
+function tone(freq,dur,type,vol,slideTo){ const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; o.frequency.setValueAtTime(freq,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t0+dur); g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
+const sfx={
+  roll(){ tone(240,0.09,'square',0.10,120); setTimeout(function(){ tone(180,0.07,'square',0.08,90); },60); },
+  hold(){ tone(880,0.04,'square',0.07); },
+  score(s){ tone(440+Math.min(600,s*3),0.09,'triangle',0.12); },
+  yahtzee(){ tone(520,0.10,'triangle',0.13); setTimeout(function(){ tone(660,0.10,'triangle',0.13); },110); setTimeout(function(){ tone(880,0.16,'triangle',0.14); },220); },
+  end(){ tone(440,0.12,'triangle',0.13); setTimeout(function(){ tone(550,0.12,'triangle',0.13); },130); setTimeout(function(){ tone(660,0.20,'triangle',0.14); },260); },
+  chirp(){ tone(880,0.05,'square',0.08); }
+};
+
+/* ===== STORAGE (guarded) ===== */
+function loadNum(key,dflt){ try{ const raw=localStorage.getItem(key); if(raw===null) return dflt; const v=JSON.parse(raw); return (typeof v==='number'&&isFinite(v)&&v>=0)?v:dflt; }catch(e){ return dflt; } }
+function saveNum(key,v){ try{ localStorage.setItem(key,String(v)); }catch(e){} }
+
+/* ===== DOM ===== */
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+const overlay=document.getElementById('overlay'), ovTitle=document.getElementById('ov-title'), ovSub=document.getElementById('ov-sub');
+const ovBtns=document.getElementById('ov-btns'), ovScore=document.getElementById('ov-score'), ovStars=document.getElementById('ov-stars'), ovHint=document.getElementById('ov-hint');
+const btnPlay=document.getElementById('btn-play'), btnDaily=document.getElementById('btn-daily');
+
+/* ===== STATE ===== */
+const G={
+  screen:'menu', mode:'normal', rng:Math.random, started:false,
+  dice:[1,1,1,1,1], held:[false,false,false,false,false],
+  rollsLeft:3, turn:1, rolledOnce:false,
+  scored:new Array(13).fill(null), bonus:0, bonusAwarded:false, total:0,
+  best:0, dailyBest:0, flashMsg:'', flashT:0
+};
+/* ===== SCORING ===== */
+function faceCounts(dice){ const c=[0,0,0,0,0,0,0]; for(let i=0;i<5;i++) c[dice[i]]++; return c; }
+function diceSum(dice){ return dice[0]+dice[1]+dice[2]+dice[3]+dice[4]; }
+function catScore(cat,dice){
+  const c=faceCounts(dice), sum=diceSum(dice);
+  if(cat>=0&&cat<=5) return c[cat+1]*(cat+1);
+  switch(cat){
+    case 6: for(let f=1;f<=6;f++){ if(c[f]>=3) return sum; } return 0;
+    case 7: for(let f=1;f<=6;f++){ if(c[f]>=4) return sum; } return 0;
+    case 8: for(let f=1;f<=6;f++){ if(c[f]>=3){ for(let g=1;g<=6;g++){ if(g!==f&&c[g]>=2) return 25; } } } return 0;
+    case 9: { const u=[...new Set(dice)]; for(let s=1;s<=3;s++){ let ok=true; for(let k=0;k<4;k++){ if(u.indexOf(s+k)<0){ ok=false; break; } } if(ok) return 30; } return 0; }
+    case 10: { const u=[...new Set(dice)]; if(u.length===5){ const s=u.slice().sort(function(a,b){return a-b;}); if(s[4]-s[0]===4) return 40; } return 0; }
+    case 11: return c[dice[0]]===5?50:0;
+    case 12: return sum;
+  }
+  return 0;
+}
+function starsForTotal(t){ return t>=280?3:(t>=220?2:(t>=150?1:0)); }
+
+/* ===== FLASH ===== */
+function flash(msg){ G.flashMsg=msg; G.flashT=1.6; }
+
+/* ===== TURN ACTIONS ===== */
+function rollDice(){
+  if(G.screen!=='play'||G.rollsLeft<=0) return;
+  for(let i=0;i<5;i++){ if(!G.held[i]) G.dice[i]=1+Math.floor(G.rng()*6); }
+  G.rollsLeft--; G.rolledOnce=true;
+  sfx.roll();
+  const c=faceCounts(G.dice);
+  for(let f=1;f<=6;f++){
+    if(c[f]===5){
+      if(G.scored[11]!==null&&!G.bonusAwarded){ G.bonusAwarded=true; G.bonus+=100; flash('YAHTZEE BONUS +100'); sfx.yahtzee(); }
+      break;
+    }
+  }
+}
+function toggleHold(i){
+  if(G.screen!=='play') return;
+  if(!G.rolledOnce||G.rollsLeft<=0) return;
+  G.held[i]=!G.held[i];
+  sfx.hold();
+}
+function applyScore(cat){
+  if(G.screen!=='play'||G.scored[cat]!==null) return;
+  const s=catScore(cat,G.dice);
+  G.scored[cat]=s; G.total+=s;
+  sfx.score(s);
+  if(G.turn>=13){ endGame(); return; }
+  G.turn++;
+  G.rollsLeft=3; G.rolledOnce=false;
+  G.held=[false,false,false,false,false];
+  G.dice=[1,1,1,1,1];
+}
+function endGame(){
+  G.screen='over';
+  const t=G.total+G.bonus;
+  if(G.mode==='daily'){
+    if(t>G.dailyBest){ G.dailyBest=t; saveNum('pp_daily_'+todayKey(),G.dailyBest); }
+    showOver('GAME OVER',starsForTotal(t),'Daily run · total '+t+' · bonus +'+G.bonus,'Press any key for menu');
+  }else{
+    if(t>G.best){ G.best=t; saveNum('pp_best',G.best); }
+    showOver('GAME OVER',starsForTotal(t),'Total '+t+' · bonus +'+G.bonus+' · best '+G.best,'Press any key for menu');
+  }
+  sfx.end();
+}
+function setupGame(mode){
+  G.mode=mode; G.started=true;
+  if(mode==='daily'){
+    G.rng=mulberry32(fnv1a('pp_'+todayKey()));
+    G.dailyBest=loadNum('pp_daily_'+todayKey(),0); G.best=0;
+  }else{
+    G.rng=Math.random;
+    G.best=loadNum('pp_best',0); G.dailyBest=0;
+  }
+  G.dice=[1,1,1,1,1]; G.held=[false,false,false,false,false];
+  G.rollsLeft=3; G.turn=1; G.rolledOnce=false;
+  G.scored=new Array(13).fill(null); G.bonus=0; G.bonusAwarded=false; G.total=0;
+  G.flashMsg=''; G.flashT=0;
+  G.screen='play';
+  overlay.classList.add('hidden');
+  sfx.chirp();
+}
+function startGame(mode){ setupGame(mode); }
+
+/* ===== SCREENS ===== */
+function showMenu(){
+  G.screen='menu';
+  ovTitle.textContent='PIP PARLEY'; ovTitle.classList.remove('win');
+  ovSub.style.display='';
+  ovSub.innerHTML='Five dice · three rolls · thirteen categories.<br>Click dice to hold · click a row to bank it · ESC menu';
+  ovBtns.style.display='flex';
+  ovScore.style.display='none'; ovStars.style.display='none'; ovHint.style.display='none';
+  if(G.started){
+    const b=G.mode==='daily'?G.dailyBest:G.best;
+    ovScore.textContent='Best: '+b; ovScore.style.display='';
+  }
+  overlay.classList.remove('hidden');
+}
+function showOver(title,stars,line,hint){
+  ovTitle.textContent=title; ovTitle.classList.add('win');
+  ovSub.style.display='none'; ovBtns.style.display='none';
+  ovScore.textContent=line; ovScore.style.display='';
+  let s=''; for(let i=0;i<3;i++) s+=i<stars?'★':'☆';
+  ovStars.textContent=s; ovStars.style.display='';
+  ovHint.textContent=hint; ovHint.style.display='';
+  overlay.classList.remove('hidden');
+}
+/* ===== DRAW ===== */
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function draw(now){
+  ctx.clearRect(0,0,CW,CH);
+  ctx.fillStyle='#0e0e18'; ctx.fillRect(0,0,CW,CH);
+  ctx.textBaseline='middle'; ctx.font='13px Segoe UI, sans-serif'; ctx.fillStyle='#9a98b0';
+  ctx.fillText('TURN '+G.turn+' / 13',12,24);
+  ctx.fillText('ROLLS LEFT: '+G.rollsLeft,CW/2-56,24);
+  if(G.mode==='daily'){ ctx.fillStyle='#ffd24d'; ctx.font='11px Segoe UI, sans-serif'; ctx.fillText('DAILY RUN',CW-86,24); }
+  // dice
+  for(let i=0;i<5;i++){
+    const x=DICE_OX+i*(DICE+DGAP), y=DICE_Y;
+    rr(x,y,DICE,DICE,10);
+    ctx.fillStyle=G.held[i]?'#24203a':'#1a1a30'; ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle=G.held[i]?'#ffd24d':'#3a3a55'; ctx.stroke();
+    if(G.held[i]){ ctx.shadowColor='#ffd24d'; ctx.shadowBlur=8; rr(x,y,DICE,DICE,10); ctx.stroke(); ctx.shadowBlur=0; }
+    if(G.rolledOnce){
+      ctx.fillStyle='#e8e6f0';
+      const pips=PIPS[G.dice[i]];
+      for(let p=0;p<pips.length;p++){ ctx.beginPath(); ctx.arc(x+pips[p][0],y+pips[p][1],6,0,Math.PI*2); ctx.fill(); }
+    }
+  }
+  // roll button
+  const canRoll=G.rollsLeft>0;
+  rr(BTN.x,BTN.y,BTN.w,BTN.h,8);
+  ctx.fillStyle=canRoll?'#1e1e30':'#161622'; ctx.fill();
+  ctx.strokeStyle=canRoll?'#ff4466':'#3a3a55'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle=canRoll?'#e8e6f0':'#7a7890'; ctx.font='15px Segoe UI, sans-serif'; ctx.textAlign='center';
+  ctx.fillText(canRoll?'ROLL  (R)':'MUST SCORE',BTN.x+BTN.w/2,BTN.y+BTN.h/2);
+  ctx.textAlign='left';
+  // flash message
+  if(G.flashMsg){ ctx.textAlign='center'; ctx.fillStyle='#ffd24d'; ctx.font='bold 14px Segoe UI, sans-serif'; ctx.fillText(G.flashMsg,CW/2,196); ctx.textAlign='left'; }
+  // score table
+  for(let i=0;i<13;i++){
+    const y=TBL_Y+i*TBL_ROW, mid=y+TBL_ROW/2;
+    const used=G.scored[i]!==null;
+    if(used){ ctx.fillStyle='#10101c'; ctx.fillRect(28,y+2,CW-56,TBL_ROW-4); }
+    ctx.font='13px Segoe UI, sans-serif';
+    ctx.fillStyle=used?'#7a7890':'#e8e6f0';
+    ctx.fillText(CATS[i],36,mid);
+    ctx.textAlign='right';
+    if(used){
+      const s=G.scored[i];
+      ctx.fillStyle=s>0?'#39ff88':'#7a7890';
+      ctx.fillText(String(s),CW-36,mid);
+    }else if(G.rolledOnce){
+      ctx.fillStyle='#9a98b0';
+      ctx.fillText(String(catScore(i,G.dice)),CW-36,mid);
+    }else{
+      ctx.fillStyle='#5a5a78';
+      ctx.fillText('?',CW-36,mid);
+    }
+    ctx.textAlign='left';
+  }
+  // footer
+  ctx.font='14px Segoe UI, sans-serif';
+  ctx.fillStyle='#9a98b0'; ctx.fillText('TOTAL',36,622);
+  ctx.fillStyle='#ffcc00'; ctx.fillText(String(G.total),92,622);
+  if(G.bonus>0){ ctx.fillStyle='#39ff88'; ctx.textAlign='right'; ctx.fillText('BONUS +'+G.bonus,CW-36,622); ctx.textAlign='left'; }
+}
+
+/* ===== LOOP ===== */
+let lastT=0;
+function loop(now){
+  const dt=Math.min(0.05,Math.max(0,(now-lastT)/1000)); lastT=now; // dt clamped — tab-return safe
+  if(G.flashT>0){ G.flashT=Math.max(0,G.flashT-dt); if(G.flashT===0) G.flashMsg=''; }
+  if(G.started) draw(now);
+  requestAnimationFrame(loop);
+}
+
+/* ===== INPUT ===== */
+let suppressClick=false;
+canvas.addEventListener('click',function(e){
+  if(suppressClick){ suppressClick=false; return; }
+  if(G.screen!=='play') return;
+  const r=canvas.getBoundingClientRect();
+  const mx=(e.clientX-r.left)*(CW/r.width), my=(e.clientY-r.top)*(CH/r.height);
+  for(let i=0;i<5;i++){
+    const x=DICE_OX+i*(DICE+DGAP);
+    if(mx>=x&&mx<=x+DICE&&my>=DICE_Y&&my<=DICE_Y+DICE){ toggleHold(i); return; }
+  }
+  if(mx>=BTN.x&&mx<=BTN.x+BTN.w&&my>=BTN.y&&my<=BTN.y+BTN.h){
+    if(G.rollsLeft>0) rollDice(); else flash('MUST SCORE A CATEGORY');
+    return;
+  }
+  if(my>=TBL_Y&&my<TBL_Y+13*TBL_ROW){
+    const row=Math.floor((my-TBL_Y)/TBL_ROW);
+    if(row>=0&&row<13&&G.scored[row]===null) applyScore(row);
+  }
+});
+document.addEventListener('keydown',function(e){
+  if(G.screen==='menu'){
+    if(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'){ e.preventDefault(); startGame('normal'); }
+    else if(e.code==='KeyD'){ e.preventDefault(); startGame('daily'); }
+  }else if(G.screen==='over'){
+    if(!e.repeat){ e.preventDefault(); showMenu(); }
+  }else if(G.screen==='play'){
+    if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); if(G.rollsLeft>0) rollDice(); else flash('MUST SCORE A CATEGORY'); }
+    else if(e.code==='KeyR'){ if(!e.repeat){ if(G.rollsLeft>0) rollDice(); else flash('MUST SCORE A CATEGORY'); } }
+    else if(e.code==='Escape'){ e.preventDefault(); showMenu(); }
+    else{
+      const m=/^(?:Digit|Numpad)([1-5])$/.exec(e.code);
+      if(m){ e.preventDefault(); toggleHold(+m[1]-1); }
+    }
+  }
+});
+btnPlay.addEventListener('click',function(){ startGame('normal'); });
+btnDaily.addEventListener('click',function(){ startGame('daily'); });
+const wrap=document.getElementById('wrap');
+wrap.addEventListener('pointerdown',function(e){
+  if(e.target.tagName==='BUTTON'||e.target.tagName==='A') return; // don't swallow overlay button or home-link clicks
+  if(G.screen==='menu'){ startGame('normal'); }
+  else if(G.screen==='over'){
+    suppressClick=true;
+    showMenu();
+  }
+});
+
+/* ===== INIT ===== */
+showMenu();
+lastT=performance.now();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

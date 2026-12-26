@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offline Games</title>
+<style>
+  :root{
+    --bg:#0e0e16; --card:#161622; --card-hover:#1e1e30;
+    --ink:#e8e6f0; --dim:#7a7890; --accent:#7d6ff0;
+    --line:#2a2a40; --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    display:flex;flex-direction:column;align-items:center;
+    min-height:100vh;padding:32px 16px 48px;
+  }
+  /* header */
+  header{text-align:center;margin-bottom:28px;}
+  header h1{
+    font-size:2.2rem;font-weight:900;letter-spacing:.08em;
+    background:linear-gradient(135deg,#7d6ff0,#e060a0,#f0a040);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  header .sub{color:var(--dim);font-size:.88rem;margin-top:6px;max-width:480px;margin-inline:auto;line-height:1.5;}
+  /* search */
+  #search{
+    width:min(100%,420px);padding:10px 16px 10px 40px;border-radius:10px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    font-size:.95rem;font-family:inherit;outline:none;margin-bottom:24px;
+    transition:border-color .2s;
+  }
+  #search:focus{border-color:var(--accent);}
+  #search-wrap{position:relative;margin-bottom:24px;}
+  #search-wrap::before{
+    content:"\1F50D";position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    font-size:1.1rem;pointer-events:none;opacity:.5;
+  }
+  /* grid */
+  #grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+    gap:14px;width:min(100%,1060px);
+  }
+  a.card{
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 14px 16px;text-decoration:none;color:var(--ink);
+    transition:transform .15s ease,border-color .15s ease,background .15s ease,box-shadow .15s ease;
+    cursor:pointer;position:relative;overflow:hidden;
+  }
+  a.card::before{
+    content:"";position:absolute;inset:0;border-radius:var(--radius);
+    background:radial-gradient(ellipse at 50% 0%,rgba(125,111,240,.08),transparent 70%);
+    opacity:0;transition:opacity .2s;pointer-events:none;
+  }
+  a.card:hover{transform:translateY(-3px);border-color:var(--accent);background:var(--card-hover);box-shadow:0 8px 30px rgba(125,111,240,.12);}
+  a.card:hover::before{opacity:1;}
+  a.card .icon{font-size:2.4rem;margin-bottom:8px;line-height:1;}
+  a.card .name{font-weight:800;font-size:.95rem;letter-spacing:.02em;}
+  a.card .genre{font-size:.68rem;color:var(--dim);margin-top:3px;text-transform:uppercase;letter-spacing:.08em;}
+  a.card .blurb{font-size:.78rem;line-height:1.4;color:#9a98b0;margin-top:6px;}
+  /* status dot */
+  a.card .dot{
+    position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;
+    background:#4a4860;
+  }
+  a.card .dot.built{background:#60c060;box-shadow:0 0 6px rgba(96,192,96,.4);}
+  a.card .dot.complete{background:#60e0a0;box-shadow:0 0 8px rgba(96,224,160,.5);}
+  /* footer */
+  footer{margin-top:36px;font-size:.72rem;color:var(--dim);text-align:center;max-width:460px;line-height:1.5;}
+  footer a{color:var(--accent);text-decoration:none;}
+  footer a:hover{text-decoration:underline;}
+  /* no-results */
+  #no-results{display:none;color:var(--dim);font-size:.9rem;margin-top:20px;text-align:center;}
+  /* responsive */
+  @media(max-width:500px){
+    header h1{font-size:1.6rem;}
+    #grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+    a.card{padding:16px 10px 14px;}
+    a.card .icon{font-size:2rem;}
+    a.card .name{font-size:.85rem;}
+    a.card .blurb{display:none;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>OFFLINE GAMES</h1>
+  <div class="sub">36 self-contained browser games — zero network, zero installs. Open from disk, save in your browser.</div>
+</header>
+
+<div id="search-wrap">
+  <input id="search" type="text" placeholder="Search games…" autocomplete="off" spellcheck="false">
+</div>
+
+<div id="no-results">No games match that search.</div>
+
+<div id="grid">
+  <a class="card" href="projects/01-neon-drift/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🏎️</span>
+    <span class="name">Neon Drift</span>
+    <span class="genre">racing · time trial</span>
+    <span class="blurb">Spline-track drift racer. Best laps become ghost cars that race you.</span>
+  </a>
+  <a class="card" href="projects/02-deep-ascent/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🕳️</span>
+    <span class="name">Deep Ascent</span>
+    <span class="genre">arcade · survival</span>
+    <span class="blurb">Infinite narrowing trench. Manage O₂, hull, and lamp battery.</span>
+  </a>
+  <a class="card" href="projects/03-combo-canvas/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🎨</span>
+    <span class="name">Combo Canvas</span>
+    <span class="genre">puzzle · drawing</span>
+    <span class="blurb">Draw a loop to paint enclosed enemies. 30 levels with stars.</span>
+  </a>
+  <a class="card" href="projects/04-signal-lost/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">📡</span>
+    <span class="name">Signal Lost</span>
+    <span class="genre">puzzle · deduction</span>
+    <span class="blurb">Find hidden transmitters from distance probes. Unique solution guaranteed.</span>
+  </a>
+  <a class="card" href="projects/05-cell-arena/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🦠</span>
+    <span class="name">Cell Arena</span>
+    <span class="genre">strategy · cellular</span>
+    <span class="blurb">Feed gliders into a shared Game of Life grid. Wipe out the enemy lattice.</span>
+  </a>
+  <a class="card" href="projects/06-rhythm-cache/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🎵</span>
+    <span class="name">Rhythm Cache</span>
+    <span class="genre">rhythm · heist</span>
+    <span class="blurb">Hit falling notes and the band performs. Miss and the melody breaks.</span>
+  </a>
+  <a class="card" href="projects/07-one-button-dungeon/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">⚔️</span>
+    <span class="name">One-Button Dungeon</span>
+    <span class="genre">roguelike · minimal</span>
+    <span class="blurb">14-floor seeded dungeon, one button. Four classes, one boss.</span>
+  </a>
+  <a class="card" href="projects/08-wire-golf/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">⛳</span>
+    <span class="name">Wire Golf</span>
+    <span class="genre">physics · golf</span>
+    <span class="blurb">Soft-body ball through 8 hand-built holes. Verlet physics.</span>
+  </a>
+  <a class="card" href="projects/09-solitaire-crawler/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🃏</span>
+    <span class="name">Solitaire Crawler</span>
+    <span class="genre">solitaire · 3 modes</span>
+    <span class="blurb">40-card trail · Classic/Cursed/Reverse · hints, auto-play, scoring, 3D felt.</span>
+  </a>
+  <a class="card" href="projects/10-verdant/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🌿</span>
+    <span class="name">Verdant</span>
+    <span class="genre">tower defense</span>
+    <span class="blurb">Four garden maps, 20 waves. Thorns, spores, snares, ferns.</span>
+  </a>
+  <a class="card" href="projects/11-seedwords/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🌱</span>
+    <span class="name">Seedwords</span>
+    <span class="genre">word · daily</span>
+    <span class="blurb">Date-seeded daily puzzle. Same word for everyone, everywhere.</span>
+  </a>
+  <a class="card" href="projects/12-caravan-idle/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🐪</span>
+    <span class="name">Caravan Idle</span>
+    <span class="genre">idle · trade</span>
+    <span class="blurb">Buy low, haggle, outrun bandits. Offline progress, prestige loops.</span>
+  </a>
+  <a class="card" href="projects/13-blokfall/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🟦</span>
+    <span class="name">Blokfall</span>
+    <span class="genre">block puzzle</span>
+    <span class="blurb">Classic well. 7-bag pieces, hold slot, ghost block, kicks.</span>
+  </a>
+  <a class="card" href="projects/14-graze/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🐍</span>
+    <span class="name">Graze</span>
+    <span class="genre">snake · survival</span>
+    <span class="blurb">Shrinking paddock snake. Telegraphed fence lines close every 5th weed.</span>
+  </a>
+  <a class="card" href="projects/15-bog-lights/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🔦</span>
+    <span class="name">Bog Lights</span>
+    <span class="genre">minesweeper · hex</span>
+    <span class="blurb">Hex-grid minesweeper, three sizes. Safe first click, daily bog.</span>
+  </a>
+  <a class="card" href="projects/16-crate-cascade/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">📦</span>
+    <span class="name">Crate Cascade</span>
+    <span class="genre">sokoban · puzzle</span>
+    <span class="blurb">Ten cellars, unlimited undo. Push every crate onto a pressure plate.</span>
+  </a>
+  <a class="card" href="projects/17-tumble-pin/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🎰</span>
+    <span class="name">Tumble Pin</span>
+    <span class="genre">pinball</span>
+    <span class="blurb">Angular-momentum flippers, bumpers, slingshots, rollover lights.</span>
+  </a>
+  <a class="card" href="projects/18-spire-sprint/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🏔️</span>
+    <span class="name">Spire Sprint</span>
+    <span class="genre">arcade · one button</span>
+    <span class="blurb">Hold to rise, release to fall. Thread arrow-slit gaps in a band tower.</span>
+  </a>
+  <a class="card" href="projects/19-rune-keys/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🔮</span>
+    <span class="name">Rune Keys</span>
+    <span class="genre">typing · arcade</span>
+    <span class="blurb">Words rain down a mine shaft. Type them before they hit the water.</span>
+  </a>
+  <a class="card" href="projects/20-hook-and-line/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🎣</span>
+    <span class="name">Hook &amp; Line</span>
+    <span class="genre">fishing · three phases</span>
+    <span class="blurb">Cast, strike, reel. Twelve species fill your creel shelf.</span>
+  </a>
+  <a class="card" href="projects/21-domino-yard/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🁡</span>
+    <span class="name">Domino Yard</span>
+    <span class="genre">physics · puzzle</span>
+    <span class="blurb">Place a domino chain that topples into the goal. Eight yards.</span>
+  </a>
+  <a class="card" href="projects/22-ember-vector/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🔥</span>
+    <span class="name">Ember Vector</span>
+    <span class="genre">arcade · asteroids</span>
+    <span class="blurb">Wrapping vector asteroids. Rocks split, waves grow, clearing pays bonus.</span>
+  </a>
+  <a class="card" href="projects/23-prism-break/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🧱</span>
+    <span class="name">Prism Break</span>
+    <span class="genre">brick breaker</span>
+    <span class="blurb">A beam of light and tiers of glass. Catch falling boosts, clear every tier.</span>
+  </a>
+  <a class="card" href="projects/24-sky-hop/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🦘</span>
+    <span class="name">Sky Hop</span>
+    <span class="genre">arcade · climber</span>
+    <span class="blurb">Auto-bouncing ember. Steer onto solid, drifting, or brittle platforms — plus a daily layout.</span>
+  </a>
+  <a class="card" href="projects/25-merge-yard/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🔢</span>
+    <span class="name">Merge Yard</span>
+    <span class="genre">puzzle · merge</span>
+    <span class="blurb">Slide and merge equal tiles to 2048. Undo, swipes, and a date-seeded daily yard.</span>
+  </a>
+  <a class="card" href="projects/26-space-invaders/index.html">
+    <span class="dot built"></span>
+    <span class="icon">👾</span>
+    <span class="name">Space Invaders</span>
+    <span class="genre">arcade · shooter</span>
+    <span class="blurb">Classic wave shooter. Aliens sweep, drop, and fire — clear each wave before they reach you.</span>
+  </a>
+  <a class="card" href="projects/27-lumen-maze/index.html">
+    <span class="dot built"></span>
+    <span class="icon">👻</span>
+    <span class="name">Lumen Maze</span>
+    <span class="genre">maze · chase</span>
+    <span class="blurb">Pac-Man-style chase in a braided maze. Eat dots, dodge wraiths, power up with flares — plus a daily seed.</span>
+  </a>
+  <a class="card" href="projects/28-circuit-flow/index.html">
+    <span class="dot built"></span>
+    <span class="icon">⚡</span>
+    <span class="name">Circuit Flow</span>
+    <span class="genre">puzzle · circuit</span>
+    <span class="blurb">Rotate scrambled wires until current reaches every node. Solvable by construction, par-based stars, daily puzzle.</span>
+  </a>
+  <a class="card" href="projects/29-pip-parley/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🎲</span>
+    <span class="name">Pip Parley</span>
+    <span class="genre">dice · poker</span>
+    <span class="blurb">Yahtzee-style dice poker. Five dice, three rolls, thirteen categories — hold, bank, chase the bonus. Daily seed.</span>
+  </a>
+  <a class="card" href="projects/30-river-cross/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🐸</span>
+    <span class="name">River Cross</span>
+    <span class="genre">arcade · crossing</span>
+    <span class="blurb">Frogger-style hop across traffic and drifting logs. Fill all seven goal slots — three lives, compounding speed.</span>
+  </a>
+  <a class="card" href="projects/31-windshot/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🏹</span>
+    <span class="name">Windshot</span>
+    <span class="genre">archery · physics</span>
+    <span class="blurb">Charge the bow and fight the wind — streaks show the gust, gravity bends every shot. Ring the target: bullseyes pay, five arrows per level, three lives.</span>
+  </a>
+  <a class="card" href="projects/32-darts/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🎯</span>
+    <span class="name">Darts</span>
+    <span class="genre">arcade · precision</span>
+    <span class="blurb">Charge-and-release scoring sim — time the sweet band, bend the dart across rings and doubles. 1P best score or 2-player hot-seat.</span>
+  </a>
+  <a class="card" href="projects/33-snakes-ladders/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🪜</span>
+    <span class="name">Snakes &amp; Ladders</span>
+    <span class="genre">board · dice race</span>
+    <span class="blurb">Classic race to 100 on a 3D board — climb real ladders, dodge wavy snakes, roll a 6 to go again. Vs CPU or hot-seat.</span>
+  </a>
+  <a class="card" href="projects/34-ludo/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🎲</span>
+    <span class="name">Ludo</span>
+    <span class="genre">board · race</span>
+    <span class="blurb">Pachisi-style cross-and-track race — release on a 6, capture rivals, finish exactly. 2 or 4 players hot-seat.</span>
+  </a>
+  <a class="card" href="projects/35-zenga/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🧱</span>
+    <span class="name">Zenga</span>
+    <span class="genre">dexterity · tower</span>
+    <span class="blurb">Pull a block, restack on top — every pull shifts the stability meter. Overload it and the tower tumbles. 1P best or 2P hot-seat.</span>
+  </a>
+  <a class="card" href="projects/36-brain-lab/index.html">
+    <span class="dot built"></span>
+    <span class="icon">🧠</span>
+    <span class="name">Brain Lab</span>
+    <span class="genre">STEM teaching arcade · 3 tracks</span>
+    <span class="blurb">Learn physics, math & science by playing: launch puzzles, number runs, and match labs. Mascot Bit explains every win on an animated concept card — daily challenges, streaks, and a remix sandbox.</span>
+  </a>
+</div>
+
+<footer>
+  All games live under <code>projects/</code> — each folder has its own README and one entry file.<br>
+  Status tracker: <a href="PROGRESS.md">PROGRESS.md</a>
+</footer>
+
+<script>
+(function(){
+  var search=document.getElementById("search"),grid=document.getElementById("grid"),noRes=document.getElementById("no-results");
+  var cards=grid.querySelectorAll(".card");
+  search.addEventListener("input",function(){
+    var q=search.value.toLowerCase().trim(),match=0;
+    for(var i=0;i<cards.length;i++){
+      var c=cards[i],t=c.textContent.toLowerCase(),show=!q||t.indexOf(q)>-1;
+      c.style.display=show?"":"none";
+      if(show)match++;
+    }
+    noRes.style.display=match===0?"block":"none";
+  });
+})();
+</script>
+</body>
+</html>
