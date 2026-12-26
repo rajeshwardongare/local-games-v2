@@ -6,20 +6,20 @@
 <title>River Cross</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:#0b0b14; color:#e8e6f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; }
-  #wrap { position:relative; width:420px; height:580px; }
-  canvas { display:block; background:#0e0e18; border:1px solid #2a2a40; border-radius:8px; }
-  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:rgba(8,8,16,0.88); border-radius:8px; text-align:center; padding:24px; }
+  body { background:radial-gradient(1100px 700px at 50% 16%, #10202c 0%, #0b0b14 62%); color:#e8e6f0; font-family:'Segoe UI',system-ui,sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+  #wrap { position:relative; width:min(96vw,420px); }
+  canvas { display:block; width:100%; height:auto; background:#0e0e18; border:1px solid #2a2a40; border-radius:8px; touch-action:none; box-shadow:0 16px 44px rgba(0,0,0,0.55), 0 0 26px rgba(68,215,255,0.10), inset 0 1px 0 rgba(255,255,255,0.05); }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:linear-gradient(165deg, rgba(14,26,38,0.90) 0%, rgba(8,8,16,0.92) 100%); border-radius:8px; text-align:center; padding:24px; box-shadow:inset 0 0 60px rgba(0,0,0,0.45); }
   #overlay.hidden { display:none; }
-  h1 { font-size:36px; letter-spacing:4px; background:linear-gradient(135deg,#39ff88,#44d7ff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; }
+  h1 { font-size:min(36px,9vw); letter-spacing:4px; background:linear-gradient(135deg,#39ff88,#44d7ff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; }
   h1.win { background:none; -webkit-text-fill-color:#39ff88; }
   .sub { color:#9a98b0; font-size:14px; line-height:1.7; }
-  .btnrow { margin-top:18px; display:flex; gap:12px; }
-  button { padding:10px 22px; background:#1e1e30; color:#e8e6f0; border:1px solid #39ff88; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; }
+  .btnrow { margin-top:18px; display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
+  button { padding:10px 22px; min-height:44px; background:linear-gradient(#262642,#1a1a2c); color:#e8e6f0; border:1px solid #39ff88; border-radius:8px; font-family:inherit; font-size:15px; cursor:pointer; transition:background .2s; box-shadow:inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 6px rgba(0,0,0,0.4); }
   button:hover { background:#39ff88; color:#0b0b14; }
   .score-line { color:#ffcc00; font-size:20px; margin-top:12px; }
   .hint { color:#7a7890; font-size:13px; margin-top:10px; }
-  #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:6px 12px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
+  #home-btn { position:absolute; top:8px; left:8px; z-index:5; padding:10px 14px; background:#1a1a2c; color:#9a98b0; border:1px solid #2a2a44; border-radius:8px; font-size:12px; text-decoration:none; transition:background .2s,color .2s; }
   #home-btn:hover { background:#39ff88; color:#0b0b14; }
 </style>
 </head>
@@ -29,7 +29,7 @@
   <canvas id="game" width="420" height="580"></canvas>
   <div id="overlay">
     <h1 id="ov-title">RIVER CROSS</h1>
-    <div class="sub" id="ov-sub">Hop across traffic and logs into all seven goal slots.<br>Arrows / WASD to hop · ESC menu · 3 lives</div>
+    <div class="sub" id="ov-sub">Hop across traffic and logs into all seven goal slots.<br>Arrows / WASD or swipe to hop · ESC menu · 3 lives</div>
     <div class="btnrow" id="ov-btns">
       <button id="btn-play">&#9654; PLAY</button>
       <button id="btn-daily">DAILY</button>
@@ -227,7 +227,7 @@ function showMenu(){
   G.screen='menu';
   ovTitle.textContent='RIVER CROSS'; ovTitle.classList.remove('win');
   ovSub.style.display='';
-  ovSub.innerHTML='Hop across traffic and logs into all seven goal slots.<br>Arrows / WASD to hop · ESC menu · 3 lives';
+  ovSub.innerHTML='Hop across traffic and logs into all seven goal slots.<br>Arrows / WASD or swipe to hop · ESC menu · 3 lives';
   ovBtns.style.display='flex';
   ovScore.style.display='none'; ovHint.style.display='none';
   if(G.started){ ovScore.textContent='Best: '+G.best; ovScore.style.display=''; }
@@ -240,73 +240,238 @@ function showOver(title,line,hint){
   ovHint.textContent=hint; ovHint.style.display='';
   overlay.classList.remove('hidden');
 }
-/* ===== DRAW ===== */
+/* ===== PSEUDO-3D RENDER (render-only: geometry, spawn speeds, hop/collision/ride rules,
+   RNG order and input semantics all unchanged — this section only draws.) ===== */
 function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function shade(hex,amt){ const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255; const f=c=>Math.max(0,Math.min(255,Math.round(amt<0?c*(1+amt):c+(255-c)*amt))); return 'rgb('+f(r)+','+f(g)+','+f(b)+')'; }
+/* Purely decorative decor — Math.random only (never the seeded rng), created once at load;
+   every animated position/alpha below is a pure function of clock time, so dailies stay
+   deterministic and nothing here feeds gameplay. */
+const DECOR={fireflies:[],ripples:[],reeds:[]};
+for(let i=0;i<9;i++) DECOR.fireflies.push({x:Math.random()*CW,band:(i%2),y0:Math.random(),ph:Math.random()*6.283,sp:0.4+Math.random()*0.6,r:0.8+Math.random()*1.2});
+for(let i=0;i<7;i++) DECOR.ripples.push({row:1+Math.floor(Math.random()*3),x:Math.random()*CW,y0:0.15+Math.random()*0.7,ph:Math.random()*6.283});
+for(let i=0;i<8;i++) DECOR.reeds.push({x:8+Math.random()*(CW-16),h:9+Math.random()*11,ph:Math.random()*6.283});
+function chip(x,y,w,h){
+  const g=ctx.createLinearGradient(0,y,0,y+h);
+  g.addColorStop(0,'#232338'); g.addColorStop(1,'#131320');
+  ctx.fillStyle=g; rr(x,y,w,h,5); ctx.fill();
+  ctx.strokeStyle='#3a3a58'; ctx.lineWidth=1; rr(x+0.5,y+0.5,w-1,h-1,5); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.08)'; rr(x+2,y+1.5,w-4,1.5,1); ctx.fill();
+}
 function draw(now){
+  const T=now/1000;
   ctx.clearRect(0,0,CW,CH);
-  // lane backgrounds
-  for(let r=0;r<ROWS;r++){
+  /* --- backgrounds: banks, river lanes (layered depth gradients), road lanes --- */
+  // far bank (row 0 — goal side)
+  let bg=ctx.createLinearGradient(0,HUD,0,HUD+CELL);
+  bg.addColorStop(0,'#181828'); bg.addColorStop(1,'#101019');
+  ctx.fillStyle=bg; ctx.fillRect(0,HUD,CW,CELL);
+  // river lanes (rows 1-3): brighter shallow edges, darker deep channel, per-lane depth
+  const edge=['#155080','#114570','#0d3a60'], deep=['#0a2c50','#082444','#071e3a'];
+  for(let r=1;r<=3;r++){
     const y=HUD+r*CELL;
-    let col;
-    if(r===0) col='#10101c';
-    else if(r<=3) col='#0a2a4a';
-    else if(r<=7) col='#141422';
-    else col='#12261a';
-    ctx.fillStyle=col; ctx.fillRect(0,y,CW,CELL);
+    const wg=ctx.createLinearGradient(0,y,0,y+CELL);
+    wg.addColorStop(0,edge[r-1]); wg.addColorStop(0.42,deep[r-1]); wg.addColorStop(0.58,deep[r-1]); wg.addColorStop(1,edge[r-1]);
+    ctx.fillStyle=wg; ctx.fillRect(0,y,CW,CELL);
   }
-  // road lane markings
-  ctx.strokeStyle='#2a2a40'; ctx.lineWidth=1; ctx.setLineDash([10,10]);
+  // horizontal depth wash over the whole river band
+  const hg=ctx.createLinearGradient(0,0,CW,0);
+  hg.addColorStop(0,'rgba(255,255,255,0.03)'); hg.addColorStop(0.5,'rgba(0,0,0,0.06)'); hg.addColorStop(1,'rgba(255,255,255,0.03)');
+  ctx.fillStyle=hg; ctx.fillRect(0,HUD+CELL,CW,3*CELL);
+  // far shoreline (bottom edge of goal bank) — thin lit waterline
+  ctx.fillStyle='#1c3a52'; ctx.fillRect(0,HUD+CELL-3,CW,3);
+  ctx.fillStyle='rgba(120,210,255,0.25)'; ctx.fillRect(0,HUD+CELL-3,CW,1);
+  // road lanes (rows 4-7): asphalt gradient
+  for(let r=4;r<=7;r++){
+    const y=HUD+r*CELL;
+    const ag=ctx.createLinearGradient(0,y,0,y+CELL);
+    ag.addColorStop(0,'#1a1a28'); ag.addColorStop(1,'#111119');
+    ctx.fillStyle=ag; ctx.fillRect(0,y,CW,CELL);
+  }
+  // road lane markings (dashed dividers unchanged)
+  ctx.strokeStyle='#2e2e46'; ctx.lineWidth=1; ctx.setLineDash([10,10]);
   for(let r=5;r<=7;r++){ const y=HUD+r*CELL; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(CW,y); ctx.stroke(); }
   ctx.setLineDash([]);
-  // goal slots
+  // curb between river and road + near shoreline
+  ctx.fillStyle='#23232f'; ctx.fillRect(0,HUD+4*CELL,CW,4);
+  ctx.fillStyle='rgba(255,255,255,0.07)'; ctx.fillRect(0,HUD+4*CELL,CW,1);
+  ctx.fillStyle='rgba(120,210,255,0.18)'; ctx.fillRect(0,HUD+4*CELL-2,CW,2);
+  // start bank (row 8): dusk grass gradient + reeds along the bottom edge
+  bg=ctx.createLinearGradient(0,HUD+8*CELL,0,CH);
+  bg.addColorStop(0,'#1a3520'); bg.addColorStop(1,'#0d1c11');
+  ctx.fillStyle=bg; ctx.fillRect(0,HUD+8*CELL,CW,CELL);
+  ctx.fillStyle='rgba(255,255,255,0.06)'; ctx.fillRect(0,HUD+8*CELL,CW,1);
+  for(const rd of DECOR.reeds){
+    const sway=Math.sin(T*1.2+rd.ph)*2;
+    ctx.strokeStyle='rgba(70,140,85,0.7)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(rd.x,CH-1); ctx.quadraticCurveTo(rd.x+sway*0.5,CH-1-rd.h*0.6,rd.x+sway,CH-1-rd.h); ctx.stroke();
+    ctx.fillStyle='rgba(110,190,120,0.7)';
+    ctx.beginPath(); ctx.ellipse(rd.x+sway,CH-1-rd.h,1.6,3.4,sway*0.06,0,Math.PI*2); ctx.fill();
+  }
+  /* --- animated water flow (under entities; low alpha — never hides a rideable edge) --- */
+  for(let r=1;r<=3;r++){
+    const y=HUD+r*CELL, dir=(r===2)?-1:1, span=CW+80;
+    for(let s=0;s<3;s++){
+      const m=(T*(22+s*9)+s*173+r*97)%span;
+      const x=dir>0?m-40:CW-(m-40);
+      const sy=y+11+s*15+((r*7+s*5)%8);
+      ctx.strokeStyle='rgba(150,220,255,'+(0.09+0.035*s)+')';
+      ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(x,sy); ctx.lineTo(x+32+s*10,sy); ctx.stroke();
+    }
+  }
+  for(const rp of DECOR.ripples){
+    const y=HUD+rp.row*CELL+rp.y0*(CELL-8)+4;
+    const a=0.05+0.05*(0.5+0.5*Math.sin(T*1.3+rp.ph));
+    ctx.strokeStyle='rgba(160,220,255,'+a+')'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.ellipse(rp.x,y,10+2*Math.sin(T+rp.ph),3,0,0,Math.PI*2); ctx.stroke();
+  }
+  /* --- goal slots: extruded lily-pad discs with lit rim --- */
   for(let c=0;c<COLS;c++){
-    const gx=(c+0.5)*CELL, gy=HUD+CELL/2;
-    ctx.strokeStyle='#39ff88'; ctx.lineWidth=2;
-    ctx.strokeRect(gx-18,gy-18,36,36);
+    const gx=(c+0.5)*CELL, gy=HUD+CELL/2+2;
+    ctx.fillStyle='#081a10'; // extruded underside
+    ctx.beginPath(); ctx.ellipse(gx,gy+4,20,13,0,0,Math.PI*2); ctx.fill();
+    const pg=ctx.createLinearGradient(0,gy-13,0,gy+13);
+    pg.addColorStop(0,'#2f7d4a'); pg.addColorStop(1,'#153a23');
+    ctx.fillStyle=pg;
+    ctx.beginPath(); ctx.ellipse(gx,gy,20,13,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(140,255,180,0.45)'; ctx.lineWidth=1.5; // lit top rim
+    ctx.beginPath(); ctx.ellipse(gx,gy,20,13,0,Math.PI*1.08,Math.PI*1.92); ctx.stroke();
+    ctx.fillStyle='rgba(8,20,12,0.85)'; // pad notch
+    ctx.beginPath(); ctx.moveTo(gx,gy); ctx.lineTo(gx+19,gy-5); ctx.lineTo(gx+19,gy+3); ctx.closePath(); ctx.fill();
     if(G.goals[c]){
-      ctx.beginPath(); ctx.arc(gx,gy,12,0,Math.PI*2); ctx.fillStyle='#39ff88'; ctx.fill();
+      // filled: frog resting on the pad (eyes at the original slot coords)
+      const fg=ctx.createRadialGradient(gx-3,gy-5,1,gx,gy-2,12);
+      fg.addColorStop(0,'#8dffc0'); fg.addColorStop(0.6,'#39ff88'); fg.addColorStop(1,'#157a42');
+      ctx.fillStyle=fg;
+      ctx.beginPath(); ctx.arc(gx,gy-2,11,0,Math.PI*2); ctx.fill();
       ctx.fillStyle='#0b0b14';
       ctx.beginPath(); ctx.arc(gx-4,gy-5,2.5,0,Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.arc(gx+4,gy-5,2.5,0,Math.PI*2); ctx.fill();
+    }else{
+      // empty: pulsing target ring so slots stay unambiguous
+      const a=0.4+0.18*Math.sin(T*2+c);
+      ctx.strokeStyle='rgba(57,255,136,'+a+')'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.ellipse(gx,gy,15,9,0,0,Math.PI*2); ctx.stroke();
     }
   }
-  // logs
+  /* --- logs: extruded wood slabs + waterline shadow + wake ripples --- */
   for(let i=0;i<G.logs.length;i++){
     const l=G.logs[i], ly=HUD+l.row*CELL+10;
-    ctx.fillStyle='#2a6d3f'; rr(l.x,ly,l.w,40,8); ctx.fill();
-    ctx.strokeStyle='#3a8d55'; ctx.lineWidth=2;
+    ctx.fillStyle='rgba(3,10,22,0.5)'; // waterline shadow
+    rr(l.x+3,ly+5,l.w,40,9); ctx.fill();
+    const bx=l.dir>0?l.x:l.x+l.w; // wake trailing behind the drift direction
+    for(let k=1;k<=3;k++){
+      const rx=bx-l.dir*(6+k*8+((T*24+k*5)%8));
+      ctx.strokeStyle='rgba(170,225,255,'+(0.20-0.05*k)+')'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.ellipse(rx,ly+20,3+k,8+k*2,0,0,Math.PI*2); ctx.stroke();
+    }
+    const lg2=ctx.createLinearGradient(0,ly,0,ly+40); // gradient front face
+    lg2.addColorStop(0,'#4da56d'); lg2.addColorStop(0.18,'#357a4c'); lg2.addColorStop(1,'#1d4a2d');
+    ctx.fillStyle=lg2; rr(l.x,ly,l.w,40,9); ctx.fill();
+    ctx.fillStyle='rgba(200,255,215,0.30)'; rr(l.x+2,ly+1.5,l.w-4,3,2); ctx.fill(); // lit top lip
+    ctx.fillStyle='rgba(0,0,0,0.35)'; rr(l.x+2,ly+35,l.w-4,3.5,2); ctx.fill();     // bottom seam shade
+    ctx.fillStyle='rgba(0,0,0,0.25)'; // end-cap rings
+    ctx.beginPath(); ctx.ellipse(l.x+7,ly+20,4,14,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(l.x+l.w-7,ly+20,4,14,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(10,40,20,0.55)'; ctx.lineWidth=1.5; // wood grain (divider positions kept)
     for(let k=1;k<4;k++){ const wx=l.x+l.w*k/4; ctx.beginPath(); ctx.moveTo(wx,ly+6); ctx.lineTo(wx,ly+34); ctx.stroke(); }
+    ctx.strokeStyle='rgba(0,0,0,0.45)'; ctx.lineWidth=1; // silhouette — body stays exactly on the ride x-range
+    rr(l.x+0.5,ly+0.5,l.w-1,39,9); ctx.stroke();
   }
-  // vehicles
+  /* --- vehicles: extruded slabs, lit roof band, glass, headlights, ground shadow --- */
   for(let i=0;i<G.vehicles.length;i++){
     const v=G.vehicles[i], vy=HUD+v.row*CELL+10;
-    ctx.fillStyle=v.color; rr(v.x,vy,v.w,40,6); ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,0.18)';
-    const wx=v.dir>0?v.x+v.w-14:v.x+2;
-    ctx.fillRect(wx,vy+6,12,28);
+    ctx.fillStyle='rgba(0,0,0,0.45)'; rr(v.x+3,vy+6,v.w,40,7); ctx.fill(); // ground shadow
+    const vg2=ctx.createLinearGradient(0,vy,0,vy+40);
+    vg2.addColorStop(0,shade(v.color,0.28)); vg2.addColorStop(0.5,v.color); vg2.addColorStop(1,shade(v.color,-0.45));
+    ctx.fillStyle=vg2; rr(v.x,vy,v.w,40,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.16)'; rr(v.x+3,vy+3,v.w-6,8,4); ctx.fill(); // lit roof band
+    ctx.fillStyle='rgba(0,0,0,0.35)'; rr(v.x+2,vy+33,v.w-4,4,2); ctx.fill();      // bottom seam shade
+    const wx=v.dir>0?v.x+v.w-16:v.x+4; // windshield near the leading edge
+    const wg=ctx.createLinearGradient(0,vy+7,0,vy+33);
+    wg.addColorStop(0,'#cdeeff'); wg.addColorStop(1,'#3a6a8a');
+    ctx.fillStyle=wg; rr(wx,vy+7,12,26,3); ctx.fill();
+    const hx=v.dir>0?v.x+v.w-2:v.x+2; // headlights on the leading edge
+    ctx.fillStyle='rgba(255,230,150,0.14)';
+    ctx.beginPath(); ctx.arc(hx,vy+8,6,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx,vy+32,6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ffe9a0';
+    ctx.beginPath(); ctx.arc(hx,vy+8,2.2,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx,vy+32,2.2,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.5)'; ctx.lineWidth=1; // silhouette on the collision rect
+    rr(v.x+0.5,vy+0.5,v.w-1,39,7); ctx.stroke();
   }
-  // frog
-  ctx.beginPath(); ctx.arc(G.px,G.py,14,0,Math.PI*2); ctx.fillStyle='#39ff88'; ctx.fill();
-  ctx.fillStyle='#0b0b14';
-  ctx.beginPath(); ctx.arc(G.px-5,G.py-6,3,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(G.px+5,G.py-6,3,0,Math.PI*2); ctx.fill();
-  // HUD
-  ctx.fillStyle='#10101c'; ctx.fillRect(0,0,CW,HUD);
+  /* --- frog: shaded sphere body, lit eyes, limb hints; squash/stretch is visual only --- */
+  const jump=G.hop?Math.sin(Math.PI*Math.min(1,G.hop.t/G.hop.dur)):0;
+  const fsx=1-0.10*jump, fsy=1+0.16*jump;
+  ctx.fillStyle='rgba(0,0,0,'+(0.35-0.15*jump)+')'; // contact shadow stays on the ground point
+  ctx.beginPath(); ctx.ellipse(G.px,G.py+13,12-3*jump,4,0,0,Math.PI*2); ctx.fill();
+  ctx.save(); ctx.translate(G.px,G.py); ctx.scale(fsx,fsy);
+  ctx.fillStyle='#1d7a45'; // hind + front limb hints
+  ctx.beginPath(); ctx.ellipse(-10,6,5,7,0.5,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(10,6,5,7,-0.5,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-8,-9,3,4,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(8,-9,3,4,0,0,Math.PI*2); ctx.fill();
+  const fg=ctx.createRadialGradient(-4,-5,2,0,0,15);
+  fg.addColorStop(0,'#8dffc0'); fg.addColorStop(0.55,'#39ff88'); fg.addColorStop(1,'#157a42');
+  ctx.fillStyle=fg;
+  ctx.beginPath(); ctx.arc(0,0,14,0,Math.PI*2); ctx.fill();
+  for(const ex of [-5,5]){ // lit eyes at the original eye coords
+    ctx.fillStyle='#eafff2'; ctx.beginPath(); ctx.arc(ex,-6,4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#0b0b14'; ctx.beginPath(); ctx.arc(ex,-6,2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(ex-1,-7.5,0.9,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+  if(!G.hop){ // riding wake around the frog on river rows
+    const band=Math.floor((G.py-HUD)/CELL);
+    if(band>=1&&band<=3){
+      const a=0.18+0.10*Math.sin(T*3);
+      ctx.strokeStyle='rgba(170,225,255,'+a+')'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.ellipse(G.px,G.py+12,16+2*Math.sin(T*2.2),4,0,0,Math.PI*2); ctx.stroke();
+    }
+  }
+  /* --- vignette + fireflies (bank decor, Math.random positions, time-pulsed) --- */
+  const vg=ctx.createRadialGradient(CW/2,HUD+(CH-HUD)/2,120,CW/2,HUD+(CH-HUD)/2,430);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.38)');
+  ctx.fillStyle=vg; ctx.fillRect(0,HUD,CW,CH-HUD);
+  for(const f of DECOR.fireflies){
+    const bandY=f.band===0?HUD+4+f.y0*(CELL-10):HUD+8*CELL+4+f.y0*(CELL-12);
+    const x=f.x+Math.sin(T*f.sp+f.ph)*10;
+    const y=bandY+Math.cos(T*f.sp*0.8+f.ph)*4;
+    const a=0.15+0.5*(0.5+0.5*Math.sin(T*1.6+f.ph*2));
+    ctx.fillStyle='rgba(255,224,130,'+(a*0.25)+')';
+    ctx.beginPath(); ctx.arc(x,y,f.r*2.6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,224,130,'+a+')';
+    ctx.beginPath(); ctx.arc(x,y,f.r,0,Math.PI*2); ctx.fill();
+  }
+  /* --- HUD: beveled stat chips + extruded life orbs --- */
+  ctx.fillStyle='#0d0d18'; ctx.fillRect(0,0,CW,HUD);
+  ctx.fillStyle='#26263c'; ctx.fillRect(0,HUD-1,CW,1);
+  chip(6,7,92,26);
   ctx.textBaseline='middle'; ctx.font='12px Segoe UI, sans-serif';
-  ctx.fillStyle=G.mode==='daily'?'#ffd24d':'#9a98b0';
-  ctx.fillText('SCORE '+G.score,8,HUD/2);
-  for(let i=0;i<3;i++){
-    ctx.beginPath(); ctx.arc(CW/2-24+i*16,HUD/2,6,0,Math.PI*2);
-    ctx.fillStyle=i<G.lives?'#39ff88':'#2a2a40'; ctx.fill();
+  ctx.fillStyle=G.mode==='daily'?'#ffd24d':'#c8c6da';
+  ctx.fillText('SCORE '+G.score,14,HUD/2);
+  for(let i=0;i<3;i++){ // life orbs (positions unchanged)
+    const lx=CW/2-24+i*16, ly2=HUD/2, on=i<G.lives;
+    const lg3=ctx.createRadialGradient(lx-2,ly2-2,1,lx,ly2,7);
+    if(on){ lg3.addColorStop(0,'#b8ffd6'); lg3.addColorStop(0.6,'#39ff88'); lg3.addColorStop(1,'#14663a'); }
+    else{ lg3.addColorStop(0,'#3a3a50'); lg3.addColorStop(1,'#20202d'); }
+    ctx.fillStyle=lg3;
+    ctx.beginPath(); ctx.arc(lx,ly2,6.5,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.5)'; ctx.lineWidth=1; ctx.stroke();
   }
-  ctx.fillStyle='#9a98b0';
-  ctx.fillText('LV '+G.level,CW/2+44,HUD/2);
-  ctx.textAlign='right'; ctx.fillText('BEST '+G.best,CW-8,HUD/2); ctx.textAlign='left';
-  if(G.mode==='daily'){ ctx.font='9px Segoe UI, sans-serif'; ctx.fillStyle='#ffd24d'; ctx.fillText('DAILY RUN',8,HUD-6); }
-  // flash message
+  chip(CW/2+38,9,46,22);
+  ctx.fillStyle='#c8c6da'; ctx.textAlign='center'; ctx.fillText('LV '+G.level,CW/2+61,HUD/2); ctx.textAlign='left';
+  chip(CW-96,9,88,22);
+  ctx.textAlign='right'; ctx.fillStyle='#9a98b0'; ctx.fillText('BEST '+G.best,CW-14,HUD/2); ctx.textAlign='left';
+  if(G.mode==='daily'){ ctx.font='9px Segoe UI, sans-serif'; ctx.fillStyle='#ffd24d'; ctx.fillText('DAILY RUN',14,HUD-5); }
+  // flash message on a beveled chip
   if(G.flashMsg){
     ctx.textAlign='center'; ctx.font='bold 14px Segoe UI, sans-serif';
-    ctx.fillStyle='#ffd24d'; ctx.fillText(G.flashMsg,CW/2,CH-14); ctx.textAlign='left';
+    const tw=ctx.measureText(G.flashMsg).width;
+    chip((CW-tw)/2-10,CH-28,tw+20,23);
+    ctx.fillStyle='#ffd24d'; ctx.fillText(G.flashMsg,CW/2,CH-16); ctx.textAlign='left';
   }
 }
 
@@ -349,7 +514,24 @@ wrap.addEventListener('pointerdown',function(e){
     if(G.mode==='daily') showMenu();
     else startGame('normal');
   }
+  else if(G.screen==='play'){ swipeId=e.pointerId; swX=e.clientX; swY=e.clientY; } // additive: start a touch swipe
 });
+/* Touch steering: a swipe fires one hop in the dominant direction (client-px threshold,
+   origin resets per fired direction so chained swipes steer without lifting); release is
+   caught at window level because a drag released off-canvas has no implicit capture.
+   tryHop() keeps its own screen/hop/bounds guards — keyboard semantics untouched. */
+let swipeId=null,swX=0,swY=0;
+const SWIPE_PX=24;
+function endSwipe(e){ if(swipeId!==null&&e.pointerId===swipeId) swipeId=null; }
+window.addEventListener('pointermove',function(e){
+  if(swipeId===null||e.pointerId!==swipeId||G.screen!=='play') return;
+  const dx=e.clientX-swX,dy=e.clientY-swY;
+  if(Math.abs(dx)<SWIPE_PX&&Math.abs(dy)<SWIPE_PX) return;
+  if(Math.abs(dx)>Math.abs(dy)) tryHop(dx>0?1:-1,0); else tryHop(0,dy>0?1:-1);
+  swX=e.clientX; swY=e.clientY;
+});
+window.addEventListener('pointerup',endSwipe);
+window.addEventListener('pointercancel',endSwipe);
 
 /* ===== INIT ===== */
 showMenu();

@@ -6,6 +6,7 @@ Classic Indian Ludo on a 15×15 cross board, simplified to a verified **56-cell 
 
 - **Menu:** click ▶ 2 PLAYER or ⚔ 4 PLAYER (or press 1 / 2, Enter, Space).
 - **Play:** click the board or press Space/Enter to roll the die. Moves resolve automatically (best-legal-move chooser).
+- **Touch:** fully tap-driven — tap the board to roll, tap the menu buttons; no keyboard needed at any point.
 - **ESC** returns to the menu. After a game ends, any key/click restarts the same mode.
 - **← Back to Launcher** top-left on every screen.
 
@@ -32,3 +33,20 @@ The ring is the boundary cycle of the cross: 4 arms × 14 cells including the ar
 - Storage via guarded `loadNum`/`saveNum` (try/catch + type/finite validation).
 - Container `pointerdown` guards `BUTTON`/`A` targets so the launcher link isn't swallowed.
 - Tokens sharing a cell fan out with diagonal offsets; home-finished tokens get a gold ring.
+
+## Visuals
+
+Pseudo-3D look (2026-12-27 wave): the board is an extruded slab in the circuit-flow idiom
+(drop shadow, dark depth edge, gradient face, lit top lip) on a radial table wash, with a
+soft vignette drawn under the HUD and die so chrome stays crisp. Yard territories are
+tinted gradient panels with lit borders and recessed slot sockets; track and home-column
+cells are beveled tiles (lit top edge, bottom/right seam shade) with the original crisp
+outlines kept — start cells owner-tinted with a glowing star, home columns ramping tint
+toward the centre. The centre diamond gains a gold gradient and a time-based pulsing halo.
+Tokens are radial-gradient spheres with contact shadow, lit rim arc and the original dark
+silhouette — radius, fan offsets and lerp waypoints untouched. The die is a 3D cube in the
+pip-parley idiom (lit top face, dark right face, gradient front, inset radial pips at their
+exact coords); a soft team-colour halo plus pulsing hint mark the roll affordance, and the
+active player's HUD chip pulses in team colour. Render-only: dice/move/capture/turn logic,
+RNG order and input semantics untouched. Mobile: viewport meta added, canvas CSS-scales to
+`min(96vw,640px)` with `touch-action:none`, 44px wrapping buttons, min() title.
