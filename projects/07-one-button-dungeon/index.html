@@ -41,13 +41,17 @@
     border-bottom-width:3px;border-radius:4px;padding:1px 6px;font-size:.8rem;}
   footer{margin-top:auto;padding-top:16px;font-size:.72rem;color:var(--dim);}
   .mute{position:fixed;top:10px;right:10px;border-width:1px;padding:4px 8px;font-size:.8rem;}
+  #home-btn{position:fixed;top:10px;left:10px;z-index:5;border-width:1px;padding:4px 8px;font-size:.8rem;
+    text-decoration:none;color:var(--ink);background:var(--paper);}
+  #home-btn:hover{background:var(--ink);color:var(--paper);}
 </style>
 </head>
 <body>
+<a id="home-btn" href="../../index.html">&#8592; Back to Launcher</a>
 <button id="muteBtn" class="mute">&#9834; on</button>
 <div class="wrap">
   <h1>One-Button <span class="red">Dungeon</span></h1>
-  <div class="tagline">one key. twelve floors. no mercy.</div>
+  <div class="tagline">one key. fourteen floors. no mercy.</div>
 
   <!-- TITLE -->
   <section id="title" class="screen">
@@ -123,9 +127,9 @@ const MONSTERS = [
   { name:"Stone Golem",   hp:18, atk:5, armor:3 },
   { name:"Ogre",          hp:16, atk:7 },
   { name:"Dark Priest",   hp:12, atk:6, poison:true },
-  { name:"Troll",         hp:20, atk:7 },
-  { name:"Warden",        hp:22, atk:7, armor:4 },
-  { name:"THE GARDENER",  hp:36, atk:8, poison:true, boss:true }
+  { name:"Troll",         hp:18, atk:6 },
+  { name:"Warden",        hp:20, atk:6, armor:3 },
+  { name:"THE GARDENER",  hp:30, atk:7, poison:true, boss:true }
 ];
 const ITEMS = {
   potion: { name:"potion", desc:"heal 12" },
@@ -154,7 +158,7 @@ function newRunState(seedNum, clsIdx){
     seed:seedNum, s:seedNum>>>0, cls:clsIdx,
     hp:c.hp, maxHp:c.hp, atk:c.atk, def:c.def, flee:c.flee, block:c.block,
     items:c.items.slice(), poison:0,
-    depth:0, nodes:genNodes, nodeIdx:0, phase:"travel", combat:null,
+    depth:0, nodes:[], nodeIdx:0, phase:"travel", combat:null,
     atkBuff:0, turn:0, log:[]
   };
 }
@@ -166,7 +170,7 @@ const NODE_COUNT=14;
 let genNodes=[];
 function genDungeon(r){
   const types=["combat","combat","combat"];
-  const rest=["treasure","event","combat","rest","combat","event","combat","rest","treasure","event"];
+  const rest=["treasure","event","combat","rest","rest","event","combat","rest","treasure","event","treasure"];
   for (const t of rest) types.push(t);
   // seeded shuffle (deterministic)
   for (let i=types.length-1;i>0;i--){ const j=ri(r,i+1); [types[i],types[j]]=[types[j],types[i]]; }
@@ -190,9 +194,9 @@ function heal(n){ run.hp=Math.min(run.maxHp, run.hp+n); }
 function hurt(n){ run.hp-=n; }
 function totalAtk(){ return run.atk + (run.combat?run.atkBuff:0); }
 function startCombat(boss){
-  const m = boss ? MONSTERS[MONSTERS.length-1] : pick(rng(), MONSTERS.slice(0, MONSTERS.length-1));
-  const scale = Math.floor(run.depth*0.35);
-  run.combat = { name:m.name, hp:m.hp+scale*2, maxHp:m.hp+scale*2, atk:m.atk+scale,
+  const m = boss ? MONSTERS[MONSTERS.length-1] : pick(rng, MONSTERS.slice(0, MONSTERS.length-1));
+  const scale = Math.floor(run.depth*0.25);
+  run.combat = { name:m.name, hp:m.hp+scale*2, maxHp:m.hp+scale*2, atk:m.atk+Math.ceil(scale/2),
     armor:m.armor||0, poison:!!m.poison, swarm:!!m.swarm, boss:!!m.boss, defending:false, over:false, won:false, heavy:false };
   run.atkBuff=0; run.turn=1; run.phase="combat";
   logLine((boss?"FLOOR 14. ":"")+m.name+" blocks your way. HP "+run.combat.hp+".", boss?"red":"");
@@ -203,7 +207,7 @@ function tryFlee(){
   if (run.combat.boss){ logLine("There is no door behind you. You cannot flee the boss.","dim"); render(); return; }
   if (rng() < run.flee){
     logLine("You slip away into the dark.","dim");
-    run.combat.over=true; run.combat.won=false; run.phase="travel";
+    run.combat.over=true; run.combat.won=false; run.atkBuff=0; run.phase="travel";
   } else {
     logLine("It cuts you off!","dim");
     enemyAct();
@@ -214,15 +218,15 @@ function useItem(){
   if (!run.items.length){ logLine("You have no items.","dim"); render(); return; }
   const it = run.items.shift();
   if (it==="potion"){ heal(12); logLine("Glug. Healed 12."); }
-  else if (it==="bomb"){ if(run.combat){ const d=10; run.combat.hp-=d; logLine("BOOM. 10 damage to "+run.combat.name+".","red"); if(run.combat.hp<=0){ winCombat(); afterAction(); return; } } else logLine("You crush the bomb uselessly in your hand.","dim"); }
+  else if (it==="bomb"){ if(run.combat && !run.combat.over){ const d=10; run.combat.hp-=d; logLine("BOOM. 10 damage to "+run.combat.name+".","red"); if(run.combat.hp<=0){ winCombat(); afterAction(); return; } } else logLine("You crush the bomb uselessly in your hand.","dim"); }
   else if (it==="tonic"){ run.atkBuff+=2; logLine("Bitter. +2 ATK for this fight."); }
-  if (run.phase==="combat") enemyAct();
+  if (run.phase==="combat"){ tickPoison(); if(!alive()){ death(); return; } enemyAct(); }
   afterAction();
 }
 function attack(){
   if (run.phase==="combat"){
     tickPoison(); if(!alive()){ death(); return; }
-    let d=Math.max(1, totalAtk() - run.combat.armor + (ri(rng(),5)-2));
+    let d=Math.max(1, totalAtk() - run.combat.armor + (ri(rng,5)-2));
     run.combat.hp-=d;
     logLine(run.combat.name+" takes "+d+".");
     if (run.combat.hp<=0){ winCombat(); afterAction(); return; }
@@ -271,6 +275,7 @@ function afterAction(){ saveRun(); render(); }
 function death(){ run.phase="dead"; logLine("You die on floor "+run.depth+".","big"); $("#resumeBox").classList.add("hidden"); endRun(false); }
 function proceed(){
   const n=run.nodes[run.nodeIdx];
+  if(!n){ endRun(true); return; } // defensive: never read past the dungeon
   if (n.type==="combat"||n.type==="boss"){ if(!run.combat||!run.combat.over) return; }
   run.nodeIdx++;
   run.combat=null;
@@ -283,16 +288,16 @@ function enterNode(){
   const n=run.nodes[run.nodeIdx];
   if (n.type==="combat"||n.type==="boss"){ startCombat(n.type==="boss"); run.phase="combat"; }
   else if (n.type==="rest"){
-    const h=10+ri(rng(),8); heal(h);
+    const h=14+ri(rng,10); heal(h);
     logLine("A warm, empty room. You rest. Healed "+h+".","dim"); run.phase="travel";
   }
   else if (n.type==="treasure"){
-    if (run.items.length<2){ const it=pick(rng(),["potion","bomb","tonic"]); run.items.push(it); logLine("A chest: a "+it+" ("+ITEMS[it].desc+")."); }
-    else { run.maxHp+=4; heal(4); logLine("A chest: you strap more plating on. +4 max HP."); }
+    if (run.items.length<2){ const it=pick(rng,["potion","bomb","tonic"]); run.items.push(it); logLine("A chest: a "+it+" ("+ITEMS[it].desc+")."); }
+    else { run.maxHp+=5; heal(5); logLine("A chest: you strap more plating on. +5 max HP."); }
     run.phase="travel";
   }
   else if (n.type==="event"){
-    const ev=pick(rng(),EVENTS);
+    const ev=pick(rng,EVENTS);
     logLine(ev.t,"dim");
     logLine(ev.fn(rng));
     run.phase="travel";
@@ -311,10 +316,14 @@ function endRun(won){
 
 // ---------- persistence ----------
 let meta={runs:0,wins:0,best:0};
-function loadMeta(){ try{ meta=JSON.parse(localStorage.getItem("obd_meta"))||meta; }catch(e){} }
+function loadMeta(){ try{ const m=JSON.parse(localStorage.getItem("obd_meta")); if(m&&Number.isFinite(m.runs)&&Number.isFinite(m.wins)&&Number.isFinite(m.best)) meta=m; }catch(e){} }
 function saveMeta(){ try{localStorage.setItem("obd_meta",JSON.stringify(meta));}catch(e){} }
 function saveRun(){ if(run && run.phase!=="dead" && run.phase!=="won"){ try{localStorage.setItem("obd_run",JSON.stringify(run));}catch(e){} } }
-function loadSavedRun(){ try{ const r=JSON.parse(localStorage.getItem("obd_run")); if(r&&r.nodes&&r.phase!=="dead"&&r.phase!=="won") return r; }catch(e){} return null; }
+function loadSavedRun(){ try{ const r=JSON.parse(localStorage.getItem("obd_run"));
+  if(r && Array.isArray(r.nodes) && r.nodes.length===NODE_COUNT && r.nodes.every(n=>n&&typeof n.type==="string")
+     && Number.isFinite(r.depth) && Number.isFinite(r.hp) && Number.isFinite(r.maxHp)
+     && Number.isInteger(r.cls) && r.cls>=0 && r.cls<CLASSES.length && typeof r.phase==="string"
+     && r.phase!=="dead" && r.phase!=="won") return r; }catch(e){} return null; }
 
 // ---------- sound ----------
 const SFX=(()=>{ let ctx=null,on=true; try{on=localStorage.getItem("obd_sound")!=="off";}catch(e){}
@@ -332,11 +341,12 @@ const SFX=(()=>{ let ctx=null,on=true; try{on=localStorage.getItem("obd_sound")!
 const $=s=>document.querySelector(s);
 const screens={title:$("#title"),run:$("#run"),end:$("#end"),help:$("#help")};
 function show(n){ for(const k in screens) screens[k].classList.toggle("hidden",k!==n); refreshMetaUI(); }
+function showRun(){ if(run&&run.phase!=="dead"&&run.phase!=="won"){ show("run"); render(); } }
 function refreshMetaUI(){ $("#muteBtn").textContent="♫ "+(SFX.isOn()?"on":"off");
   $("#metaRuns").textContent=meta.runs; $("#metaWins").textContent=meta.wins; $("#metaBest").textContent=meta.best; }
 
 function render(){
-  if(!run) return;
+  if(!run||run.phase==="dead"||run.phase==="won") return;
   $("#sCls").textContent=CLASSES[run.cls].name;
   $("#sHp").textContent="HP "+run.hp+"/"+run.maxHp+(run.poison>0?"  poison "+run.poison:"");
   $("#sAtk").textContent="ATK "+run.atk+(run.combat&&run.atkBuff?"+"+run.atkBuff:"");
@@ -387,18 +397,18 @@ document.addEventListener("keydown",e=>{
 loadMeta();
 document.querySelectorAll(".classcard").forEach(b=>b.addEventListener("click",()=>{
   const seed = (Date.now()%1000000000)|0;
-  newRun(seed, +b.dataset.cls); show("run"); render();
+  newRun(seed, +b.dataset.cls); showRun();
 }));
 const saved=loadSavedRun();
 if(saved){ $("#resumeBox").classList.remove("hidden");
   $("#resumeInfo").textContent="floor "+saved.depth+" · "+CLASSES[saved.cls].name+" · seed "+saved.seed;
-  $("#btnResume").addEventListener("click",()=>{ run=saved; if(run.depth===0&&run.nodeIdx===0&&!run.combat){ enterNode(); saveRun(); } show("run"); render(); });
+  $("#btnResume").addEventListener("click",()=>{ run=saved; if(run.depth===0&&run.nodeIdx===0&&!run.combat){ enterNode(); saveRun(); } showRun(); });
 }
 $("#btnHelp").addEventListener("click",()=>show("help"));
 $("#btnHelpBack").addEventListener("click",()=>show("title"));
 $("#btnHome2").addEventListener("click",()=>{run=null;show("title");const s=loadSavedRun();$("#resumeBox").classList.toggle("hidden",!s);if(s){$("#resumeInfo").textContent="floor "+s.depth+" · "+CLASSES[s.cls].name+" · seed "+s.seed;}});
-$("#btnNew").addEventListener("click",()=>{ const seed=(Date.now()%1000000000)|0; newRun(seed,run?run.cls:0); show("run"); render(); });
-$("#btnSameSeed").addEventListener("click",()=>{ const s=run?run.seed:(Date.now()%1000000000)|0; newRun(s,run?run.cls:0); show("run"); render(); });
+$("#btnNew").addEventListener("click",()=>{ const seed=(Date.now()%1000000000)|0; newRun(seed,run?run.cls:0); showRun(); });
+$("#btnSameSeed").addEventListener("click",()=>{ const s=run?run.seed:(Date.now()%1000000000)|0; newRun(s,run?run.cls:0); showRun(); });
 $("#muteBtn").addEventListener("click",()=>{SFX.toggle();refreshMetaUI();});
 refreshMetaUI();
 </script>

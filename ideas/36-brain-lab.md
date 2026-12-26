@@ -2,7 +2,7 @@
 
 **One-liner:** A three-track teaching arcade — physics launch puzzles, math speed drills, science matching — built on a *show → try → explain → remix* loop. Every failure teaches visually, every win ends with an animated concept card that explains *why* it worked, in plain language a kid can follow.
 
-**Status:** design only — v2 (2026-12-26): reworked for intuitive teaching flow, an inline-SVG icon system, and richer visual effects. Awaiting user go-ahead before implementation.
+**Status:** built & complete (2026-12-26) — implemented in `projects/36-brain-lab/index.html` from design v2, then fixed and extended the same day: grade selector 1–8 on the title screen, unlimited paged stages (curated 1–10 + procedural 11+ with solvability checks), and a random multi-board Match Lab. Headless-verified with `tools/bl36_harness.js` (3593 assertions, 0 failures); `node tools/audit.js` clean. Browser playtest pending.
 
 ## Pitch
 

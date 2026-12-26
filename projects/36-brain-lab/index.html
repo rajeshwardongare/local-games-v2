@@ -37,6 +37,8 @@
   .chip .st{ display:block; font-size:.75rem; letter-spacing:2px; color:var(--gold); }
   .chip.locked{ opacity:.35; cursor:default; }
   .chip .lk{ display:block; font-size:.7rem; color:var(--dim2); }
+  .chip.cur{ border-color:var(--gold); box-shadow:0 0 10px rgba(255,210,77,.35); }
+  .glabel{ color:var(--dim); font-size:.8rem; align-self:center; margin-right:2px; }
   .bitrow{ display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; }
   .bitsp{ flex:0 0 auto; }
   .bubble{ flex:1; background:#1e2a3d; border:1px solid #35507a; border-radius:12px; padding:10px 12px;
@@ -143,7 +145,8 @@
         <button class="trackbtn" data-track="math"><svg width="34" height="34" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2" fill="none" stroke="#7d6ff0" stroke-width="1.5"/><rect x="6.5" y="4" width="11" height="4" fill="none" stroke="#7d6ff0"/><circle cx="8" cy="12" r="1.4" fill="#7d6ff0"/><circle cx="12" cy="12" r="1.4" fill="#7d6ff0"/><circle cx="16" cy="12" r="1.4" fill="#7d6ff0"/><circle cx="8" cy="16.5" r="1.4" fill="#7d6ff0"/><circle cx="12" cy="16.5" r="1.4" fill="#7d6ff0"/><circle cx="16" cy="16.5" r="1.4" fill="#7d6ff0"/></svg>Math<small>Number Run · tiles, scales &amp; bonds</small></button>
         <button class="trackbtn" data-track="sci"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M9 2v6.5L4.5 17a3.2 3.2 0 002.9 4.6h9.2a3.2 3.2 0 002.9-4.6L15 8.5V2" fill="none" stroke="#39ff88" stroke-width="1.5"/><path d="M7 2h10" stroke="#39ff88"/><path d="M6.2 14.5h11.6" stroke="#39ff88" opacity=".45"/></svg>Science<small>Match Lab · pairs &amp; bins</small></button>
       </div>
-      <div class="statbar" style="margin-top:10px">★ <span id="tStars">0</span>/30 · daily streak <span id="tStreak" class="hd">0</span></div>
+      <div class="row" id="gradeRow" style="margin-top:10px"><span class="glabel">Who's playing? Pick a grade:</span><button class="chip gradebtn" data-grade="1">1</button><button class="chip gradebtn" data-grade="2">2</button><button class="chip gradebtn" data-grade="3">3</button><button class="chip gradebtn" data-grade="4">4</button><button class="chip gradebtn" data-grade="5">5</button><button class="chip gradebtn" data-grade="6">6</button><button class="chip gradebtn" data-grade="7">7</button><button class="chip gradebtn" data-grade="8">8</button></div>
+      <div class="statbar" style="margin-top:10px">★ <span id="tStars">0</span> earned · daily streak <span id="tStreak" class="hd">0</span></div>
     </div>
     <div class="row"><button id="btnHelpTitle">How to play<span class="hint">read me once</span></button></div>
   </section>
@@ -151,9 +154,11 @@
   <!-- LEVELS -->
   <section id="levels" class="screen hidden">
     <div class="panel">
-      <div class="statbar"><span id="lvTrack" class="hd"></span><span id="lvProg"></span></div>
+      <div class="statbar"><span id="lvTrack" class="hd"></span><span id="lvGrade"></span><span id="lvProg"></span></div>
       <div class="row" id="chipRow"></div>
       <div class="row">
+        <button id="btnPageBack">&#9664; Earlier<span class="hint">&#8593; up a page</span></button>
+        <button id="btnPageFwd">Later &#9654;<span class="hint">&#8595; down a page</span></button>
         <button id="btnDaily">Daily challenge<span class="hint">same level for everyone today</span></button>
         <button id="btnLvBack">Back</button>
       </div>
@@ -186,7 +191,8 @@
   <section id="help" class="screen hidden">
     <div class="panel howto">
       <p>Every level runs <b>Show → Try → Explain → Remix</b>. Bit states the mission in plain words; you adjust and act; failure explains itself visually (ghost shots, tipping scales, bounce-backs); the win flips over a <b>concept card</b> that says <i>why</i> it worked.</p>
-      <p><kbd>Enter</kbd>/<kbd>Space</kbd> fire or confirm · <kbd>H</kbd> hint (press again for a bigger nudge) · <kbd>Esc</kbd> back · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> pick a track from the menu.</p>
+      <p><kbd>Enter</kbd>/<kbd>Space</kbd> fire or confirm · <kbd>H</kbd> hint (press again for a bigger nudge) · <kbd>Esc</kbd> back · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> pick a track from the menu · <kbd>&#8593;</kbd><kbd>&#8595;</kbd> flip level pages.</p>
+      <p>Pick a <b>grade (1–8)</b> on the title screen — puzzles scale to it, from gentle counting for Grade 1 up to Grade-8 challenge. Levels never stop: clear one, the next opens. <b>Match Lab</b> deals a fresh random board each time you play, and bigger levels deal several boards in a row.</p>
       <p>Stars: finish under par time with no hints = ★★★. <b>Show me</b> replays the level's solution once — helpful, but it costs that level's stars. <b>Daily challenge</b>: one seeded level per track per day; complete any of them to keep your streak alive.</p>
       <p>Everything is generated at build time: inline-SVG icons, code-drawn canvas art, synthesized sound. No images, no fonts, no network — ever.</p>
     </div>
@@ -222,8 +228,9 @@ function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
 function shuffle(arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function loadNum(k,d){try{const v=localStorage.getItem(k);const n=+v;if(v===null||!Number.isFinite(n))return d;return n;}catch(e){return d;}}
 function putStr(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
-function loadArr(k){try{const a=JSON.parse(localStorage.getItem(k));if(Array.isArray(a))return a.slice(0,10).map(x=>Math.max(0,Math.min(3,Math.floor(+x)||0)));}catch(e){}return[0,0,0,0,0,0,0,0,0,0];}
-function putArr(k,a){try{localStorage.setItem(k,JSON.stringify(a.slice(0,10)));}catch(e){}}
+function loadArr(k){try{const a=JSON.parse(localStorage.getItem(k));if(Array.isArray(a))return a.map(x=>Math.max(0,Math.min(3,Math.floor(+x)||0)));}catch(e){}return[];}
+function putArr(k,a){try{localStorage.setItem(k,JSON.stringify(a));}catch(e){}}
+function ensureProg(track,n){const p=prog[track];while(p.length<n)p.push(0);}
 const SFX=(()=>{let ctx=null,on=true;try{on=localStorage.getItem("bl_sound")!=="off";}catch(e){}
 function tone(f,d,ty,v){if(!on)return;try{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.type=ty||"sine";o.frequency.value=f;g.gain.setValueAtTime(v||0.12,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d+0.02);}catch(e){}}
 return{tone:tone,toggle(){on=!on;putStr("bl_sound",on?"on":"off");return on;}};})();
@@ -232,6 +239,11 @@ const TNAME={physics:"Physics Launch Lab",math:"Math Number Run",sci:"Science Ma
 const prog={physics:loadArr("bl_physics"),math:loadArr("bl_math"),sci:loadArr("bl_sci")};
 let streak=loadNum("bl_streak",0);
 let streakDate=null;try{streakDate=localStorage.getItem("bl_streakDate");}catch(e){}
+let GRADE=loadNum("bl_grade",4);GRADE=Math.max(1,Math.min(8,Math.floor(GRADE)||4));
+function setGrade(g){GRADE=Math.max(1,Math.min(8,g));putStr("bl_grade",String(GRADE));
+document.querySelectorAll(".gradebtn").forEach(b=>b.classList.toggle("cur",+b.dataset.grade===GRADE));
+const lg=$("#lvGrade");if(lg&&CURTRACK)lg.textContent="Grade "+GRADE;
+refreshTitle();}
 function bitSay(t){const b=$("#say");b.textContent=t;b.classList.remove("say");void b.offsetWidth;b.classList.add("say");}
 function show(id){const ids=["title","levels","play","help"];for(const s of ids)$("#"+s).classList.toggle("hidden",s!==id);}
 /* ---------- inline-SVG concept icons (hand-written, ~0.2KB each) ---------- */
@@ -319,11 +331,37 @@ if(i%4===0)pts.push([x,y]);
 }
 return{pts,hit,reason,ex:x,ey:y};
 }
+function layoutSolvable(l){
+for(let a=15;a<=75;a+=5)for(let v=6;v<=20;v+=1){
+if(simShot({a:a,v:v,g:l.g,mass:l.mass||1,drag:l.drag||0,rest:l.rest||0,wall:l.wall,x0:LX,y0:0,tx:l.tx,ty:l.ty}).hit)return true;}
+return false;
+}
+const GLC={};
+function genPhysicsLayout(idx,seed){
+const ck=GRADE+":"+idx+":"+seed;if(GLC[ck])return GLC[ck];
+const rng=mulberry32(seed);
+const tier=GRADE<=2?0:GRADE<=4?1:GRADE<=6?2:3;
+const NAME=["Steady Shots","Clearer Skies","Bigger Challenges","Expert Flights"][tier];
+const PAR=[14,16,18,20][tier];
+const TX=[4,6,7,8][tier],TXS=[4,5,6,5][tier],TY=[2,2,2,3][tier],TYS=[3,4,5,4][tier];
+let out=null;
+for(let t=0;t<30;t++){
+const cand={name:NAME,tx:TX+Math.floor(rng()*TXS),ty:TY+Math.floor(rng()*TYS),g:10,mass:0,drag:0,rest:0,wall:null,moving:null,
+dots:tier===0||rng()<0.25,par:PAR,gSlider:rng()<0.4,fixedG:false};
+if(tier>=1&&rng()<0.35)cand.wall={x:3+Math.floor(rng()*4),h:2+Math.floor(rng()*3)};
+if(tier>=1&&rng()<0.3){cand.drag=+(0.06+rng()*0.1).toFixed(2);cand.dragSlider=true;if(rng()<0.5){cand.mass=1;cand.massSlider=true;}}
+if(tier>=2&&rng()<0.3){cand.g=3;cand.fixedG=true;}
+if(tier>=1&&rng()<0.2){cand.rest=+(0.4+rng()*0.3).toFixed(2);cand.restSlider=true;}
+if(layoutSolvable(cand)){out=cand;break;}
+}
+if(!out)out={name:NAME,tx:6,ty:3,g:10,mass:0,drag:0,rest:0,dots:true,par:PAR};
+GLC[ck]=out;return out;
+}
 let P=null;
 function startPhysics(idx,seed,daily,remix){
-const lv=PLV[idx];const rng=mulberry32(seed);
+const lv=idx<PLV.length?PLV[idx]:genPhysicsLayout(idx,seed);const rng=mulberry32(seed);
 const cfg={a:45,v:10,g:lv.g,mass:1,drag:lv.drag||0,rest:lv.rest||0};
-P={track:"physics",idx,lv,daily:!!daily,remix:!!remix,seed,cfg,phase:"aim",shots:0,hints:0,t0:performance.now(),showed:false,ghost:null,flight:null,
+P={track:"physics",idx,lv,daily:!!daily,remix:!!remix,seed,cfg,phase:"aim",shots:0,hints:0,t0:performance.now(),showed:false,done:false,ghost:null,flight:null,
 tx:daily?6+Math.floor(rng()*7):lv.tx,ty:daily?2+Math.floor(rng()*5):lv.ty,
 wall:daily?null:(lv.wall?{x:lv.wall.x,h:lv.wall.h}:null),moving:daily?null:(lv.moving?{amp:lv.moving.amp,freq:lv.moving.freq}:null),
 gSlider:!!lv.gSlider||!!daily,fixedG:!!lv.fixedG,massSlider:!!lv.mass||!!remix,dragSlider:!!lv.dragSlider||!!remix,restSlider:!!lv.rest||!!remix,
@@ -465,15 +503,47 @@ const MLV=[
 {kind:"table",t:3,par:12},
 {kind:"tiles",op:"+",par:15}
 ];
+const MLC={};
+function genMathSpec(idx,seed){
+const ck=GRADE+":"+idx+":"+seed;if(MLC[ck])return MLC[ck];
+const rng=mulberry32(seed);
+const kinds=GRADE<=2?["tiles","bonds"]:["tiles","bonds","scale","table"];
+const kind=kinds[Math.floor(rng()*kinds.length)];
+const tier=GRADE<=2?0:GRADE<=4?1:GRADE<=6?2:3;
+const PAR=[12,14,16,18][tier];
+let out;
+if(kind==="tiles"){
+const ops=GRADE<=1?["+"]:GRADE<=2?["+","-"]:["-","+","*"];
+const op=ops[Math.floor(rng()*ops.length)];
+if(op==="*"){const R=[[2,9,2,5],[2,12,3,9],[3,15,4,9]][tier-1]||[2,6,2,7];out={kind,op,par:PAR,amn:R[0],amx:R[1],bmn:R[2],bmx:R[3]};}
+else{const R=[[1,10],[2,20],[5,50],[10,90]][tier];out={kind,op,par:PAR,amn:R[0],amx:R[1],bmn:R[0],bmx:R[1]};}
+}else if(kind==="bonds"){
+const R=[[5,20],[10,40],[20,99],[30,100]][tier];
+out={kind,par:PAR,tmn:R[0],tmx:R[1]};
+}else if(kind==="scale"){
+const ops=tier<3?["+","-"]:["+","-","×"];
+const op=ops[Math.floor(rng()*ops.length)];
+const R=[[2,10],[3,15],[4,25],[6,30]][tier];
+out={kind,op,par:PAR,hmn:R[0],hmx:R[1]};
+}else{
+const t=tier===0?2:tier===1?[2,3,5][Math.floor(rng()*3)]:tier===2?4+Math.floor(rng()*6):6+Math.floor(rng()*7);
+const A=[[2,5],[2,10],[3,12],[4,15]][tier];
+const dur={1:20,2:18,3:16,4:15,5:14,6:12,7:11,8:10}[GRADE];
+out={kind:"table",t,par:PAR,amn:A[0],amx:A[1],timer:dur};
+}
+MLC[ck]=out;return out;
+}
 let M=null;
 function setupMath(idx,seed,daily,remix){
-const lv=MLV[idx],rng=mulberry32(seed);
+const lv=idx<MLV.length?MLV[idx]:genMathSpec(idx,seed);const rng=mulberry32(seed);
 M={track:"math",idx,lv,daily:!!daily,remix:!!remix,seed,hints:0,t0:performance.now(),showed:false,revealed:false,done:false,
 par:daily?14:lv.par,used:[],timer:null};
 $("#cvwrap").classList.add("hidden");$("#mathArea").classList.remove("hidden");$("#sciArea").classList.add("hidden");
 if(lv.kind==="tiles"){
-const a=lv.op==="*"?2+Math.floor(rng()*5):2+Math.floor(rng()*9);
-const b=lv.op==="*"?2+Math.floor(rng()*6):2+Math.floor(rng()*9);
+const amn=lv.amn!=null?lv.amn:2,amx=lv.amx!=null?lv.amx:(lv.op==="*"?6:10);
+const bmn=lv.bmn!=null?lv.bmn:2,bmx=lv.bmx!=null?lv.bmx:(lv.op==="*"?7:10);
+const a=amn+Math.floor(rng()*(amx-amn+1)),b=bmn+Math.floor(rng()*(bmx-bmn+1));
+if(lv.op==="-"){let g=0;while(b===a&&g++<20)b=bmn+Math.floor(rng()*(bmx-bmn+1));}
 const hi=Math.max(a,b),lo=Math.min(a,b);
 const target=lv.op==="+"?a+b:lv.op==="-"?hi-lo:a*b;
 const dummies=[];
@@ -481,21 +551,30 @@ while(dummies.length<2){const d=Math.max(1,target+(Math.floor(rng()*7)-3));if(d!
 M.puzzle={a,b,target,op:lv.op,need:2};
 M.tiles=shuffle([a,b].concat(dummies));
 }else if(lv.kind==="bonds"){
-const total=4+Math.floor(rng()*12),part=1+Math.floor(rng()*(total-1));
+const tmn=lv.tmn!=null?lv.tmn:4,tmx=lv.tmx!=null?lv.tmx:15;
+const total=tmn+Math.floor(rng()*(tmx-tmn+1));let part=1+Math.floor(rng()*(total-1));
+let bg=0;while(total-part===part&&bg++<20)part=1+Math.floor(rng()*(total-1)); // never show the same tile twice for part & miss
 const pool=[total-part,part,total];
-let extra=1+Math.floor(rng()*15);while(pool.indexOf(extra)<0)extra=1+Math.floor(rng()*15);
+const emax=Math.min(40,Math.max(15,total));
+let extra=1+Math.floor(rng()*emax);while(pool.indexOf(extra)>=0)extra=1+Math.floor(rng()*emax); // distractor must be unique
 pool.push(extra);
 M.puzzle={total,part,miss:total-part,need:1};
 M.tiles=shuffle(pool);
 }else if(lv.kind==="scale"){
-const hi=2+Math.floor(rng()*9),lo=1+Math.floor(rng()*8);
-M.puzzle={a:hi,b:lo,op:lv.op,target:lv.op==="+"?hi+lo:hi-lo,need:1};
+const hmn=lv.hmn!=null?lv.hmn:2,hmx=lv.hmx!=null?lv.hmx:10;
+const op=lv.op;
+let hi=hmn+Math.floor(rng()*(hmx-hmn+1)),lo=hmn+Math.floor(rng()*(hmx-hmn+1));
+let g=0;while((op==="-"&&hi===lo)||(op==="×"&&hi===2&&lo===2)&&g++<20){lo=hmn+Math.floor(rng()*(hmx-hmn+1));}
+if(op!=="+"&&lo>hi){const t=hi;hi=lo;lo=t;}
+M.puzzle={a:hi,b:lo,op,target:op==="+"?hi+lo:op==="-"?hi-lo:hi*lo,need:1};
 }else{
-const a=2+Math.floor(rng()*9),ans=a*lv.t;
+const t=lv.t!=null?lv.t:2,amn=lv.amn!=null?lv.amn:2,amx=lv.amx!=null?lv.amx:10;
+const a=amn+Math.floor(rng()*(amx-amn+1)),ans=a*t;
 const opts=[ans];
 while(opts.length<4){const d=ans+(Math.floor(rng()*9)-4);if(d>0&&opts.indexOf(d)<0)opts.push(d);}
-M.puzzle={q:a+" × "+lv.t,ans:ans,opts:shuffle(opts),need:0};
-M.timer={dur:15,end:performance.now()+15000};
+M.puzzle={q:a+" × "+t,ans:ans,opts:shuffle(opts),need:0};
+const dur=lv.timer!=null?lv.timer:({1:20,2:18,3:16,4:15,5:14,6:12,7:11,8:10})[GRADE]||15;
+M.timer={dur,end:performance.now()+dur*1000};
 }
 renderMath();wireMath();
 bitSay(pick(SAY.math.mission));msgSet("");
@@ -660,34 +739,65 @@ mathComplete();return;
 }
 /* ---------- science track: Match Lab ---------- */
 const SPB=[
-{name:"Lab Tools",pairs:[["Ruler","Length"],["Scale","Weight"],["Thermometer","Temperature"],["Stopwatch","Time"]]},
-{name:"States of Matter",pairs:[["Ice","Solid"],["Water","Liquid"],["Steam","Gas"]]},
-{name:"Forces",pairs:[["Gravity","Pulls things down"],["Magnets","Attract metals"],["Friction","Slows things down"],["Wind","Pushes air around"]]},
-{name:"Simple Machines",pairs:[["Lever","Pries things open"],["Pulley","Lifts with a rope"],["Ramp","Rolls things up"],["Screw","Fastens things"]]},
-{name:"Energy Paths",pairs:[["Solar panel","Light becomes electricity"],["Battery","Stores chemical energy"],["Motor","Electricity becomes motion"],["Generator","Motion becomes electricity"]]}
+{name:"Opposites",gmin:1,gmax:3,card:11,pairs:[["Hot","Cold"],["Big","Small"],["Fast","Slow"],["Up","Down"]]},
+{name:"Animal Babies",gmin:1,gmax:2,card:12,pairs:[["Cat","Kitten"],["Dog","Puppy"],["Bird","Chick"],["Cow","Calf"]]},
+{name:"Our Senses",gmin:1,gmax:3,card:10,pairs:[["Eyes","See"],["Ears","Hear"],["Nose","Smell"],["Skin","Feels touch"],["Tongue","Tastes"]]},
+{name:"Lab Tools",gmin:2,gmax:4,card:0,pairs:[["Ruler","Length"],["Scale","Weight"],["Thermometer","Temperature"],["Stopwatch","Time"]]},
+{name:"States of Matter",gmin:2,gmax:5,card:1,pairs:[["Ice","Solid"],["Water","Liquid"],["Steam","Gas"]]},
+{name:"Forces",gmin:2,gmax:5,card:2,pairs:[["Gravity","Pulls things down"],["Magnets","Attract metals"],["Friction","Slows things down"],["Wind","Pushes air around"]]},
+{name:"Simple Machines",gmin:3,gmax:6,card:3,pairs:[["Lever","Pries things open"],["Pulley","Lifts with a rope"],["Ramp","Rolls things up"],["Screw","Fastens things"]]},
+{name:"Energy Paths",gmin:4,gmax:7,card:4,pairs:[["Solar panel","Light becomes electricity"],["Battery","Stores chemical energy"],["Motor","Electricity becomes motion"],["Generator","Motion becomes electricity"]]},
+{name:"Sound & Light",gmin:4,gmax:6,card:13,pairs:[["Echo","Sound bouncing back"],["Shadow","Light blocked"],["Mirror","Bounces light back"],["Lens","Bends light"]]},
+{name:"Plants at Work",gmin:3,gmax:6,card:14,pairs:[["Roots","Soak up water"],["Leaves","Catch sunlight"],["Flowers","Make seeds"],["Stem","Carries water up"]]},
+{name:"Space Basics",gmin:5,gmax:8,card:15,pairs:[["Sun","A star"],["Moon","Orbits Earth"],["Mars","A planet"],["Telescope","Views far away"]]},
+{name:"Electricity",gmin:5,gmax:8,card:16,pairs:[["Battery","Powers circuits"],["Switch","Opens or closes"],["Wire","Carries the current"],["Bulb","Lights up"]]},
+{name:"Tiny Building Blocks",gmin:6,gmax:8,card:17,pairs:[["Atom","Smallest bit of matter"],["Molecule","Atoms joined together"],["Element","One kind of atom"],["Mix","Things mixed, not joined"]]}
 ];
 const SBB=[
-{name:"States",bins:["Solid","Liquid","Gas"],items:[["Ice","Solid"],["Rain","Liquid"],["Steam","Gas"],["Sand","Solid"],["Juice","Liquid"],["Fog","Liquid"]]},
-{name:"Energy sources",bins:["Renewable","Not renewable"],items:[["Solar","Renewable"],["Wind","Renewable"],["Coal","Not renewable"],["Oil","Not renewable"],["Water flow","Renewable"],["Natural gas","Not renewable"]]},
-{name:"Materials",bins:["Conductor","Insulator"],items:[["Copper","Conductor"],["Iron","Conductor"],["Silver","Conductor"],["Wood","Insulator"],["Rubber","Insulator"],["Plastic","Insulator"]]},
-{name:"Push & Pull",bins:["Push","Pull"],items:[["Kicking a ball","Push"],["Pushing a door","Push"],["Wind blowing","Push"],["Pulling a wagon","Pull"],["Gravity","Pull"],["Magnet grabbing","Pull"]]},
-{name:"Animal diets",bins:["Herbivore","Carnivore","Omnivore"],items:[["Cow","Herbivore"],["Rabbit","Herbivore"],["Lion","Carnivore"],["Tiger","Carnivore"],["Bear","Omnivore"],["Dog","Omnivore"]]}
+{name:"Big & Small",gmin:1,gmax:2,card:11,bins:["Big","Small"],items:[["Elephant","Big"],["Mouse","Small"],["School bus","Big"],["Marble","Small"],["Beach ball","Big"],["Key","Small"]]},
+{name:"Living / Not living",gmin:1,gmax:3,card:12,bins:["Living","Not living"],items:[["Dog","Living"],["Tree","Living"],["Bird","Living"],["Rock","Not living"],["Chair","Not living"],["Car","Not living"]]},
+{name:"States",gmin:2,gmax:5,card:5,bins:["Solid","Liquid","Gas"],items:[["Ice","Solid"],["Rain","Liquid"],["Steam","Gas"],["Sand","Solid"],["Juice","Liquid"],["Fog","Liquid"]]},
+{name:"Energy sources",gmin:3,gmax:6,card:6,bins:["Renewable","Not renewable"],items:[["Solar","Renewable"],["Wind","Renewable"],["Coal","Not renewable"],["Oil","Not renewable"],["Water flow","Renewable"],["Natural gas","Not renewable"]]},
+{name:"Materials",gmin:4,gmax:8,card:7,bins:["Conductor","Insulator"],items:[["Copper","Conductor"],["Iron","Conductor"],["Silver","Conductor"],["Wood","Insulator"],["Rubber","Insulator"],["Plastic","Insulator"]]},
+{name:"Push & Pull",gmin:2,gmax:5,card:8,bins:["Push","Pull"],items:[["Kicking a ball","Push"],["Pushing a door","Push"],["Wind blowing","Push"],["Pulling a wagon","Pull"],["Gravity","Pull"],["Magnet grabbing","Pull"]]},
+{name:"Animal diets",gmin:3,gmax:6,card:9,bins:["Herbivore","Carnivore","Omnivore"],items:[["Cow","Herbivore"],["Rabbit","Herbivore"],["Lion","Carnivore"],["Tiger","Carnivore"],["Bear","Omnivore"],["Dog","Omnivore"]]},
+{name:"Animal homes",gmin:2,gmax:5,card:18,bins:["Water","Land","Air"],items:[["Fish","Water"],["Shark","Water"],["Bird","Air"],["Bee","Air"],["Dog","Land"],["Rabbit","Land"]]},
+{name:"Weather words",gmin:3,gmax:6,card:19,bins:["Wet","Dry"],items:[["Rain","Wet"],["Snow","Wet"],["Steam","Wet"],["Sand","Dry"],["Desert","Dry"],["Cracked mud","Dry"]]},
+{name:"With & without bones",gmin:4,gmax:7,card:20,bins:["With bones","Without bones"],items:[["Dog","With bones"],["Bird","With bones"],["Fish","With bones"],["Jellyfish","Without bones"],["Earthworm","Without bones"],["Octopus","Without bones"]]},
+{name:"Recycling",gmin:3,gmax:6,card:21,bins:["Recycle","Trash"],items:[["Newspaper","Recycle"],["Glass jar","Recycle"],["Plastic bottle","Recycle"],["Banana peel","Trash"],["Old socks","Trash"],["Broken toy","Trash"]]},
+{name:"More matter sorting",gmin:4,gmax:8,card:5,bins:["Solid","Liquid","Gas"],items:[["Wood","Solid"],["Stone","Solid"],["Milk","Liquid"],["Fuel","Liquid"],["Air","Gas"],["Oxygen","Gas"]]},
+{name:"Elements & compounds",gmin:6,gmax:8,card:17,bins:["Element","Compound"],items:[["Oxygen","Element"],["Iron","Element"],["Gold","Element"],["Water","Compound"],["Table salt","Compound"],["Carbon dioxide","Compound"]]}
 ];
-const SLV=[
-{kind:"pairs",bank:0,par:20},{kind:"pairs",bank:1,par:20},{kind:"pairs",bank:2,par:20},
-{kind:"pairs",bank:3,par:20},{kind:"pairs",bank:4,par:20},
-{kind:"bins",bank:0,par:30},{kind:"bins",bank:1,par:30},{kind:"bins",bank:2,par:30},
-{kind:"bins",bank:3,par:30},{kind:"bins",bank:4,par:35}
-];
+function sciRounds(idx){return GRADE<=2?2:(idx<5?2:3);}
+function sciBoards(idx,seed){
+const rng=mulberry32(seed);
+const n=sciRounds(idx);const out=[];
+for(let r=0;r<n;r++){
+const kind=r===0?"pairs":r===1?"bins":rng()<0.5?"pairs":"bins";
+const all=kind==="pairs"?SPB:SBB;
+let pool=all.filter(b=>GRADE>=b.gmin&&GRADE<=b.gmax);
+if(!pool.length)pool=all;
+const fresh=pool.filter(b=>!out.some(o=>o.bank.name===b.name));
+const src=fresh.length?fresh:pool;
+out.push({kind,bank:src[Math.floor(rng()*src.length)],revealed:false});
+}
+return out;
+}
 let S=null;
 function setupSci(idx,seed,daily,remix){
-const lv=SLV[idx],rng=mulberry32(seed);
-S={track:"sci",idx,lv,daily:!!daily,remix:!!remix,seed,hints:0,t0:performance.now(),showed:false,revealed:false,done:false,
-par:daily?25:lv.par,sel:null,selSide:null,matched:0,left:0,totalCards:0,map:{},rmap:{},timer:null};
+const boards=sciBoards(idx,seed);
+S={track:"sci",idx,daily:!!daily,remix:!!remix,seed,hints:0,t0:performance.now(),showed:false,revealed:false,done:false,
+rounds:boards,roundIdx:0,cardIdx:0,par:boards.reduce((a,b)=>a+(b.kind==="pairs"?18:24),0),
+sel:null,selSide:null,matched:0,left:0,totalCards:0,map:{},rmap:{},timer:null};
 $("#cvwrap").classList.add("hidden");$("#mathArea").classList.add("hidden");$("#sciArea").classList.remove("hidden");
-const area=$("#sciArea");
-if(lv.kind==="pairs"){
-const bank=SPB[lv.bank];
+buildSciBoard(0);
+bitSay(pick(SAY.sci.mission));msgSet("");
+}
+function buildSciBoard(r){
+const bd=S.rounds[r];S.board=bd;S.cardIdx=bd.bank.card;bd.revealed=false;
+S.sel=null;S.selSide=null;S.matched=0;S.timer=null;
+const bank=bd.bank,area=$("#sciArea");
+if(bd.kind==="pairs"){
 S.map={};S.rmap={};S.totalCards=bank.pairs.length*2;
 for(const pr of bank.pairs){S.map[pr[0]]=pr[1];S.rmap[pr[1]]=pr[0];}
 const ro=shuffle(bank.pairs.map((p,i)=>i));
@@ -700,7 +810,6 @@ html+='<div class="timerbar" id="sbar"><div class="fill" id="sfill" style="width
 area.innerHTML=html;
 S.timer={dur:25,end:performance.now()+25000};
 }else{
-const bank=SBB[lv.bank];
 const items=shuffle(bank.items);
 S.left=items.length;
 let html='<div class="binrow">';
@@ -710,7 +819,14 @@ for(const it of items)html+='<div class="scard" data-cat="'+it[1]+'">'+it[0]+"</
 html+="</div>";
 area.innerHTML=html;
 }
-bitSay(pick(SAY.sci.mission));msgSet("");
+}
+function sciBoardDone(){
+if(S.roundIdx>=S.rounds.length-1){sciComplete();return;}
+S.roundIdx++;
+SFX.tone(660,0.1,"triangle",0.1);SFX.tone(880,0.12,"triangle",0.09);
+bitSay("Board cleared! Board "+(S.roundIdx+1)+" of "+S.rounds.length+" — "+pick(SAY.sci.mission));
+msgSet('<span class="ok">Board cleared — next board dealt!</span>');
+buildSciBoard(S.roundIdx);
 }
 function wireSci(){
 const area=$("#sciArea");
@@ -723,13 +839,13 @@ if(bin){binClick(bin);return;}
 }
 function cardClick(card){
 if(S.done||card.classList.contains("matched"))return;
-if(S.lv.kind==="pairs"){
+if(S.board&&S.board.kind==="pairs"){
 if(!S.sel){S.sel=card;S.selSide=card.dataset.side;card.classList.add("sel");SFX.tone(520,0.07,"triangle",0.08);return;}
 if(S.sel===card){card.classList.remove("sel");S.sel=null;S.selSide=null;return;}
 if(S.selSide!==card.dataset.side){
 const a=S.sel.dataset.v,b=card.dataset.v,c1=S.sel,c2=card;
 const ok=S.selSide==="L"?S.map[a]===b:S.rmap[b]===a;
-if(ok){c1.classList.remove("sel");c1.classList.add("matched");c2.classList.add("matched");S.sel=null;S.selSide=null;S.matched++;SFX.tone(700,0.1,"triangle",0.1);SFX.tone(1050,0.12,"triangle",0.09);msgSet('<span class="ok">Matched: '+c1.textContent+" = "+c2.textContent+"</span>");if(S.matched*2===S.totalCards)sciComplete();}
+if(ok){c1.classList.remove("sel");c1.classList.add("matched");c2.classList.add("matched");S.sel=null;S.selSide=null;S.matched++;SFX.tone(700,0.1,"triangle",0.1);SFX.tone(1050,0.12,"triangle",0.09);msgSet('<span class="ok">Matched: '+c1.textContent+" = "+c2.textContent+"</span>");if(S.matched*2===S.totalCards)sciBoardDone();}
 else{c1.classList.remove("sel");c1.classList.add("wrong");c2.classList.add("wrong");S.sel=null;S.selSide=null;SFX.tone(150,0.18,"sawtooth",0.09);msgSet('<span class="bad">Not that pair — try again!</span>');bitSay(pick(SAY.sci.fail));setTimeout(()=>{c1.classList.remove("wrong");c2.classList.remove("wrong");},400);}
 return;
 }
@@ -753,7 +869,7 @@ inBox.innerHTML+=it.textContent;
 S.left--;S.sel=null;
 SFX.tone(700,0.1,"triangle",0.1);SFX.tone(1050,0.12,"triangle",0.09);
 msgSet('<span class="ok">'+it.textContent+" belongs in "+cat+".</span>");
-if(S.left<=0)sciComplete();
+if(S.left<=0)sciBoardDone();
 return;
 }
 const good=$("#sciArea").querySelector('.bin[data-cat="'+ic+'"]');
@@ -770,33 +886,36 @@ bitSay(pick(SAY.sci.win));
 finishLevel("sci");
 }
 function tickSci(){
-if(!S||S.done||!S.timer||S.revealed)return;
+if(!S||S.done||!S.timer)return;
 const left=Math.max(0,S.timer.end-performance.now());
 const bar=$("#sbar"),fill=$("#sfill");
 if(!bar||!fill)return;
 const pct=left/(S.timer.dur*1000)*100;
 fill.style.width=pct.toFixed(1)+"%";
 bar.classList.toggle("low",pct<30);
-if(left<=0)sciReveal();
+if(left<=0&&S.board&&!S.board.revealed)sciReveal();
 }
 function sciReveal(){
-if(!S||S.revealed||S.done)return;S.revealed=true;
+if(!S||S.done)return;
+if(S.board&&S.board.revealed)return;
+if(S.board)S.board.revealed=true;
+S.revealed=true;
 SFX.tone(300,0.2,"sine",0.1);
 msgSet('<span class="info">Time is up — every pair lights up for you.</span>');
-bitSay("Time is up, no worries — the pairs are lit up. Remix it when you're ready to try solo!");
+bitSay("Time is up, no worries — the pairs are lit up. Next board coming right up!");
 const cards=$("#sciArea").querySelectorAll(".scard");
 for(const c of cards){c.classList.remove("sel");c.classList.add("matched");}
 S.sel=null;
-sciComplete();
+sciBoardDone();
 }
 function showMeSci(){
 if(!S||S.done)return;
 S.showed=true;bitSay(SAY.sci.showme);SFX.tone(660,0.1,"triangle",0.1);
 const area=$("#sciArea");
-if(S.lv.kind==="pairs"){
+if(S.board&&S.board.kind==="pairs"){
 const cards=area.querySelectorAll(".scard");
 for(const c of cards){c.classList.remove("sel");c.classList.add("matched");}
-S.sel=null;msgSet('<span class="ok">Here are all the pairs.</span>');sciComplete();return;
+S.sel=null;msgSet('<span class="ok">Here are all the pairs — next board is yours.</span>');sciBoardDone();return;
 }
 const items=area.querySelectorAll("#itemRow .scard");
 for(const it of items){
@@ -807,7 +926,7 @@ if(inBox.innerHTML)inBox.innerHTML+="<br>";
 inBox.innerHTML+=it.textContent;
 it.classList.remove("sel");it.classList.add("matched");
 }
-S.sel=null;S.left=0;msgSet('<span class="ok">All sorted into their bins.</span>');sciComplete();
+S.sel=null;S.left=0;msgSet('<span class="ok">All sorted into their bins — next board is yours.</span>');sciBoardDone();
 }
 /* ---------- concept cards ---------- */
 const DIAG={
@@ -860,7 +979,19 @@ const SC=[
 {icon:"sun",title:"Renewable vs Not",rule:"Renewable sources refill naturally — sun, wind, water. Coal, oil and gas take millions of years to form.",formula:'<span class="fd">refills = renewable</span>',diag:"state",life:"Solar panels work every clear day; coal runs out."},
 {icon:"bolt",title:"Conductors & Insulators",rule:"Conductors let energy flow through — metals do. Insulators block it — wood, rubber and plastic do.",formula:'<span class="fd">metal flows · others block</span>',diag:"state",life:"Plug wires are copper inside, plastic outside — on purpose."},
 {icon:"magnet",title:"Push & Pull",rule:"Every interaction is a push or a pull. Name the direction and you have named the force.",formula:'<span class="fd">push · pull</span>',diag:"state",life:"Doors swing on hinges — push one side, pull the other."},
-{icon:"flask",title:"Animal Diets",rule:"Herbivores eat plants, carnivores eat meat, omnivores eat both. Diet tells you which bin an animal belongs in.",formula:'<span class="fd">plants · meat · both</span>',diag:"state",life:"Lions, cows and bears each fill a different bin."}
+{icon:"flask",title:"Animal Diets",rule:"Herbivores eat plants, carnivores eat meat, omnivores eat both. Diet tells you which bin an animal belongs in.",formula:'<span class="fd">plants · meat · both</span>',diag:"state",life:"Lions, cows and bears each fill a different bin."},
+{icon:"flask",title:"Our Senses",rule:"Every sense answers one question: what do you see, hear, smell, feel or taste? Each body part is built for one job.",formula:'<span class="fd">eyes · ears · nose · skin · tongue</span>',diag:"state",life:"Doctors check each sense separately — just like your Match Lab."},
+{icon:"beam",title:"Opposites",rule:"Science loves pairs of opposites — hot and cold, big and small, fast and slow. Naming the opposite makes comparing easy.",formula:'<span class="fd">hot ↔ cold · big ↔ small</span>',diag:"beam",life:"Thermometers show how far from cold something is."},
+{icon:"atom",title:"Living Things",rule:"Living things grow, need water or food, and have young ones. Rocks, chairs and cars never do any of that.",formula:'<span class="fd">grows · feeds · has young = living</span>',diag:"state",life:"Gardeners treat plants and animals as living; soil and pots are not."},
+{icon:"bolt",title:"Sound & Light",rule:"Sound bounces and makes echoes. Light travels straight — so anything blocking it makes a shadow, and mirrors send it back.",formula:'<span class="fd">sound bounces · light goes straight</span>',diag:"state",life:"Cups make echoes; curtains block light and cast shadows."},
+{icon:"sun",title:"Plants at Work",rule:"Roots drink, leaves cook with sunlight, stems carry water up, flowers make seeds. Every part has one job.",formula:'<span class="fd">roots drink · leaves cook</span>',diag:"state",life:"A plant is a tiny factory — each part assembles one piece."},
+{icon:"moon",title:"Space Basics",rule:"The Sun is a star. The Moon orbits Earth. Planets like Mars orbit the Sun. A telescope just makes far things look near.",formula:'<span class="fd">star · orbit · planet</span>',diag:"arc",life:"Apollo photos of Earth were taken from the Moon."},
+{icon:"bolt",title:"Electricity",rule:"Current needs a complete path: battery pushes, wire carries, switch opens or closes, bulb spends. Break the path and everything stops.",formula:'<span class="fd">battery → wire → bulb → back</span>',diag:"beam",life:"Your flashlight is a mini circuit with a switch."},
+{icon:"atom",title:"Tiny Building Blocks",rule:"Everything is made of atoms. One kind of atom is an element; atoms joined together make a molecule; things mixed but not joined are a mixture.",formula:'<span class="fd">atom → molecule → mixture</span>',diag:"state",life:"Water is a molecule; salad is a mixture — neither is an element."},
+{icon:"target",title:"Animal Homes",rule:"Every animal belongs where it breathes, eats and raises young — water, land or air. The home tells you the animal.",formula:'<span class="fd">water · land · air</span>',diag:"state",life:"A shark's home is water; a bee's home is the air above flowers."},
+{icon:"wind",title:"Weather Words",rule:"Rain, snow and steam all carry water — they are wet. Deserts, sand and dry mud have none — they are dry.",formula:'<span class="fd">has water = wet · none = dry</span>',diag:"state",life:"Meteorologists read wet and dry every single day."},
+{icon:"weight",title:"With & Without Bones",rule:"Bones give a body its shape and strength. Dogs, birds and fish have them; jellyfish, worms and octopuses bend instead.",formula:'<span class="fd">bones = shape · no bones = bendy</span>',diag:"state",life:"A skeleton is a fish's and a bird's frame; an octopus is all muscle."},
+{icon:"flask",title:"Recycling",rule:"Paper, glass and many plastics can be melted and made again. Socks, banana peels and broken toys cannot — they go to trash.",formula:'<span class="fd">melt & remake = recycle</span>',diag:"state",life:"Recycling bins cut trash buried in landfills for hundreds of years."}
 ];
 const CONCEPTS={physics:PC,math:MC,sci:SC};
 function finishLevel(track){
@@ -870,12 +1001,14 @@ let stars=1;
 if(elapsed<=st.par&&!st.revealed)stars++;
 if(st.hints===0&&!st.showed)stars++;
 if(!st.remix){
+ensureProg(track,st.idx+1);
 const key=track==="physics"?"bl_physics":track==="math"?"bl_math":"bl_sci";
-if(stars>prog[track][st.idx]){prog[track][st.idx]=stars;putArr(key,prog[track]);}
+if(stars>(prog[track][st.idx]||0)){prog[track][st.idx]=stars;putArr(key,prog[track]);}
 if(st.daily)markDaily(track,stars);
 }
 $("#pStars").textContent="★".repeat(stars)+"☆".repeat(3-stars);
-showCard(CONCEPTS[track][st.idx]);
+const list=CONCEPTS[track];
+showCard(st.cardIdx!=null?SC[st.cardIdx%SC.length]:list[st.idx%list.length]);
 }
 function markDaily(track,stars){
 putStr("bl_daily_"+track+"_"+todayStr(),String(stars));
@@ -887,40 +1020,46 @@ putStr("bl_streak",String(streak));putStr("bl_streakDate",streakDate);
 refreshTitle();
 }
 function refreshTitle(){
-let tot=0;for(const t of TRACKS)for(const v of prog[t])tot+=v;
+let tot=0;for(const t of TRACKS)for(const v of prog[t])tot+=(v||0);
 $("#tStars").textContent=String(tot);
 $("#tStreak").textContent=String(streak);
 }
 function buildChips(track){
 const row=$("#chipRow");row.innerHTML="";
 $("#lvTrack").textContent=TNAME[track];
-const stars=prog[track].reduce((a,b)=>a+b,0);
+$("#lvGrade").textContent="Grade "+GRADE;
+const base=chipPage*10;
+const stars=prog[track].reduce((a,b)=>a+(b||0),0);
 const done=prog[track].filter(v=>v>0).length;
-$("#lvProg").textContent=done+"/10 cleared · "+stars+"★";
+$("#lvProg").textContent="Levels "+(base+1)+"–"+(base+10)+" · "+done+" cleared · "+stars+"★";
+const back=$("#btnPageBack");if(back)back.disabled=chipPage===0;
 for(let i=0;i<10;i++){
+const idx=base+i;
 const b=document.createElement("button");b.className="chip";b.dataset.lv=String(i);
-const st=prog[track][i];
-b.innerHTML=String(i+1)+'<span class="st">'+("★".repeat(st)+"☆".repeat(3-st))+"</span>";
+const st=prog[track][idx]||0;
+b.innerHTML=String(idx+1)+'<span class="st">'+("★".repeat(st)+"☆".repeat(3-st))+"</span>";
 row.appendChild(b);
-b.onclick=()=>startLevel(track,i,false,false);
+b.onclick=()=>startLevel(track,idx,false,false);
 }
+moveSel(LVSEL);
 }
 /* ---------- flow: title → levels → play → card → next ---------- */
-let CURTRACK=null,CURIDX=0,CURDAILY=false,CURREMIX=false,LVSEL=0;
+let CURTRACK=null,CURIDX=0,CURDAILY=false,CURREMIX=false,LVSEL=0,chipPage=0;
 function curState(){return CURTRACK==="physics"?P:CURTRACK==="math"?M:(CURTRACK==="sci"?S:null);}
 function pickTrack(track){CURTRACK=track;LVSEL=0;buildChips(track);show("levels");}
 function startLevel(track,idx,daily,remix){
-const seed=remix?fnv1a("bl36-"+track+"-remix-"+Math.floor(Math.random()*1e9)):daily?fnv1a("bl36-"+track+"-"+todayStr()):fnv1a("bl36-"+track+"-"+idx+"-"+todayStr());
+const seed=remix?fnv1a("bl36-"+track+"-remix-"+Math.floor(Math.random()*1e9)):daily?fnv1a("bl36-"+track+"-"+todayStr()):track==="sci"?fnv1a("bl36-"+track+"-"+idx+"-"+Date.now()+"-"+Math.floor(Math.random()*1e9)):fnv1a("bl36-"+track+"-"+idx+"-"+todayStr());
 CURTRACK=track;CURIDX=idx;CURDAILY=!!daily;CURREMIX=!!remix;
+if(idx>=chipPage*10+10||idx<chipPage*10)chipPage=Math.floor(idx/10);
 $("#pTrack").textContent=TNAME[track];
-const label=daily?"Daily "+TNAME[track]:track==="physics"?"Level "+(idx+1)+" — "+PLV[idx].name:track==="math"?"Number Run "+(idx+1):"Match Lab "+(idx+1);
+const label=daily?"Daily "+TNAME[track]:track==="physics"?"Level "+(idx+1)+" — "+(idx<PLV.length?PLV[idx].name:genPhysicsLayout(idx,seed).name):track==="math"?"Number Run "+(idx+1):"Match Lab "+(idx+1);
 $("#pLevel").textContent=(daily?"DAILY · ":remix?"REMIX · ":"")+label;
 $("#pStars").textContent="☆☆☆";
 $("#pHints").textContent="hints: 0";
 $("#ovCard").classList.add("hidden");
 const bs=$("#btnShow");bs.style.borderColor="";bs.style.boxShadow="";
 show("play");
-LVSEL=Math.max(0,Math.min(9,idx));
+LVSEL=Math.max(0,Math.min(9,idx-chipPage*10));
 if(track==="physics")startPhysics(idx,seed,daily,remix);
 else if(track==="math")setupMath(idx,seed,daily,remix);
 else setupSci(idx,seed,daily,remix);
@@ -932,11 +1071,12 @@ if(done){$("#lvProg").textContent="Daily done today — "+loadNum(key,1)+"★ ea
 startLevel(track,fnv1a("bl36-"+track+"-"+todayStr())%10,true,false);
 }
 function moveSel(d){LVSEL=Math.max(0,Math.min(9,LVSEL+d));const chips=$("#chipRow").querySelectorAll(".chip");chips.forEach((c,i)=>{c.style.borderColor=i===LVSEL?"var(--cyan)":"";c.style.boxShadow=i===LVSEL?"0 0 10px rgba(68,215,255,.35)":"";});}
-function chipGo(){startLevel(CURTRACK||"physics",LVSEL,false,false);}
+function pageMove(d){const p=chipPage+d;if(p<0)return;chipPage=p;buildChips(CURTRACK||"physics");}
+function chipGo(){startLevel(CURTRACK||"physics",chipPage*10+LVSEL,false,false);}
 function retryCurrent(){startLevel(CURTRACK,CURIDX,CURDAILY,CURREMIX);}
 function playBack(){buildChips(CURTRACK||"physics");show("levels");}
 function remixCurrent(){startLevel(CURTRACK,CURIDX,false,true);}
-function nextLevel(){$("#ovCard").classList.add("hidden");if(CURDAILY||CURREMIX||CURIDX>=9){buildChips(CURTRACK||"physics");show("levels");return;}startLevel(CURTRACK,CURIDX+1,false,false);}
+function nextLevel(){$("#ovCard").classList.add("hidden");if(CURDAILY||CURREMIX){buildChips(CURTRACK||"physics");show("levels");return;}startLevel(CURTRACK,CURIDX+1,false,false);}
 function showMeCurrent(){const st=curState();if(!st||st.done)return;if(CURTRACK==="physics")showMePhysics();else if(CURTRACK==="math")showMeMath();else showMeSci();}
 function playPrimary(){if(CURTRACK==="physics")launchPhysics();}
 function pressHint(){
@@ -951,7 +1091,7 @@ else{bitSay("Try Show me — it plays the level for you. This level keeps 1 star
 function hintNudge(){
 if(CURTRACK==="physics"){P.pulse=performance.now();msgSet("Watch the target pulse — time your shot to where it is NOW.");return;}
 if(CURTRACK==="math"){const slots=$("#mathArea").querySelectorAll("#slotRow .slot");for(const s of slots)if(!s.textContent)s.style.borderColor="var(--cyan)";msgSet("Empty slots glow cyan — waiting for tiles.");return;}
-if(S.lv.kind==="pairs"){const cards=$("#sciArea").querySelectorAll(".scard[data-side=L]");let nudged=false;for(const c of cards)if(!c.classList.contains("matched")){c.classList.add("sel");nudged=true;break;}msgSet(nudged?"A glowing card is selected — its partner waits on the right.":"All pairs already matched — nice!");return;}
+if(S.board&&S.board.kind==="pairs"){const cards=$("#sciArea").querySelectorAll(".scard[data-side=L]");let nudged=false;for(const c of cards)if(!c.classList.contains("matched")){c.classList.add("sel");nudged=true;break;}msgSet(nudged?"A glowing card is selected — its partner waits on the right.":"All pairs already matched — nice!");return;}
 const items=$("#sciArea").querySelectorAll(".scard[data-cat]");let nudged=false;
 for(const it of items)if(!it.classList.contains("matched")){const bin=$("#sciArea").querySelector('.bin[data-cat="'+it.dataset.cat+'"]');if(bin){bin.classList.add("hover");setTimeout(()=>bin.classList.remove("hover"),1400);}nudged=true;break;}
 msgSet(nudged?"Watch the glowing bin — that is where this item belongs.":"Everything is sorted already!");
@@ -973,6 +1113,7 @@ return;
 if(vis("help")){if((k==="Escape"||k==="Enter"||k===" ")&&!onBtn){e.preventDefault();show("title");}return;}
 if(vis("levels")){
 if(k==="ArrowLeft")moveSel(-1);else if(k==="ArrowRight")moveSel(1);
+else if(k==="ArrowUp")pageMove(-1);else if(k==="ArrowDown")pageMove(1);
 else if((k==="Enter"||k===" ")&&!onBtn){e.preventDefault();chipGo();}
 else if(k==="Escape")show("title");
 else if((k==="d"||k==="D")&&!onBtn)startDaily(CURTRACK||"physics");
@@ -988,6 +1129,9 @@ return;
 /* ---------- wiring ---------- */
 function wireAll(){
 document.querySelectorAll(".trackbtn").forEach(b=>{b.onclick=()=>pickTrack(b.dataset.track);});
+document.querySelectorAll(".gradebtn").forEach(b=>{b.onclick=()=>setGrade(+b.dataset.grade);});
+$("#btnPageBack").onclick=()=>pageMove(-1);
+$("#btnPageFwd").onclick=()=>pageMove(1);
 $("#btnHelpTitle").onclick=()=>show("help");
 $("#btnHelpBack").onclick=()=>show("title");
 $("#btnLvBack").onclick=()=>show("title");
@@ -1013,6 +1157,7 @@ else if(CURTRACK==="sci")tickSci();
 requestAnimationFrame(loop);
 }
 wireAll();
+document.querySelectorAll(".gradebtn").forEach(b=>b.classList.toggle("cur",+b.dataset.grade===GRADE));
 refreshTitle();
 show("title");
 requestAnimationFrame(loop);
