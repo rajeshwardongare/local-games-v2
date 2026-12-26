@@ -5,7 +5,8 @@ Frogger-style crossing arcade (game 30). Hop across 4 traffic lanes and 3 log ri
 ## Controls
 
 - **Arrows / WASD** — hop one cell (0.12 s lerp).
-- **ESC** — menu · **Enter/Space** play · **D** daily (menu) · any key on results — restart (normal) or menu (daily).
+- **Swipe** — hop one cell in the swiped direction (touch; chained swipes work without lifting).
+- **ESC** — menu · **Enter/Space** play · **D** daily (menu) · any key on results — restart (normal) or menu (daily). Tap advances menu/results screens.
 
 ## Rules
 
@@ -24,3 +25,24 @@ Frogger-style crossing arcade (game 30). Hop across 4 traffic lanes and 3 log ri
 - Car collisions are geometric AABB checks every frame (catches sweeps mid-hop); drowning is checked only when the frog is planted, so mid-hop jumps over water are fair.
 - Occupied goal slots block the hop up front — no soft-lock, and a full crossing always resets the row.
 - All audio synthesized (hop, hit, drown, goal chime, bonus fanfare); every `localStorage` access try/catch-wrapped.
+
+## Visuals
+
+Pseudo-3D look (2026-12-27 wave): dusk-bank scene with per-lane layered water gradients
+(shallow lit edges, dark deep channel), animated flow streaks and pulsing ripple arcs
+(time-based only, low alpha so no rideable edge is ever obscured), a lit far shoreline,
+a road/river curb, and a reeded grass start bank. Goal slots are extruded lily-pad discs
+(dark underside, gradient face, lit rim, notch) — empty pads pulse a target ring, filled
+pads carry the frog with eyes at the original slot coords. Logs render as extruded wood
+slabs with lit top lip, seam shade, end-cap rings and grain at the old divider positions,
+plus a waterline shadow and wake ripples trailing the drift direction; vehicles are
+extruded slabs with lit roof band, gradient glass windshield, headlight glow and ground
+shadow, all silhouetted exactly on their collision rects. The frog is a radial-gradient
+sphere with lit eyes and limb hints; hop squash/stretch and the contact shadow are
+visual-only (position, timing and the 0.12 s lerp untouched). Vignette, fireflies and
+flow decor use `Math.random`-seeded static positions animated purely from clock time.
+HUD is beveled stat chips with extruded life orbs. Render-only: spawn logic, speeds,
+hop/collision/ride rules, RNG order and storage are unchanged. Mobile: canvas CSS-scales
+to `min(96vw,420px)` with `touch-action:none`, 44px buttons, wrapping button row, and
+swipe steering (24 client-px threshold, chained swipes without lifting, window-level
+release).
