@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#12100c;--fg:#ece4d4;--dim:#9a8f7c}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+body{margin:0;background:radial-gradient(1100px 520px at 50% -8%,#1c1610,var(--bg));color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
 #toolbar{width:100%;max-width:600px;display:flex;gap:10px;align-items:center;padding:10px 14px}
 #toolbar b{font-size:17px;letter-spacing:2px}
 button{background:#2a2118;color:var(--fg);border:1px solid #55432c;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
@@ -21,7 +21,7 @@ h1{font-size:24px;margin:4px 0}
 kbd{background:#2a2118;border:1px solid #55432c;border-radius:4px;padding:1px 6px;font-family:inherit}
 #hud{display:flex;gap:16px;margin:8px 0;color:var(--dim)}
 #hud b{color:var(--fg);font-size:16px}
-canvas{background:#20180f;border:1px solid #55432c;border-radius:6px;touch-action:none}
+canvas{background:#20180f;border:1px solid #55432c;border-radius:6px;touch-action:none;box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 4px rgba(0,0,0,.25)}
 #bar{display:flex;gap:10px;margin:8px 0}
 #msg{margin:4px 0;min-height:22px;font-weight:bold}
 .lv{display:inline-block;margin:4px}
@@ -197,24 +197,83 @@ cv.addEventListener("click",e=>{
  chain.push([x,y]);SFX.place();hud();
 });
 
+/* ===== PSEUDO-3D RENDER (render-only: grid geometry, hit-testing, topple timing,
+   chain rules and audio call sites are unchanged; decorative motion is time-based) ===== */
+function shade(hex,amt){const n=parseInt(hex.slice(1),16),r=n>>16&255,gr=n>>8&255,b=n&255;
+ const f=c=>Math.max(0,Math.min(255,Math.round(amt<0?c*(1+amt):c+(255-c)*amt)));
+ return"rgb("+f(r)+","+f(gr)+","+f(b)+")"}
+const speckHash=(x,y,k)=>{let n=(x*7349+y*15731+k*33713)|0;n=Math.imul(n^(n>>>13),1103515245);n^=n>>>16;return (n>>>0)/4294967296};
 function draw(){
- const g=c2;g.fillStyle="#20180f";g.fillRect(0,0,560,360);
+ const g=c2,tSec=performance.now()/1000;
+ // ground: soil gradient + warm sun from top-left + deterministic grass/soil specks
+ const gg=g.createLinearGradient(0,0,0,GH*CS);
+ gg.addColorStop(0,"#261c10");gg.addColorStop(1,"#171008");
+ g.fillStyle=gg;g.fillRect(0,0,560,360);
+ const sun=g.createRadialGradient(150,40,20,150,40,520);
+ sun.addColorStop(0,"rgba(255,236,190,0.08)");sun.addColorStop(1,"rgba(255,236,190,0)");
+ g.fillStyle=sun;g.fillRect(0,0,560,360);
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+  for(let k=0;k<2;k++){
+   const px=x*CS+4+speckHash(x,y,k)*(CS-8),py=y*CS+4+speckHash(x,y,k+7)*(CS-8);
+   g.fillStyle=k?"rgba(0,0,0,0.22)":"rgba(214,196,150,0.10)";
+   g.fillRect(px,py,2,1);
+  }
+ }
  // grid
  g.strokeStyle="#2c2214";g.lineWidth=1;
  for(let x=0;x<=GW;x++){g.beginPath();g.moveTo(x*CS,0);g.lineTo(x*CS,GH*CS);g.stroke()}
  for(let y=0;y<=GH;y++){g.beginPath();g.moveTo(0,y*CS);g.lineTo(GW*CS,y*CS);g.stroke()}
- // puddles
- for(const p of LEVELS[cur].puddles){g.fillStyle="#26405c";g.fillRect(p[0]*CS+4,p[1]*CS+4,CS-8,CS-8)}
- // barrels
- for(const p of LEVELS[cur].barrels){g.fillStyle="#4a3320";g.beginPath();g.arc(p[0]*CS+20,p[1]*CS+20,14,0,7);g.fill();
-  g.strokeStyle="#6a4c2c";g.stroke();g.beginPath();g.arc(p[0]*CS+20,p[1]*CS+20,7,0,7);g.stroke()}
- // start
- g.fillStyle="#3f7d4a";g.beginPath();g.arc(LEVELS[cur].s[0]*CS+20,LEVELS[cur].s[1]*CS+20,11,0,7);g.fill();
- g.fillStyle="#9adc9a";g.font="11px sans-serif";g.fillText("start",LEVELS[cur].s[0]*CS+8,LEVELS[cur].s[1]*CS+38);
- // goal
- g.strokeStyle="#d8b040";g.lineWidth=3;g.beginPath();g.arc(LEVELS[cur].g[0]*CS+20,LEVELS[cur].g[1]*CS+20,13,0,7);g.stroke();
- g.fillStyle="#d8b040";g.font="11px sans-serif";g.fillText("goal",LEVELS[cur].g[0]*CS+12,LEVELS[cur].g[1]*CS+38);
- // dominoes
+ // puddles: gradient water, dark rim, lit top lip, slow shimmer (decorative, time-based)
+ for(const p of LEVELS[cur].puddles){
+  const px=p[0]*CS+4,py=p[1]*CS+4,pw=CS-8;
+  const wg=g.createLinearGradient(px,py,px,py+pw);
+  wg.addColorStop(0,"#2e4c6c");wg.addColorStop(1,"#1b3046");
+  g.fillStyle=wg;g.fillRect(px,py,pw,pw);
+  const rg=g.createRadialGradient(px+pw/2,py+pw/2,2,px+pw/2,py+pw/2,pw*0.7);
+  rg.addColorStop(0,"rgba(140,190,230,0.16)");rg.addColorStop(1,"rgba(0,0,0,0.28)");
+  g.fillStyle=rg;g.fillRect(px,py,pw,pw);
+  const shim=0.5+0.5*Math.sin(tSec*1.6+p[0]*1.7+p[1]*2.3);
+  g.fillStyle="rgba(255,255,255,"+(0.07+0.09*shim)+")";
+  g.beginPath();g.ellipse(px+pw*0.38,py+pw*0.34,pw*0.22,pw*0.09,-0.5,0,7);g.fill();
+  g.fillStyle="rgba(255,255,255,0.06)";g.fillRect(px,py,pw,1.5);
+  g.strokeStyle="rgba(0,0,0,0.45)";g.strokeRect(px+0.5,py+0.5,pw-1,pw-1);
+ }
+ // barrels: drop shadow + shaded cylinder with staves, rim and catch-light
+ for(const p of LEVELS[cur].barrels){
+  const bx=p[0]*CS+20,by=p[1]*CS+20;
+  g.fillStyle="rgba(0,0,0,0.35)";g.beginPath();g.ellipse(bx+2,by+3,14,12,0,0,7);g.fill();
+  const bg=g.createRadialGradient(bx-5,by-5,2,bx,by,15);
+  bg.addColorStop(0,"#7c5a38");bg.addColorStop(0.55,"#4a3320");bg.addColorStop(1,"#221507");
+  g.fillStyle=bg;g.beginPath();g.arc(bx,by,14,0,7);g.fill();
+  g.strokeStyle="rgba(0,0,0,0.30)";g.lineWidth=1;
+  for(const dx of[-7,0,7]){const hh=Math.sqrt(196-dx*dx);g.beginPath();g.moveTo(bx+dx,by-hh);g.lineTo(bx+dx,by+hh);g.stroke()}
+  g.strokeStyle="#6a4c2c";g.lineWidth=1.5;g.beginPath();g.arc(bx,by,14,0,7);g.stroke();
+  g.beginPath();g.arc(bx,by,7,0,7);g.stroke();
+  g.strokeStyle="rgba(255,255,255,0.18)";g.lineWidth=2;
+  g.beginPath();g.arc(bx,by,11,Math.PI*1.05,Math.PI*1.6);g.stroke();
+ }
+ // start: glowing pad + lit sphere
+ const s=LEVELS[cur].s,sx=s[0]*CS+20,sy=s[1]*CS+20;
+ const sg=g.createRadialGradient(sx,sy,2,sx,sy,17);
+ sg.addColorStop(0,"rgba(130,220,130,0.30)");sg.addColorStop(1,"rgba(130,220,130,0)");
+ g.fillStyle=sg;g.beginPath();g.arc(sx,sy,17,0,7);g.fill();
+ const sp=g.createRadialGradient(sx-4,sy-4,1,sx,sy,11);
+ sp.addColorStop(0,"#a9e6a0");sp.addColorStop(0.6,"#3f7d4a");sp.addColorStop(1,"#204a28");
+ g.fillStyle=sp;g.beginPath();g.arc(sx,sy,11,0,7);g.fill();
+ g.strokeStyle="rgba(0,0,0,0.40)";g.lineWidth=1;g.beginPath();g.arc(sx,sy,11,0,7);g.stroke();
+ g.fillStyle="#9adc9a";g.font="11px sans-serif";g.fillText("start",s[0]*CS+8,s[1]*CS+38);
+ // goal: pulsing gold ring with depth shadow and catch-light
+ const gl=LEVELS[cur].g,gx=gl[0]*CS+20,gy=gl[1]*CS+20;
+ const pulse=0.5+0.5*Math.sin(tSec*2.4);
+ const ggol=g.createRadialGradient(gx,gy,3,gx,gy,22);
+ ggol.addColorStop(0,"rgba(216,176,64,"+(0.20+0.14*pulse)+")");ggol.addColorStop(1,"rgba(216,176,64,0)");
+ g.fillStyle=ggol;g.beginPath();g.arc(gx,gy,22,0,7);g.fill();
+ g.strokeStyle="rgba(0,0,0,0.45)";g.lineWidth=5;g.beginPath();g.arc(gx,gy,13.5,0,7);g.stroke();
+ g.strokeStyle="#d8b040";g.lineWidth=3;g.beginPath();g.arc(gx,gy,13,0,7);g.stroke();
+ g.strokeStyle="rgba(255,240,190,"+(0.30+0.30*pulse)+")";g.lineWidth=1.5;
+ g.beginPath();g.arc(gx,gy,13,Math.PI*1.05,Math.PI*1.55);g.stroke();
+ g.fillStyle="#d8b040";g.font="11px sans-serif";g.fillText("goal",gl[0]*CS+12,gl[1]*CS+38);
+ // dominoes — drawn last in index order so extrusion never hides barrel/marker edges
  computeLeans();
  const deepest=(()=>{let d=-1;for(let i=0;i<fall.length;i++)if(fall[i])d=i;return d})();
  for(let i=0;i<chain.length;i++){
@@ -228,12 +287,30 @@ function draw(){
    tilt=t*(Math.PI/2.2);
    if(simT>tot-.12&&simT<tot-.12+.02)SFX.tick(i);
   }
+  const col=(fall[i]&&i===deepest&&!won&&phase!=="sim")?"#c05040":(phase==="sim"&&fall[i]&&i===deepest&&!won)?"#c05040":"#e8e0cc";
+  // ground shadow (world space, follows the lean direction)
+  g.save();g.translate(cx,cy);
+  g.fillStyle="rgba(0,0,0,0.30)";g.beginPath();g.ellipse(2,3,6.5,10.5,ang,0,7);g.fill();
+  g.restore();
   g.save();g.translate(cx,cy);g.rotate(ang);g.rotate(tilt);
-  g.fillStyle=(fall[i]&&i===deepest&&!won&&phase!=="sim")?"#c05040":(phase==="sim"&&fall[i]&&i===deepest&&!won)?"#c05040":"#e8e0cc";
-  g.fillRect(-4,-9,8,18);
-  g.strokeStyle="#665c44";g.strokeRect(-4,-9,8,18);
+  // extruded side slab (dark, offset down-right) then gradient front face
+  g.fillStyle=shade(col,-0.60);g.fillRect(-2,-7,8,18);
+  const fg=g.createLinearGradient(0,-9,0,9);
+  fg.addColorStop(0,shade(col,0.28));fg.addColorStop(0.45,col);fg.addColorStop(1,shade(col,-0.32));
+  g.fillStyle=fg;g.fillRect(-4,-9,8,18);
+  g.fillStyle="rgba(255,255,255,0.28)";g.fillRect(-4,-9,8,1.5); // leading-edge lip
+  g.strokeStyle=shade(col,-0.55);g.lineWidth=1;g.strokeRect(-4,-9,8,18);
+  g.fillStyle="rgba(0,0,0,0.35)"; // pips
+  g.beginPath();g.arc(0,-4.5,1.3,0,7);g.fill();
+  g.beginPath();g.arc(0,4.5,1.3,0,7);g.fill();
   g.restore();
  }
+ // vignette + yard rim (gentle — keeps tile edges readable)
+ const vg=g.createRadialGradient(280,180,150,280,180,400);
+ vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,0.30)");
+ g.fillStyle=vg;g.fillRect(0,0,560,360);
+ g.strokeStyle="rgba(0,0,0,0.55)";g.lineWidth=1;g.strokeRect(0.5,0.5,559,359);
+ g.fillStyle="rgba(255,255,255,0.05)";g.fillRect(1,1,558,1.5);
 }
 let last=0;
 function frame(ts){requestAnimationFrame(frame);
