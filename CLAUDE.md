@@ -22,6 +22,8 @@ projects/                     # Game implementations
   NN-gamename/                # NN = catalog number, matching ideas/NN-name.md
     README.md                 # Per-game implementation notes
     index.html                # Single-file game (HTML + CSS + JS + Web Audio)
+.github/workflows/            # static.yml — GitHub Pages deploy on push to main
+                              #   (the only workflow; the deploy.yml duplicate was removed)
 ```
 
 ## Working with a game
@@ -41,6 +43,8 @@ projects/                     # Game implementations
 - **Clamped dt** — `Math.min(0.05, Math.max(0, (now-last)/1000))` in the rAF loop; tab-return must never trigger catch-up loops.
 - **Guarded storage** — all `localStorage` reads go through a try/catch `loadNum(key,dflt)` wrapper with type/finite validation; an unguarded `JSON.parse` at load kills the whole script (menu renders, buttons dead — game 04's failure class).
 - **`<body>` ends with `</body></html>`** — audit round found missing `</html>` in game 10.
+- **Mobile-compatible by default** — games must be playable by kids on phones: `<meta name="viewport">`, canvas scaled with CSS only (`width:min(96vw,<intrinsic>px); height:auto; touch-action:none`), pointer coords mapped through `getBoundingClientRect()` × (canvas.width/rect.width), tap/drag thresholds in CLIENT px (~12–24px), drag release at window-level `pointerup`/`pointercancel` (mouse has no implicit capture), 44px min touch targets, HUD/toolbar rows flex-wrap at ~360px. Every gameplay action needs a tap/touch path.
+- **Pseudo-3D house style** — pilot `projects/35-zenga/index.html` (~line 198): oblique extrusion = lit gradient top face + dark right face + gradient front face by diagonal offset (DX,DY); `shade(hex,amt)`/`tint()` color helpers (e.g. 25-merge-yard ~line 175); glowing radial-gradient spheres, gradient floors, parallax, vignettes. Visual passes are RENDER-ONLY: geometry, hit-testing, physics, scoring, RNG order, state machines, input, and storage keys stay untouched; decor randomness uses `Math.random` only.
 
 ## Adding a new game
 
@@ -62,6 +66,7 @@ Open `projects/NN-name/index.html` in a browser to test. No test framework — b
 - Soft-lock conditions (death states with no recovery)
 - Overlay/button click-swallowing (container `pointerdown` firing before the button's `click`)
 - Set-vs-render inversion — drawing the *consumed* set instead of the *remaining* set (Lumen Maze's inverted dot render); sets hold remaining items, render draws `if(set.has(...))`
+- Mobile touch bugs — pointer coords not scaled by `getBoundingClientRect()` once the canvas is CSS-scaled; drag tracking released only on the canvas (window-level `pointerup`/`pointercancel` missed); thresholds in game px instead of client px; missing viewport meta
 
 ## Permission mode note
 
