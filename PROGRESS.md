@@ -28,7 +28,7 @@ Verification note: the Bash, Agent and Workflow tools are blocked in this sessio
 | 18 | Spire Sprint | `projects/18-spire-sprint/` | Small | built | one-button hold-to-rise climber; pseudo-3D altitude sky + extruded spire |
 | 19 | Rune Keys | `projects/19-rune-keys/` | Small–Medium | built | typing arcade, wards, waves, daily seed; arcane CSS depth (DOM game) |
 | 20 | Hook & Line | `projects/20-hook-and-line/` | Medium | built | cast/strike/reel-bar phases, 12-species collection; pseudo-3D lake scene + extruded dock |
-| 21 | Domino Yard | `projects/21-domino-yard/` | Large | built | place-and-topple chain sim, reach/angle rules, 8 yards |
+| 21 | Domino Yard | `projects/21-domino-yard/` | Large | built | place-and-topple chain sim, reach/angle rules, 8 yards; pseudo-3D yard + extruded dominoes |
 | 22 | Ember Vector | `projects/22-ember-vector/` | Medium | built | wrapping asteroids, splitting rocks, wave bonuses; pseudo-3D nebula/starfield + glowing bolts |
 | 23 | Prism Break | `projects/23-prism-break/` | Small–Medium | built | brick breaker, tier scaling, falling boosts (wide/slow/life); pseudo-3D extruded glass bricks |
 | 24 | Sky Hop | `projects/24-sky-hop/` | Small–Medium | built | doodle-jump climber, solid/drifting/brittle platforms, daily seed; pseudo-3D sky + extruded platforms |

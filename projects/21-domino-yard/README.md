@@ -18,6 +18,16 @@ Open `index.html` directly in any browser — fully offline.
 ## Scoring
 Use ≤ par dominoes for ★★★, par+2 for ★★. Best stars per level are saved; levels unlock in order.
 
+## Visuals
+Pseudo-3D look (2026-12-27 wave): the yard is a gradient soil bed with a warm
+sun wash, deterministic speck scatter and a gentle vignette; puddles render as
+gradient water with a lit lip and slow shimmer, barrels as shaded cylinders
+with staves and drop shadows, the start pad and goal ring get radial glow
+(the goal pulses). Dominoes are extruded slabs — dark side, gradient face,
+leading-edge lip, pips and a leaning ground shadow. Render-only — grid
+geometry, hit-testing, topple timing, reach/angle rules and the audio call
+sites are unchanged.
+
 ## Saved
 - `dy_best` — best stars per level
 - `dy_done` — unlocked level count
