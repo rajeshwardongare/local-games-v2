@@ -7,3 +7,10 @@ node_modules/
 *.swp
 *.swo
 *~
+basalt-claude.ps1
+basalt-claude.sh
+tools/bl36_driver.js
+tools/bl36_harness.js
+tools/obd_bossprobe.js
+tools/obd_driver.js
+tools/obd_harness.js
