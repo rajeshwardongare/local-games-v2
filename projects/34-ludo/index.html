@@ -2,20 +2,21 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ludo</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#0b0b14;color:#e8e6f0;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
-#wrap{position:relative}
-canvas{display:block;background:#0e0e18;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,0.6)}
-#home-btn{position:absolute;top:10px;left:10px;z-index:5;color:#9a98b0;font-size:13px;text-decoration:none;padding:6px 10px;border:1px solid #2a2a44;border-radius:8px;background:rgba(14,14,24,0.7)}
+body{background:radial-gradient(1100px 700px at 50% 18%, #15152b 0%, #0b0b14 62%);color:#e8e6f0;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
+#wrap{position:relative;width:min(96vw,640px)}
+canvas{display:block;width:100%;height:auto;background:#0e0e18;border-radius:12px;touch-action:none;box-shadow:0 8px 40px rgba(0,0,0,0.6)}
+#home-btn{position:absolute;top:10px;left:10px;z-index:5;color:#9a98b0;font-size:13px;text-decoration:none;padding:10px 14px;border:1px solid #2a2a44;border-radius:8px;background:rgba(14,14,24,0.7)}
 #home-btn:hover{color:#e0455a;border-color:#e0455a}
 #overlay{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(11,11,20,0.88);border-radius:12px;text-align:center;padding:20px}
 #overlay.hide{display:none}
-#ov-title{font-size:40px;font-weight:800;background:linear-gradient(90deg,#ffd24d,#e0455a);-webkit-background-clip:text;background-clip:text;color:transparent}
+#ov-title{font-size:min(40px,11vw);font-weight:800;background:linear-gradient(90deg,#ffd24d,#e0455a);-webkit-background-clip:text;background-clip:text;color:transparent}
 #ov-sub{color:#9a98b0;font-size:14px;line-height:1.6;max-width:460px}
-#ov-btns{display:flex;gap:12px}
-#ov-btns button{background:#1a1a2c;border:1px solid #2a2a44;color:#e8e6f0;font-size:15px;font-weight:700;padding:10px 22px;border-radius:10px;cursor:pointer}
+#ov-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#ov-btns button{background:linear-gradient(#262642,#1a1a2c);border:1px solid #2a2a44;color:#e8e6f0;font-size:15px;font-weight:700;padding:10px 22px;min-height:44px;border-radius:10px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 2px 6px rgba(0,0,0,0.4)}
 #ov-btns button:hover{border-color:#ffd24d;color:#ffd24d}
 #ov-score{color:#ffd24d;font-size:14px;font-weight:700}
 #ov-hint{color:#7a7890;font-size:12px}
@@ -27,7 +28,7 @@ canvas{display:block;background:#0e0e18;border-radius:12px;box-shadow:0 8px 40px
   <canvas id="game" width="640" height="680"></canvas>
   <div id="overlay">
     <h1 id="ov-title">LUDO</h1>
-    <div id="ov-sub">Four tokens each — roll a 6 to release, capture rivals on their way home.<br>First to bring all four tokens home wins.<br>Click or Space to roll · moves are chosen automatically</div>
+    <div id="ov-sub">Four tokens each — roll a 6 to release, capture rivals on their way home.<br>First to bring all four tokens home wins.<br>Tap or press Space to roll · moves are chosen automatically</div>
     <div id="ov-btns">
       <button id="btn-2p">&#9654; 2 PLAYER</button>
       <button id="btn-4p">&#9876; 4 PLAYER</button>
@@ -87,7 +88,7 @@ function showMenu(){
   G.screen='menu';G.running=false;
   overlay.classList.remove('hide');
   ovTitle.textContent='LUDO';
-  ovSub.innerHTML='Four tokens each — roll a 6 to release, capture rivals on their way home.<br>First to bring all four tokens home wins.<br>Click or Space to roll · moves are chosen automatically';
+  ovSub.innerHTML='Four tokens each — roll a 6 to release, capture rivals on their way home.<br>First to bring all four tokens home wins.<br>Tap or press Space to roll · moves are chosen automatically';
   btn2.style.display='';btn4.style.display='';
   ovScore.style.display='';ovScore.textContent=winsLine();
   ovHint.textContent='Enter — 2 player · 2 — 4 player hot-seat';
@@ -221,86 +222,202 @@ function winGame(p){
   sfx.win();
   showOver(NAMES[p]+' WINS');
 }
-/* ===== DRAW ===== */
+/* ===== DRAW (pseudo-3D pass — render-only: board geometry, token coords, dice/move/capture/turn logic, RNG order and input semantics untouched) ===== */
+function shade(hex,amt){const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;const f=c=>Math.max(0,Math.min(255,Math.round(amt<0?c*(1+amt):c+(255-c)*amt)));return 'rgb('+f(r)+','+f(g)+','+f(b)+')';}
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')';}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+let bgGrad=null,vigGrad=null;
+/* Pseudo-3D die cube (29's idiom): lit gradient top face + dark right face + gradient front, extruded by (6,-5).
+   Face box and pip coords unchanged — restyle only. */
 function drawDie(x,y,face){
-  ctx.fillStyle='#1a1a2c';ctx.fillRect(x,y,48,48);
-  ctx.strokeStyle='#2a2a44';ctx.lineWidth=2;ctx.strokeRect(x,y,48,48);
-  ctx.fillStyle='#e8e6f0';
-  const pts=PIPS[face]||PIPS[1];
-  for(const p of pts){ctx.beginPath();ctx.arc(x+10+p[0]*14,y+10+p[1]*14,4,0,Math.PI*2);ctx.fill();}
+  const D=48,EX=6,EY=-5;
+  ctx.fillStyle='rgba(0,0,0,0.35)';                                   // contact shadow on the table
+  ctx.beginPath();ctx.ellipse(x+D/2+3,y+D+4,D*0.46,5,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#8f8874';                                            // right (shadow) face
+  ctx.beginPath();
+  ctx.moveTo(x+D,y);ctx.lineTo(x+D+EX,y+EY);ctx.lineTo(x+D+EX,y+D+EY);ctx.lineTo(x+D,y+D);
+  ctx.closePath();ctx.fill();
+  const tg=ctx.createLinearGradient(x,y+EY,x,y);                      // top (lit) face
+  tg.addColorStop(0,'#fffdf4');tg.addColorStop(1,'#e9e3d1');
+  ctx.fillStyle=tg;
+  ctx.beginPath();
+  ctx.moveTo(x,y);ctx.lineTo(x+D,y);ctx.lineTo(x+D+EX,y+EY);ctx.lineTo(x+EX,y+EY);
+  ctx.closePath();ctx.fill();
+  const g=ctx.createLinearGradient(x,y,x,y+D);                        // front (pip) face — light face keeps dark pips unambiguous
+  g.addColorStop(0,'#f7f4ea');g.addColorStop(1,'#d9d2bf');
+  ctx.fillStyle=g;ctx.fillRect(x,y,D,D);
+  ctx.fillStyle='rgba(255,255,255,0.55)';ctx.fillRect(x,y,D,2);       // top lip catch-light
+  ctx.fillStyle='rgba(0,0,0,0.16)';ctx.fillRect(x,y+D-2,D,2);         // bottom seam shade
+  ctx.fillStyle='rgba(0,0,0,0.10)';ctx.fillRect(x+D-2,y,2,D);         // right inner seam
+  ctx.strokeStyle='rgba(0,0,0,0.45)';ctx.lineWidth=1;                 // silhouette + face seams
+  ctx.beginPath();
+  ctx.moveTo(x+EX,y+EY);ctx.lineTo(x+D+EX,y+EY);ctx.lineTo(x+D+EX,y+D+EY);
+  ctx.moveTo(x,y);ctx.lineTo(x+EX,y+EY);
+  ctx.moveTo(x+D,y);ctx.lineTo(x+D,y+D);
+  ctx.stroke();
+  ctx.strokeRect(x+0.5,y+0.5,D-1,D-1);
+  const pts=PIPS[face]||PIPS[1];                                      // pips: radial-gradient inset dots at original coords
+  for(const p of pts){
+    const px=x+10+p[0]*14,py=y+10+p[1]*14;
+    const pg=ctx.createRadialGradient(px-1,py-1.2,0.5,px,py,4);
+    pg.addColorStop(0,'#55556c');pg.addColorStop(1,'#15151f');
+    ctx.fillStyle=pg;
+    ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fill();
+  }
 }
 function draw(now){
-  ctx.fillStyle='#0e0e18';ctx.fillRect(0,0,CW,CH);
-  ctx.fillStyle='#10101c';ctx.fillRect(0,0,CW,HUD);
-  // yards (6×6 tinted blocks with slot rings)
+  const pulse=0.5+0.5*Math.sin(now*0.004);                            // decor pulse — time-based only
+  // table backdrop: radial wash
+  if(!bgGrad){bgGrad=ctx.createRadialGradient(CW/2,CH*0.32,60,CW/2,CH*0.55,CW*0.9);
+    bgGrad.addColorStop(0,'#1a1a2c');bgGrad.addColorStop(0.55,'#101019');bgGrad.addColorStop(1,'#08080f');}
+  ctx.fillStyle=bgGrad;ctx.fillRect(0,0,CW,CH);
+  // HUD strip with seams
+  const hg=ctx.createLinearGradient(0,0,0,HUD);
+  hg.addColorStop(0,'#16161f');hg.addColorStop(1,'#0d0d15');
+  ctx.fillStyle=hg;ctx.fillRect(0,0,CW,HUD);
+  ctx.fillStyle='rgba(255,255,255,0.04)';ctx.fillRect(0,0,CW,1);
+  ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(0,HUD-1,CW,1);
+  // board slab (28's idiom): drop shadow + depth edge + gradient face + lit top lip
+  const FX=BX-8,FY=BY-8,FW=15*CELL+16,FH=15*CELL+16;
+  ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(FX+5,FY+7,FW,FH);
+  ctx.fillStyle='#07070e';ctx.fillRect(FX+3,FY+4,FW,FH);
+  const sg=ctx.createLinearGradient(0,FY,0,FY+FH);
+  sg.addColorStop(0,'#1e1e34');sg.addColorStop(1,'#111120');
+  ctx.fillStyle=sg;ctx.fillRect(FX,FY,FW,FH);
+  ctx.fillStyle='rgba(255,255,255,0.10)';ctx.fillRect(FX,FY,FW,2);
+  ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=1;ctx.strokeRect(FX+0.5,FY+0.5,FW-1,FH-1);
+  // yards (6×6 tinted panels: gradient wash, lit top lip, bottom seam, recessed slot sockets)
   for(let p=0;p<4;p++){
-    const x=BX+YARD[p][0]*CELL,y=BY+YARD[p][1]*CELL;
-    ctx.fillStyle=FILLS[p];ctx.fillRect(x,y,6*CELL,6*CELL);
-    ctx.strokeStyle=COLORS[p];ctx.lineWidth=1.5;ctx.strokeRect(x+0.5,y+0.5,6*CELL-1,6*CELL-1);
+    const x=BX+YARD[p][0]*CELL,y=BY+YARD[p][1]*CELL,W=6*CELL;
+    ctx.fillStyle='#14141f';ctx.fillRect(x,y,W,W);
+    const yg=ctx.createLinearGradient(0,y,0,y+W);
+    yg.addColorStop(0,rgba(COLORS[p],0.22));yg.addColorStop(1,rgba(COLORS[p],0.07));
+    ctx.fillStyle=yg;ctx.fillRect(x,y,W,W);
+    ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(x,y,W,2);
+    ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(x,y+W-2,W,2);
+    ctx.strokeStyle=COLORS[p];ctx.lineWidth=1.5;ctx.strokeRect(x+0.5,y+0.5,W-1,W-1);
     for(let i=0;i<4;i++){
       const s=cellPx(YARD[p][0]+SLOTS[i][0],YARD[p][1]+SLOTS[i][1]);
+      ctx.fillStyle='rgba(0,0,0,0.28)';
+      ctx.beginPath();ctx.arc(s.x,s.y,12,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=1.5;
       ctx.beginPath();ctx.arc(s.x,s.y,12,0,Math.PI*2);ctx.stroke();
     }
   }
-  // track cells (start cells tinted with their owner's color + star)
+  // track cells (beveled tiles: lit top edge, bottom/right seam; start cells owner-tinted + lit star)
   for(let n=0;n<56;n++){
     const c=TRACK[n],x=BX+c[0]*CELL,y=BY+c[1]*CELL;
     let sp=-1;for(let p=0;p<4;p++)if(START[p]===n)sp=p;
-    ctx.fillStyle=sp>=0?TINTS[sp]:'#16162a';ctx.fillRect(x,y,CELL,CELL);
+    const tg=ctx.createLinearGradient(0,y,0,y+CELL);
+    if(sp>=0){tg.addColorStop(0,shade(COLORS[sp],-0.45));tg.addColorStop(1,shade(COLORS[sp],-0.72));}
+    else{tg.addColorStop(0,'#1d1d32');tg.addColorStop(1,'#121220');}
+    ctx.fillStyle=tg;ctx.fillRect(x,y,CELL,CELL);
+    ctx.fillStyle='rgba(255,255,255,0.09)';ctx.fillRect(x,y,CELL,1.5);
+    ctx.fillStyle='rgba(0,0,0,0.28)';ctx.fillRect(x,y+CELL-1.5,CELL,1.5);
+    ctx.fillStyle='rgba(0,0,0,0.16)';ctx.fillRect(x+CELL-1.5,y,1.5,CELL);
     ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=1;ctx.strokeRect(x+0.5,y+0.5,CELL-1,CELL-1);
-    if(sp>=0){ctx.font='bold 13px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e8e6f0';ctx.fillText('★',x+CELL/2,y+CELL/2);ctx.textBaseline='alphabetic';}
+    if(sp>=0){
+      ctx.save();
+      ctx.font='bold 13px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.shadowColor=COLORS[sp];ctx.shadowBlur=7;
+      ctx.fillStyle='#f5f2ff';ctx.fillText('★',x+CELL/2,y+CELL/2);
+      ctx.restore();
+    }
   }
-  // home columns (tinted)
+  // home columns (tinted with depth ramp toward the centre, lit top edge + seam)
   for(let p=0;p<4;p++)for(let k=0;k<6;k++){
     const c=HOME[p][k],x=BX+c[0]*CELL,y=BY+c[1]*CELL;
-    ctx.fillStyle=TINTS[p];ctx.fillRect(x,y,CELL,CELL);
+    ctx.fillStyle='#15152a';ctx.fillRect(x,y,CELL,CELL);
+    const a1=0.18+0.04*k,hg2=ctx.createLinearGradient(0,y,0,y+CELL);
+    hg2.addColorStop(0,rgba(COLORS[p],a1+0.12));hg2.addColorStop(1,rgba(COLORS[p],a1*0.55));
+    ctx.fillStyle=hg2;ctx.fillRect(x,y,CELL,CELL);
+    ctx.fillStyle='rgba(255,255,255,0.10)';ctx.fillRect(x,y,CELL,1.5);
+    ctx.fillStyle='rgba(0,0,0,0.28)';ctx.fillRect(x,y+CELL-1.5,CELL,1.5);
     ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=1;ctx.strokeRect(x+0.5,y+0.5,CELL-1,CELL-1);
   }
-  // center finish (gold diamond)
+  // center finish (gold diamond with soft pulsing halo — decor is time-based only)
   const cc=cellPx(7,7);
-  ctx.fillStyle='#1a1a2c';ctx.fillRect(BX+7*CELL,BY+7*CELL,CELL,CELL);
-  ctx.save();ctx.translate(cc.x,cc.y);ctx.rotate(Math.PI/4);ctx.fillStyle='#ffd24d';ctx.fillRect(-9,-9,18,18);ctx.restore();
-  // tokens (grouped by logical cell; stacked tokens fan out diagonally)
+  ctx.fillStyle='#15152a';ctx.fillRect(BX+7*CELL,BY+7*CELL,CELL,CELL);
+  const halo=ctx.createRadialGradient(cc.x,cc.y,2,cc.x,cc.y,22);
+  halo.addColorStop(0,'rgba(255,210,77,'+(0.22+0.14*pulse)+')');
+  halo.addColorStop(1,'rgba(255,210,77,0)');
+  ctx.fillStyle=halo;ctx.fillRect(cc.x-24,cc.y-24,48,48);
+  ctx.save();ctx.translate(cc.x,cc.y);ctx.rotate(Math.PI/4);
+  const dg=ctx.createLinearGradient(-9,-9,9,9);
+  dg.addColorStop(0,'#ffe9a0');dg.addColorStop(1,'#c9962c');
+  ctx.fillStyle=dg;ctx.fillRect(-9,-9,18,18);
+  ctx.strokeStyle='rgba(0,0,0,0.45)';ctx.lineWidth=1;ctx.strokeRect(-9,-9,18,18);
+  ctx.restore();
+  // tokens (grouped by logical cell; stacked tokens fan out diagonally — coords, radius and fan offsets unchanged)
   const groups={};
   for(let p=0;p<4;p++)for(let i=0;i<4;i++){
     const c=tokenCell(p,i),key=c[0]+','+c[1];
     (groups[key]=groups[key]||[]).push({p:p,i:i});
   }
   const OFFS=[[0,0],[-8,-8],[8,8],[-8,8],[8,-8],[-7,-13],[7,-13],[-7,13],[7,13],[0,-14],[0,14],[-14,0],[14,0]];
-  ctx.font='bold 12px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   for(const key in groups){
-    const g=groups[key],parts=key.split(','),bx=BX+(+parts[0])*CELL+CELL/2,by=BY+(+parts[1])*CELL+CELL/2;
+    const g=groups[key];
     for(let k=0;k<g.length;k++){
       const t=g[k],px=G.disp[t.p][t.i].x+(OFFS[k]||[0,0])[0],py=G.disp[t.p][t.i].y+(OFFS[k]||[0,0])[1];
-      ctx.beginPath();ctx.arc(px,py,10,0,Math.PI*2);ctx.fillStyle=COLORS[t.p];ctx.fill();
-      ctx.strokeStyle='#0b0b14';ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle='rgba(0,0,0,0.35)';                                // contact shadow on the board
+      ctx.beginPath();ctx.ellipse(px+1.5,py+7.5,9,4,0,0,Math.PI*2);ctx.fill();
+      const rg=ctx.createRadialGradient(px-3.5,py-4,1.5,px,py,10);     // 3D sphere, lit from top-left
+      rg.addColorStop(0,shade(COLORS[t.p],0.65));
+      rg.addColorStop(0.55,COLORS[t.p]);
+      rg.addColorStop(1,shade(COLORS[t.p],-0.55));
+      ctx.fillStyle=rg;ctx.beginPath();ctx.arc(px,py,10,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#0b0b14';ctx.lineWidth=2;ctx.stroke();          // silhouette kept for readability
+      ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=1.5;       // lit rim arc (top-left)
+      ctx.beginPath();ctx.arc(px,py,8,Math.PI*1.05,Math.PI*1.7);ctx.stroke();
       if(G.prog[t.p][t.i]===62){ctx.strokeStyle='#ffd24d';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,13,0,Math.PI*2);ctx.stroke();}
     }
   }
-  ctx.textBaseline='alphabetic';
-  // HUD: per-player chips (home count), turn name, wins
+  // vignette (over board & tokens, under HUD/die/flash so chrome and die stay crisp)
+  if(!vigGrad){vigGrad=ctx.createRadialGradient(CW/2,CH/2,CH*0.34,CW/2,CH/2,CH*0.75);
+    vigGrad.addColorStop(0,'rgba(0,0,0,0)');vigGrad.addColorStop(1,'rgba(0,0,0,0.30)');}
+  ctx.fillStyle=vigGrad;ctx.fillRect(0,0,CW,CH);
+  // HUD: per-player beveled chips (home count), turn name, wins — active player's chip pulses in team colour
   ctx.font='bold 12px Segoe UI, sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
   let hx=12;
   for(const p of G.players){
     let h=0;for(let i=0;i<4;i++)if(G.prog[p][i]===62)h++;
-    ctx.beginPath();ctx.arc(hx+6,24,6,0,Math.PI*2);ctx.fillStyle=COLORS[p];ctx.fill();
+    const active=(G.screen==='play'&&p===G.players[G.turn]);
+    rr(hx-6,9,58,30,8);
+    ctx.fillStyle=active?'rgba(255,255,255,0.07)':'rgba(255,255,255,0.03)';ctx.fill();
+    ctx.strokeStyle=active?rgba(COLORS[p],0.35+0.45*pulse):'rgba(255,255,255,0.08)';
+    ctx.lineWidth=active?1.5:1;ctx.stroke();
+    const cg=ctx.createRadialGradient(hx+4,22,1,hx+6,24,6);            // team dot as mini sphere
+    cg.addColorStop(0,shade(COLORS[p],0.6));cg.addColorStop(1,shade(COLORS[p],-0.35));
+    ctx.fillStyle=cg;ctx.beginPath();ctx.arc(hx+6,24,6,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.5)';ctx.lineWidth=1;ctx.stroke();
     ctx.fillStyle='#e8e6f0';ctx.fillText(h+'/4',hx+16,24);
     hx+=64;
   }
   ctx.textBaseline='alphabetic';
   ctx.font='bold 14px Segoe UI, sans-serif';ctx.textAlign='center';
+  ctx.save();
+  ctx.shadowColor=rgba(COLORS[G.players[G.turn]],0.8);ctx.shadowBlur=8;
   ctx.fillStyle=COLORS[G.players[G.turn]];
   ctx.fillText(NAMES[G.players[G.turn]]+(G.screen==='play'?' — ROLL':''),CW/2,30);
+  ctx.restore();
   ctx.font='11px Segoe UI, sans-serif';ctx.textAlign='right';ctx.fillStyle='#7a7890';
   ctx.fillText('wins '+G.players.map(p=>G.wins[p]).join('–'),CW-12,30);
-  // dice (bottom-right), roll hint (bottom-left), flash (center)
-  drawDie(CW-92,CH-66,G.dieFace);
-  if(G.screen==='play'&&G.phase==='idle'){
-    ctx.font='12px Segoe UI, sans-serif';ctx.textAlign='left';ctx.fillStyle='#7a7890';
-    ctx.fillText('Click or Space to roll',12,CH-18);
+  // dice (bottom-right, 3D cube) + soft team-colour halo & pulsing hint when a roll is awaited (affordance — tap boxes unchanged)
+  const rollable=(G.screen==='play'&&G.phase==='idle');
+  if(rollable){
+    const dcx=CW-92+24,dcy=CH-66+24;
+    const halo2=ctx.createRadialGradient(dcx,dcy,6,dcx,dcy,46);
+    halo2.addColorStop(0,rgba(COLORS[G.players[G.turn]],0.16+0.12*pulse));
+    halo2.addColorStop(1,rgba(COLORS[G.players[G.turn]],0));
+    ctx.fillStyle=halo2;ctx.fillRect(dcx-48,dcy-48,96,96);
   }
-  if(G.flashT>0){ctx.globalAlpha=Math.min(1,G.flashT);ctx.font='bold 24px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle=G.flashColor;ctx.fillText(G.flashMsg,CW/2,CH-42);ctx.globalAlpha=1;}
+  drawDie(CW-92,CH-66,G.dieFace);
+  if(rollable){
+    ctx.font='12px Segoe UI, sans-serif';ctx.textAlign='left';
+    ctx.fillStyle='rgba(122,120,144,'+(0.65+0.35*pulse)+')';
+    ctx.fillText('Tap or press Space to roll',12,CH-18);
+  }
+  if(G.flashT>0){ctx.save();ctx.shadowColor='rgba(0,0,0,0.85)';ctx.shadowBlur=6;ctx.globalAlpha=Math.min(1,G.flashT);ctx.font='bold 24px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle=G.flashColor;ctx.fillText(G.flashMsg,CW/2,CH-42);ctx.restore();}
 }
 /* ===== LOOP (dt clamped — tab-return safe) ===== */
 function loop(now){
