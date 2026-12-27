@@ -46,6 +46,12 @@ kbd{background:linear-gradient(#2a2148,#1e1830);border:1px solid #3c3060;border-
 .rune .done{color:#7de0c0;text-shadow:0 0 10px rgba(80,220,180,.9),0 0 22px rgba(80,220,180,.4)}
 .rune.shake{animation:shk .25s}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* Accessibility: stop starfield drift, water shimmer and rune shake under prefers-reduced-motion (WCAG 2.2.2 + vestibular) */
+@media(prefers-reduced-motion:reduce){
+  .m1,.m2,.m3{animation:none;}
+  #water::before{animation:none;}
+  .rune.shake{animation:none;}
+}
 /* Wave-up flash + shatter burst + vignette (decorative overlays) */
 #wflash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:4;background:radial-gradient(60% 40% at 50% 12%,rgba(150,110,255,.5),transparent 70%)}
 #wflash.wf{animation:wflash .7s ease-out}
@@ -153,7 +159,11 @@ document.addEventListener("keydown",e=>{
   for(const r of runes)if(r.w[r.t]===ch&&r.y>bestY){bestY=r.y;target=r}}
  if(!target){SFX.miss();
   let low=null;for(const r of runes)if(!low||r.y>low.y)low=r;
-  if(low){low.el.classList.remove("shake");void low.el.offsetWidth;low.el.classList.add("shake")}
+  if(low){
+    // Accessibility: skip rune shake under prefers-reduced-motion (vestibular safety); the miss sound still fires
+    let rm=false;try{rm=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){}
+    if(!rm){low.el.classList.remove("shake");void low.el.offsetWidth;low.el.classList.add("shake")}
+  }
   return}
  target.t++;SFX.key();paint(target);typing=target;
  if(target.t>=target.w.length){
