@@ -575,6 +575,10 @@ function createHitParticles(x, y, color) {
 }
 
 function screenShake() {
+  // Accessibility: skip shake entirely under prefers-reduced-motion (vestibular safety)
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  } catch (e) {}
   // Simple shake effect via canvas transform
   const shakeIntensity = 0.009;
   const shakeDuration = 0.18;
