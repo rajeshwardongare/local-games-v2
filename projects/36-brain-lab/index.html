@@ -223,6 +223,9 @@
 </div>
 <footer>Brain Lab — single file, no network, ever.</footer>
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=" "+(muted?"off":"on");}
+
 "use strict";
 /* ---------- utils + storage + audio ---------- */
 const $=s=>document.querySelector(s);
@@ -1171,7 +1174,7 @@ $("#btnRetry").onclick=retryCurrent;
 $("#btnPlayBack").onclick=playBack;
 $("#btnRemix").onclick=remixCurrent;
 $("#btnNext").onclick=nextLevel;
-$("#muteBtn").onclick=()=>{const on=SFX.toggle();$("#muteBtn .mute-tx").textContent=on?" on":" off";};
+$("#muteBtn").onclick=()=>{const on=SFX.toggle();syncSoundUI("muteBtn",!on);};
 wireSci();
 }
 /* ---------- loop (dt clamped: tab-return never catch-ups) ---------- */

@@ -64,6 +64,9 @@
 <footer>Wire Golf — one file, zero network, pure verlet.</footer>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=(tx.dataset&&tx.dataset.pre!==undefined?tx.dataset.pre:"")+(muted?"off":"on");}
+
 "use strict";
 const W=900,H=540,GY=510;
 // ---------- levels ----------
@@ -330,7 +333,7 @@ function updateBar(){
 }
 const screens={menu:document.getElementById("menu"),game:document.getElementById("game"),helpsec:document.getElementById("helpsec")};
 function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!==n);
-  document.querySelector("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";}
+  syncSoundUI("muteBtn",!SFX.isOn());}
 function buildMenu(){
   const el=document.getElementById("lvsel");el.innerHTML="";
   LEVELS.forEach((L,i)=>{const unlocked=i===0||best[i-1]>0;const b=document.createElement("button");
@@ -364,7 +367,7 @@ document.getElementById("btnHelp").addEventListener("click",()=>show("helpsec"))
 document.getElementById("ovReplay").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");buildLevel(lvl);});
 document.getElementById("ovNext").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");buildLevel(Math.min(lvl+1,LEVELS.length-1));});
 document.getElementById("ovMenu").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");buildMenu();show("menu");});
-document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.querySelector(".mute-tx").textContent=SFX.isOn()?"on":"off";});
+document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 
 // ---------- loop ----------
 function frame(){ if(!screens.game.classList.contains("hidden")){update();render();} requestAnimationFrame(frame); }

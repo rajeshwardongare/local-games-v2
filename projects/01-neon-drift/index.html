@@ -60,6 +60,9 @@
 <footer>Neon Drift — one file, zero network, no assets.</footer>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=(tx.dataset&&tx.dataset.pre!==undefined?tx.dataset.pre:"")+(muted?"off":"on");}
+
 "use strict";
 const W=800,H=520,ROAD_HALF=26,SPACING=24;
 const TRACKS=[
@@ -300,7 +303,7 @@ const SFX=(()=>{let ac=null,on=true;
 // ---------- screens ----------
 const screens={menu:document.getElementById("menu"),game:document.getElementById("game")};
 function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!==n);
-  document.querySelector("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";}
+  syncSoundUI("muteBtn",!SFX.isOn());}
 function fmt(t){if(t==null)return "—";const m=Math.floor(t/60),s=(t%60).toFixed(3);
   return m?m+":"+s.padStart(6,"0"):s;}
 function renderMenu(){
@@ -323,7 +326,7 @@ function renderMenu(){
 document.getElementById("btnMenu").addEventListener("click",()=>{renderMenu();show("menu");});
 document.getElementById("btnPause").addEventListener("click",()=>{
   if(!R)return;paused=!paused;document.getElementById("btnPause").textContent=paused?"Resume (P)":"Pause (P)";});
-document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.querySelector(".mute-tx").textContent=SFX.isOn()?"on":"off";});
+document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 
 // ---------- loop ----------
 let lastT=performance.now();

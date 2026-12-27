@@ -62,6 +62,9 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
 </div></div>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=" Sound: "+(muted?"off":"on");}
+
 "use strict";
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
@@ -387,8 +390,8 @@ $("#btnAgain").addEventListener("click",startGame);
 $("#btnOverMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
 $("#btnMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
 const sndTx=$("#btnSound .mute-tx");
-$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();sndTx.textContent=" Sound: "+(m?"off":"on")});
-sndTx.textContent=" Sound: "+(SFX.isMuted()?"off":"on");
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
+syncSoundUI("btnSound",SFX.isMuted());
 </script>
 </body>
 </html>

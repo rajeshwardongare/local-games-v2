@@ -75,6 +75,9 @@
 <footer>Deep Ascent — one file, zero network, no assets.</footer>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=(tx.dataset&&tx.dataset.pre!==undefined?tx.dataset.pre:"")+(muted?"off":"on");}
+
 "use strict";
 const W=720,H=480,R=10;
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
@@ -421,14 +424,14 @@ const SFX=(()=>{let ac=null,on=true;
 // ---------- screens & loop ----------
 const screens={menu:document.getElementById("menu"),game:document.getElementById("game")};
 function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!==n);
-  document.querySelector("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";}
+  syncSoundUI("muteBtn",!SFX.isOn());}
 document.getElementById("btnDive").addEventListener("click",()=>{SFX.unlock();show("game");newRun(false);});
 document.getElementById("btnDaily").addEventListener("click",()=>{SFX.unlock();show("game");newRun(true);});
 document.getElementById("btnMenu").addEventListener("click",()=>{G=null;show("menu");});
 document.getElementById("btnLamp").addEventListener("click",()=>{if(G&&!G.dead)G.lamp=!G.lamp;});
 document.getElementById("ovAgain").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");newRun(false);});
 document.getElementById("ovMenu").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");G=null;show("menu");});
-document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.querySelector(".mute-tx").textContent=SFX.isOn()?"on":"off";});
+document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 function setMeter(id,v){document.querySelector(id+" i b").style.width=Math.max(0,v)+"%";}
 let prev=performance.now();
 function frame(now){

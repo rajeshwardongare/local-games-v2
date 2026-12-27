@@ -55,6 +55,9 @@ canvas{background:#0a0a14;border:1px solid #3a3a5c;border-radius:6px;width:min(5
 </div></div>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent="Sound: "+(muted?"off":"on");}
+
 "use strict";
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
@@ -285,8 +288,8 @@ $("#btnAgain").addEventListener("click",()=>{$("#overlay").classList.add("hidden
 $("#btnOvMenu").addEventListener("click",()=>show("sMenu"));
 $("#btnMenu").addEventListener("click",()=>{if(curScreen==="sPlay"){over=true}show("sMenu")});
 $("#btnPause").addEventListener("click",togglePause);
-$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound .mute-tx").textContent="Sound: "+(m?"off":"on")});
-$("#btnSound .mute-tx").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
+syncSoundUI("btnSound",SFX.isMuted());
 // Virtual pad (touch): hold ⟲/⟳ to rotate, ▲ to thrust, tap ● to fire.
 function padHold(id,on,off){const b=$(id);
  b.addEventListener("pointerdown",e=>{e.preventDefault();on()});

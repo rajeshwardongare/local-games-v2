@@ -52,6 +52,9 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
 </div></div>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent="Sound: "+(muted?"off":"on");}
+
 "use strict";
 const $=s=>document.querySelector(s);
 function loadStr(key){try{return localStorage.getItem(key)}catch(e){return null}}
@@ -260,11 +263,11 @@ $("#btnDaily").addEventListener("click",()=>{SFX.unlock();startGame(true)});
 $("#btnAgain").addEventListener("click",()=>{SFX.unlock();startGame(false)});
 $("#btnOverMenu").addEventListener("click",()=>show("sMenu"));
 $("#btnMenu").addEventListener("click",()=>{SFX.unlock();paused=true;show("sMenu")});
-$("#btnSound").addEventListener("click",()=>{SFX.unlock();const m=SFX.toggle();$("#btnSound .mute-tx").textContent="Sound: "+(m?"off":"on")});
+$("#btnSound").addEventListener("click",()=>{SFX.unlock();const m=SFX.toggle();syncSoundUI("btnSound",m)});
 // iOS needs the AudioContext created/resumed inside a user gesture — unlock on the first tap anywhere
 addEventListener("pointerdown",()=>SFX.unlock(),{once:true});
 addEventListener("keydown",()=>SFX.unlock(),{once:true});
-$("#btnSound .mute-tx").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+syncSoundUI("btnSound",SFX.isMuted());
 hud();
 </script>
 </body>

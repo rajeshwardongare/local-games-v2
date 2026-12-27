@@ -95,6 +95,9 @@ footer{margin-top:auto;padding-top:12px;font-size:.72rem;color:#7a7890;}
 <footer>Solitaire Crawler — one file, zero network, no assets.</footer>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=(tx.dataset&&tx.dataset.pre!==undefined?tx.dataset.pre:"")+(muted?"off":"on");}
+
 "use strict";
 const SUITS=[["♠",0],["♥",1],["♦",1],["♣",0]];
 const MODES={classic:{name:"CLASSIC",mult:1},cursed:{name:"CURSED",mult:1.5},reverse:{name:"REVERSE",mult:1.25}};
@@ -167,7 +170,7 @@ return{init(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
 ["pointerdown","click"].forEach(ev=>document.addEventListener(ev,()=>SFX.init(),{once:true}));
 // ---------- screens ----------
 const menu=document.getElementById("menu"),board=document.getElementById("board");
-function show(n){menu.classList.toggle("hidden",n!=="menu");board.classList.toggle("hidden",n!=="board");document.querySelector("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";document.getElementById("mWins").textContent=wins;document.getElementById("mBest").textContent=best;document.querySelectorAll(".modeBtn").forEach(b=>b.classList.toggle("modeOn",b.dataset.mode===mode));}
+function show(n){menu.classList.toggle("hidden",n!=="menu");board.classList.toggle("hidden",n!=="board");syncSoundUI("muteBtn",!SFX.isOn());document.getElementById("mWins").textContent=wins;document.getElementById("mBest").textContent=best;document.querySelectorAll(".modeBtn").forEach(b=>b.classList.toggle("modeOn",b.dataset.mode===mode));}
 document.getElementById("resSlot").addEventListener("click",()=>drawFromReserve());
 document.getElementById("trailSlot").addEventListener("click",()=>{if(sel)tryMove({zone:"trail"});});
 document.getElementById("btnUndo").addEventListener("click",undo);
@@ -178,7 +181,7 @@ document.getElementById("btnNew").addEventListener("click",()=>{autoStop();newDe
 document.getElementById("btnDaily").addEventListener("click",()=>{autoStop();newDeal(true);});
 document.getElementById("ovAgain").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");newDeal(false);});
 document.getElementById("ovDaily").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");newDeal(true);});
-document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.querySelector(".mute-tx").textContent=SFX.isOn()?"on":"off";});
+document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 document.querySelectorAll(".modeBtn").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;newDeal(false);}));
 document.addEventListener("keydown",e=>{if(board.classList.contains("hidden"))return;if(e.key==="u"||e.key==="U")undo();else if(e.key==="h"||e.key==="H")hint();else if(e.key==="a"||e.key==="A")autoStart();});
 setInterval(()=>{if(S&&!board.classList.contains("hidden")&&document.getElementById("overlay").classList.contains("hidden"))document.getElementById("hTime").textContent=fmt(elapsed());},1000);

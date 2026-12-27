@@ -126,6 +126,9 @@
 <footer>One-Button Dungeon — single file, no network, ever.</footer>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=(tx.dataset&&tx.dataset.pre!==undefined?tx.dataset.pre:"")+(muted?"off":"on");}
+
 "use strict";
 // ---------- data ----------
 const CLASSES = [
@@ -362,7 +365,7 @@ const $=s=>document.querySelector(s);
 const screens={title:$("#title"),run:$("#run"),end:$("#end"),help:$("#help")};
 function show(n){ for(const k in screens) screens[k].classList.toggle("hidden",k!==n); refreshMetaUI(); }
 function showRun(){ if(run&&run.phase!=="dead"&&run.phase!=="won"){ show("run"); render(); } }
-function refreshMetaUI(){ $("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";
+function refreshMetaUI(){ syncSoundUI("muteBtn",!SFX.isOn());
   $("#metaRuns").textContent=meta.runs; $("#metaWins").textContent=meta.wins; $("#metaBest").textContent=meta.best; }
 
 function render(){

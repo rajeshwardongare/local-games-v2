@@ -73,6 +73,9 @@
 <footer>Verdant — one file, zero network, no assets.</footer>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=(tx.dataset&&tx.dataset.pre!==undefined?tx.dataset.pre:"")+(muted?"off":"on");}
+
 "use strict";
 const COLS=24,ROWS=14,CELL=32,W=COLS*CELL,H=ROWS*CELL;
 const MAPS=[
@@ -513,7 +516,7 @@ const SFX=(()=>{let ac=null,on=true,last=0;
 // ---------- screens ----------
 const screens={menu:document.getElementById("menu"),game:document.getElementById("game")};
 function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!==n);
-  document.querySelector("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";}
+  syncSoundUI("muteBtn",!SFX.isOn());}
 function renderMenu(){
   const el=document.getElementById("mapBtns");el.innerHTML="";
   MAPS.forEach((m,i)=>{const b=document.createElement("button");
@@ -524,7 +527,7 @@ function renderMenu(){
 document.getElementById("btnMenu").addEventListener("click",()=>{renderMenu();show("menu");});
 document.getElementById("ovRetry").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");newGame(G.map);});
 document.getElementById("ovMenu").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");renderMenu();show("menu");});
-document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.querySelector(".mute-tx").textContent=SFX.isOn()?"on":"off";});
+document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 
 // ---------- loop ----------
 let lastT=performance.now();

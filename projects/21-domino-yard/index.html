@@ -57,6 +57,9 @@ canvas{background:#20180f;border:1px solid #55432c;border-radius:6px;touch-actio
 </div></div>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent="Sound: "+(muted?"off":"on");}
+
 "use strict";
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
@@ -330,8 +333,8 @@ $("#btnNext").addEventListener("click",()=>{$("#overlay").classList.add("hidden"
 $("#btnBackMenu").addEventListener("click",()=>show("sMenu"));
 $("#btnMenu").addEventListener("click",()=>show("sMenu"));
 $("#btnPlay0").addEventListener("click",()=>loadLevel(Math.min(done-1,0)));
-$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound .mute-tx").textContent="Sound: "+(m?"off":"on")});
-$("#btnSound .mute-tx").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
+syncSoundUI("btnSound",SFX.isMuted());
 buildLvSel();
 </script>
 </body>

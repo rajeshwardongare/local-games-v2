@@ -115,6 +115,9 @@
 <footer>Signal Lost — one file, zero network.</footer>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=(tx.dataset&&tx.dataset.pre!==undefined?tx.dataset.pre:"")+(muted?"off":"on");}
+
 "use strict";
 const TIERS=[{n:6,k:1,par:5,name:"Cadet"},{n:7,k:2,par:8,name:"Operator"},{n:9,k:3,par:12,name:"Handler"}];
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -295,7 +298,7 @@ const SFX=(()=>{let ctx=null;
 // ---------- screens ----------
 const screens={menu:document.getElementById("menu"),game:document.getElementById("game"),helpsec:document.getElementById("helpsec")};
 function show(s){for(const key in screens)screens[key].classList.toggle("hidden",key!==s);refreshMenu();
-  document.querySelector("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";}
+  syncSoundUI("muteBtn",!SFX.isOn());}
 function refreshMenu(){
   document.getElementById("bests").innerHTML="best probes: Cadet "+(bests[0]||"—")+" · Operator "+(bests[1]||"—")+" · Handler "+(bests[2]||"—")+" · daily streak "+streak.count;
 }
@@ -318,7 +321,7 @@ document.getElementById("btnMenu").addEventListener("click",()=>show("menu"));
 document.getElementById("btnHelp").addEventListener("click",()=>show("helpsec"));
 document.getElementById("ovAgain").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");startPuzzle(tier);});
 document.getElementById("ovMenu").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");show("menu");});
-document.getElementById("muteBtn").addEventListener("click",()=>{SFX.toggle();document.querySelector("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";});
+document.getElementById("muteBtn").addEventListener("click",()=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 
 show("menu");
 </script>

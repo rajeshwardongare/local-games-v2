@@ -78,6 +78,9 @@
 <footer>Caravan Idle — one file, zero network, earns offline (capped at 12h).</footer>
 
 <script>
+// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
+function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=(tx.dataset&&tx.dataset.pre!==undefined?tx.dataset.pre:"")+(muted?"off":"on");}
+
 "use strict";
 const GOODS=["grain","ore","spice","timber","cloth","fish"];
 const BASE={grain:8,ore:14,spice:22,timber:10,cloth:16,fish:12};
@@ -290,7 +293,7 @@ document.getElementById("btnHelp").addEventListener("click",()=>{
   alert("Buy low in one town, sell high in another. Upgrades raise capacity, speed, guard defense and haggling. Choose route branches each leg — direct is faster but invites bandits. The caravan keeps traveling while the tab is closed (offline progress capped at 12 hours). Finish the 10-town route, then retire: your net worth multiplies your next run.");
 });
 const muteTx=document.querySelector("#muteBtn .mute-tx");
-document.getElementById("muteBtn").addEventListener("click",()=>{SFX.toggle();muteTx.textContent=SFX.isOn()?"on":"off";});
+document.getElementById("muteBtn").addEventListener("click",()=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
 window.addEventListener("beforeunload",save);
 
@@ -298,7 +301,7 @@ S=load();
 if(S){logLine("The caravan resumes its ledger.","dim");tick();}else{let pm=1;try{pm=parseFloat(localStorage.getItem("ci_prestige"))||1;}catch(e){}newRun(pm);}
 renderAll();
 setInterval(tick,250);
-muteTx.textContent=SFX.isOn()?"on":"off";
+syncSoundUI("muteBtn",!SFX.isOn());
 </script>
 </body>
 </html>
