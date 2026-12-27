@@ -88,6 +88,10 @@ canvas{
 }
 #start-btn:hover{transform:scale(1.05);}
 footer{color:var(--dim);font-size:.72rem;margin-top:14px;text-align:center;}
+/* Accessibility: stop looping/ambient animations under prefers-reduced-motion (WCAG 2.2.2) */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+}
 @media(max-width:640px){
   #home-btn span{display:none;}
   #home-btn::before{content:"🏠";}
