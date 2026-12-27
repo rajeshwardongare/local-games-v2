@@ -43,6 +43,8 @@
   .cell.emitter{background:radial-gradient(circle at 50% 32%,rgba(226,89,63,.3),rgba(226,89,63,.14));color:var(--hot);border-color:var(--hot);
     text-shadow:0 0 10px var(--hot);box-shadow:0 0 12px rgba(226,89,63,.35),inset 0 1px 0 rgba(255,200,180,.12);animation:pulse 1.2s infinite;}
   @keyframes pulse{50%{box-shadow:0 0 18px rgba(226,89,63,.7),inset 0 0 10px rgba(226,89,63,.3);}}
+  /* Accessibility: stop looping emitter pulse under prefers-reduced-motion (WCAG 2.2.2) */
+  @media(prefers-reduced-motion:reduce){.cell.emitter{animation:none;}}
   .cell.markX{color:var(--amber2);}
   .cell.markQ{color:#556;}
   .legend{color:var(--dim);font-size:.75rem;margin-top:10px;text-align:center;max-width:480px;line-height:1.5;}
