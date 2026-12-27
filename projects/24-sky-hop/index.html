@@ -8,7 +8,7 @@
 :root{--bg:#0b0d14;--fg:#e2e6f0;--dim:#8290a8}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
-#toolbar{width:100%;max-width:520px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px
+#toolbar{width:100%;max-width:520px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px}
 #toolbar b{font-size:17px;letter-spacing:2px}
 button{min-height:44px;background:#1b2233;color:var(--fg);border:1px solid #34405c;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
 button:hover{background:#242e46}
@@ -56,7 +56,8 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
 "use strict";
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
- let ctx=null,muted=localStorage.getItem("sh_sound")==="off";
+ let ctx=null,muted=false;
+ try{muted=localStorage.getItem("sh_sound")==="off"}catch(e){}
  function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
  function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
  return{
@@ -64,7 +65,7 @@ const SFX=(()=>{
   crumble(){b(170,.09,"sawtooth",.1)},
   fall(){b(260,.3,"sawtooth",.13);setTimeout(()=>b(120,.4,"sawtooth",.13),200)},
   mile(){b(660,.08,"triangle",.1)},
-  toggle(){muted=!muted;localStorage.setItem("sh_sound",muted?"off":"on");return muted},
+  toggle(){muted=!muted;try{localStorage.setItem("sh_sound",muted?"off":"on")}catch(e){}return muted},
   isMuted(){return muted}
  };
 })();
@@ -73,7 +74,8 @@ const cv=$("#cv"),c2=cv.getContext("2d");
 const W=420,H=600,PR=11,GRAV=1300,JUMP=640,SPEED=330,CAM=240;
 let player=null,plats=[],topY=0,alt=0,rng=null,daily=false,lastMile=0;
 let state="menu",mL=false,mR=false,touchDir=0;
-let bestF=+(localStorage.getItem("sh_best")||0)||0,bestD=+(localStorage.getItem("sh_daily")||0)||0;
+let bestF=0,bestD=0;
+try{bestF=+(localStorage.getItem("sh_best")||0)||0;bestD=+(localStorage.getItem("sh_daily")||0)||0}catch(e){}
 let curScreen="sMenu";
 
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -139,8 +141,10 @@ function physics(dt){
   if(player.y>H+40){
    state="over";SFX.fall();
    const m=Math.floor(alt/10);
-   if(daily){if(m>bestD){bestD=m;localStorage.setItem("sh_daily",String(bestD))}}
-   else if(m>bestF){bestF=m;localStorage.setItem("sh_best",String(bestF))}
+   try{
+    if(daily){if(m>bestD){bestD=m;localStorage.setItem("sh_daily",String(bestD))}}
+    else if(m>bestF){bestF=m;localStorage.setItem("sh_best",String(bestF))}
+   }catch(e){}
    showOverlay("You fell",Math.floor(alt/10)+" m · Best "+(daily?bestD:bestF)+" m");hud()}
  }
 }
@@ -233,19 +237,21 @@ document.addEventListener("keydown",e=>{
  if(curScreen!=="sPlay")return;
  const k=e.key;
  if(k==="ArrowLeft"||k==="a"||k==="A"){e.preventDefault();mL=true}
- else if(k==="ArrowRight"||k==="l"||k==="L"){e.preventDefault();mR=true}
+ else if(k==="ArrowRight"||k==="d"||k==="D"){e.preventDefault();mR=true}
  else if(k===" "){e.preventDefault()}
 });
 document.addEventListener("keyup",e=>{
  const k=e.key;
  if(k==="ArrowLeft"||k==="a"||k==="A")mL=false;
- else if(k==="ArrowRight"||k==="l"||k==="L")mR=false});
+ else if(k==="ArrowRight"||k==="d"||k==="D")mR=false});
 
 function cvX(e){const r=cv.getBoundingClientRect();return(e.clientX-r.left)*W/r.width}
 cv.addEventListener("pointerdown",e=>{
  if(curScreen!=="sPlay"||state!=="play")return;
  e.preventDefault();touchDir=cvX(e)<W/2?-1:1});
 window.addEventListener("pointerup",()=>{touchDir=0});
+// cancelled touches (calls, scroll gestures, system interrupts) must not stick the steering
+window.addEventListener("pointercancel",()=>{touchDir=0});
 
 // keep Space away from focused buttons
 document.querySelectorAll("button").forEach(b=>b.addEventListener("click",e=>e.currentTarget.blur()));

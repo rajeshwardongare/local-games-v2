@@ -90,7 +90,8 @@ kbd{background:#2c2318;border:1px solid #57462f;border-radius:4px;padding:1px 6p
 "use strict";
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
- let ctx=null,muted=localStorage.getItem("cs2_sound")==="off";
+ let ctx=null,muted=false;
+ try{muted=localStorage.getItem("cs2_sound")==="off"}catch(e){}
  function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
  function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
  return{
@@ -98,18 +99,18 @@ const SFX=(()=>{
   push(){b(140,.06,"square",.09)},
   place(){b(700,.08,"triangle",.1)},
   win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>b(f,.16,"triangle",.13),i*110))},
-  toggle(){muted=!muted;localStorage.setItem("cs2_sound",muted?"off":"on");return muted},
+  toggle(){muted=!muted;try{localStorage.setItem("cs2_sound",muted?"off":"on")}catch(e){}return muted},
   isMuted(){return muted}
  };
 })();
 
 const LEVELS=[
 {par:3,map:["##########","#        #","#   .    #","#   $    #","#   @    #","#        #","#        #","##########"]},
-{par:12,map:["##########","#        #","# $.$    #","# ...    #","#  @     #","#        #","#        #","##########"]},
+{par:12,map:["##########","#        #","# $$$    #","# ...    #","#  @     #","#        #","#        #","##########"]},
 {par:8,map:["##########","#       .#","#      $#","#  @     #","#        #","#        #","#        #","##########"]},
 {par:10,map:["##########","#    .   #","#    #   #","#  $ #   #","#  @ #   #","#    #   #","#        #","##########"]},
 {par:9,map:["##########","#        #","#   $    #","#    #####","#   .    #","#  @     #","#        #","##########"]},
-{par:20,map:["##########","#        #","# $   $  #","#  ...   #","# @      #","#        #","#        #","##########"]},
+{par:20,map:["##########","#        #","# $ $ $  #","#  ...   #","# @      #","#        #","#        #","##########"]},
 {par:8,map:["##########","#        #","#     .  #","#  ###   #","#  $     #","#  @     #","#        #","##########"]},
 {par:16,map:["##########","#        #","# $      #","#        #","#      . #","#  @     #","#        #","##########"]},
 {par:8,map:["##########","#        #","#  $. $. #","#        #","#   @    #","#        #","#        #","##########"]},
@@ -118,7 +119,7 @@ const LEVELS=[
 const W=10,H=8;
 let lvl=0,walls=new Set(),plates=new Set(),crates=new Set(),player={x:0,y:0};
 let moves=0,pushes=0,undo=[],won=false,curScreen="sMenu";
-let done=+(localStorage.getItem("cc2_done")||0)||0;
+let done=0;try{done=+(localStorage.getItem("cc2_done")||0)||0}catch(e){}
 let best={};try{best=JSON.parse(localStorage.getItem("cc2_best")||"{}")||{}}catch(e){best={}}
 
 function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
@@ -160,8 +161,8 @@ function checkWin(){for(const k of plates)if(!crates.has(k))return;
  won=true;
  const n=lvl+1;
  if(!best[n]||moves+pushes<best[n][0]+best[n][1])best[n]=[moves,pushes];
- localStorage.setItem("cc2_best",JSON.stringify(best));
- if(done<lvl+1){done=lvl+1;localStorage.setItem("cc2_done",String(done))}
+ try{localStorage.setItem("cc2_best",JSON.stringify(best))}catch(e){}
+ if(done<lvl+1){done=lvl+1;try{localStorage.setItem("cc2_done",String(done))}catch(e){}}
  SFX.win();
  const extra=lvl+1<LEVELS.length?"Next cellar unlocked.":"";
  showOverlay("Cellar "+n+" cleared!",moves+" moves · "+pushes+" pushes (par "+LEVELS[lvl].par+") "+extra)}

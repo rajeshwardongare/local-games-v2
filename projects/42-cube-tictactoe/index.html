@@ -16,7 +16,7 @@ body{
   font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
   display:flex;flex-direction:column;align-items:center;
   min-height:100vh;padding:14px;
-  touch-action:none;
+  touch-action:manipulation;
 }
 #home-btn{
   position:fixed;top:12px;left:12px;
@@ -112,7 +112,7 @@ footer{color:var(--dim);font-size:.72rem;margin-top:14px;text-align:center;}
 </div>
 
 <div id="wrap">
-  <canvas id="cv" width="640" height="720"></canvas>
+  <canvas id="cv" width="640" height="960"></canvas>
 </div>
 
 <footer>Cube Tic Tac Toe — hot-seat two player. Tap any cell on any layer.</footer>
@@ -473,10 +473,12 @@ cv.addEventListener('pointerdown', function(e){
   e.preventDefault();
   if(gameOver) return;
   var p = canvasPos(e);
-  // hit-test recorded cell rects (any layer)
+  // hit-test recorded cell rects (any layer), expanded by half the gutter so the
+  // effective touch target is ~46px on a 360px phone (cells render ~40px)
+  var m = GAP/2;
   for(var i=0;i<cellRects.length;i++){
     var r = cellRects[i];
-    if(p[0]>=r.x && p[0]<=r.x+r.w && p[1]>=r.y && p[1]<=r.y+r.h){
+    if(p[0]>=r.x-m && p[0]<=r.x+r.w+m && p[1]>=r.y-m && p[1]<=r.y+r.h+m){
       playMove(r.x3, r.y3, r.z);
       return;
     }

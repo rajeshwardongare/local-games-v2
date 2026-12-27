@@ -79,6 +79,22 @@
             background: #6a00ff;
             color: #fff;
         }
+        #exit-btn {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            z-index: 5; /* below #overlay (10), above canvas */
+            min-width: 44px;
+            min-height: 44px;
+            background: rgba(0, 217, 255, 0.12);
+            color: #00d9ff;
+            border: 1px solid #00d9ff;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
@@ -98,6 +114,7 @@
             <div class="point-info" id="points-display"></div>
             <button class="home-btn" id="home-btn" style="display:none;">← Back to Launcher</button>
         </div>
+        <button id="exit-btn" aria-label="Quit to menu" style="display:none;">⏏</button>
     </div>
 
 <script>
@@ -666,6 +683,7 @@ const titleText = document.getElementById('title-text');
 const subtitleText = document.getElementById('subtitle-text');
 const pointsDisplay = document.getElementById('points-display');
 const homeBtn = document.getElementById('home-btn');
+const exitBtn = document.getElementById('exit-btn');
 
 function showStartScreen() {
     overlay.classList.remove('hidden');
@@ -674,6 +692,7 @@ function showStartScreen() {
     subtitleText.style.display = 'block';
     pointsDisplay.style.display = 'none';
     homeBtn.style.display = 'block';
+    exitBtn.style.display = 'none';
 }
 
 function showGameOverScreen() {
@@ -686,6 +705,7 @@ function showGameOverScreen() {
         `Final Score: <span style="color:#ffcc00; font-size:24px">${state.score}</span><br>` +
         `<span style="font-size:14px">Press any key or click to play again</span>`;
     homeBtn.style.display = 'block';
+    exitBtn.style.display = 'none';
 }
 
 function showWinScreen() {
@@ -699,6 +719,7 @@ function showWinScreen() {
         `<span style="color:#ffcc00; font-size:24px">${state.score}</span><br>` +
         `<span style="font-size:14px">Press any key or click for the next wave</span>`;
     homeBtn.style.display = 'block';
+    exitBtn.style.display = 'none';
 }
 
 function initGame() {
@@ -715,6 +736,7 @@ function initGame() {
     setupAlienGrid();
     overlay.classList.add('hidden');
     homeBtn.style.display = 'none';
+    exitBtn.style.display = 'block';
 }
 
 function startOrAdvance() {
@@ -817,6 +839,15 @@ document.addEventListener('pointercancel', endTouch);
 
 homeBtn.addEventListener('click', () => {
     window.location.href = '../../index.html';
+});
+
+// Touch-reachable mid-run exit — same route as the ESC key (container pointerdown
+// guard skips BUTTON targets, so tapping this never fires/moves the cannon).
+exitBtn.addEventListener('click', () => {
+    if (state.running) {
+        state.running = false;
+        showStartScreen();
+    }
 });
 
 makeStars();

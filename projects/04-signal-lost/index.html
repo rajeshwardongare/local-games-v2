@@ -31,7 +31,11 @@
   .cell{width:var(--cs,46px);height:var(--cs,46px);background:linear-gradient(180deg,#10160f,#0a0f0a);border:1px solid #223022;border-radius:5px;
     display:flex;align-items:center;justify-content:center;font-size:1.15rem;font-weight:700;cursor:pointer;
     box-shadow:inset 0 1px 0 rgba(180,210,180,.09),inset 0 -3px 4px rgba(0,0,0,.45),0 2px 3px rgba(0,0,0,.4);}
-  @media(max-width:520px){:root{--cs:34px;}.cell{font-size:.95rem;}}
+  /* fluid grid: 9 columns must fit a 360px viewport (<=96vw). Overhead at <=520: body 28 + border 2 + padding 10 + gaps 16 = 56;
+     at <=400: body 16 + border 2 + padding 8 + gaps 8 = 34 (formula is deliberately conservative). */
+  @media(max-width:520px){:root{--cs:min(34px,calc((100vw - 56px)/9));}.cell{font-size:.95rem;}#grid{gap:2px;padding:5px;}}
+  @media(max-width:400px){body{padding:8px;}:root{--cs:min(34px,calc((100vw - 44px)/9));}#grid{gap:1px;padding:4px;}}
+  .cell.armed{outline:2px solid var(--amber);outline-offset:-2px;}
   .cell.revealed{cursor:default;background:linear-gradient(180deg,#0c120c,#101710);
     box-shadow:inset 0 2px 6px rgba(0,0,0,.6),inset 0 -1px 0 rgba(180,210,180,.05);}
   .cell.d0{color:var(--hot);text-shadow:0 0 8px var(--hot);}
@@ -87,7 +91,7 @@
   <div id="bar"><span id="gTier"></span><span>probes <b id="gProbes">0</b> / par <b id="gPar"></b></span><span id="gFound"></span></div>
   <div id="grid"></div>
   <div id="msg"></div>
-  <div class="legend">Click = probe (reveals distance to the nearest emitter). Right-click or long-press = mark ✕ / ?. The puzzle is ALWAYS uniquely solvable — reason it out. Mobile: use Mode: mark.</div>
+  <div class="legend">Click = probe (reveals distance to the nearest emitter). Right-click or long-press = mark ✕ / ?. The puzzle is ALWAYS uniquely solvable — reason it out. Mobile: tap once to aim, tap again to probe &middot; Mode: mark for &#10005;/? flags.</div>
 </section>
 
 <section id="helpsec" class="hidden">
@@ -189,7 +193,7 @@ function startPuzzle(t,opts){
   if(!puzzle){ // last-resort guard: never crash on a null puzzle
     msg("Could not deal a puzzle — try again.");show("game");return;
   }
-  revealed=new Set(); marks=new Map(); probes=0; solved=false;
+  revealed=new Set(); marks=new Map(); probes=0; solved=false; armed=-1;
   buildGrid(); updateBar();
   show("game");
   msg(dailyTag?("daily puzzle · "+opts.dateStr+" · "+TIERS[t].name):TIERS[t].name+" puzzle dealt");
@@ -218,6 +222,7 @@ function renderGrid(){
       const m=marks.get(i);
       cell.textContent=m===1?"✕":m===2?"?":"";
       if(m===1)cellCls.push("markX"); if(m===2)cellCls.push("markQ");
+      if(armed===i)cellCls.push("armed");
     }
     cell.className=cellCls.join(" ");
   }
@@ -231,15 +236,20 @@ function updateBar(){
 }
 function msg(t){document.getElementById("msg").textContent=t;}
 
-let markMode=false;
+let markMode=false,armed=-1;
+// Touch confirm step (coarse pointers only): first tap arms the cell (amber outline), second tap probes —
+// a mis-tap can no longer spend a scored probe on the wrong cell. Desktop/mouse probing is unchanged.
+const COARSE=!!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches);
 function cellAction(i,rightOrMark){
   if(solved)return; // post-game input guard: ignore all clicks once the puzzle is won
   if(rightOrMark||markMode){
     const m=(marks.get(i)||0); marks.set(i,(m+1)%3); SFX.tick();
     if(revealed.has(i))marks.delete(i);
-    renderGrid(); return;
+    armed=-1; renderGrid(); return;
   }
   if(revealed.has(i))return;
+  if(COARSE&&armed!==i){armed=i;renderGrid();msg("Tap again to probe this cell.");return;}
+  armed=-1;
   probes++; revealed.add(i);
   if(marks.has(i))marks.delete(i);
   const isEm=puzzle.ems.some(e=>e.r*n+e.c===i);

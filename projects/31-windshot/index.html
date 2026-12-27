@@ -134,7 +134,7 @@ function setupLevel(){
 }
 function nextShot(){
   G.arrowsLeft--;
-  if(G.arrowsLeft<=0){ G.level++; flash('LEVEL '+G.level); sfx.level(); }
+  if(G.arrowsLeft<=0){ G.level++; G.arrowsLeft=ARROWS_PER_LEVEL; flash('LEVEL '+G.level); sfx.level(); } // refill — HUD counts down 5..1 per level, not into negatives
   rollWind(); rollTarget();
 }
 /* ===== SHOOTING ===== */
@@ -160,8 +160,8 @@ function updateArrow(dt){
 /* ===== OUTCOMES ===== */
 function hitArrow(d){
   const ratio=d/G.target.r;
-  const bull=ratio<=0.12;
   let pts=10-Math.floor(ratio*10); if(pts<1) pts=1;
+  const bull=pts===10; // a bullseye pays the promised 10 — the old ratio<=0.12 band flashed "BULLSEYE" on 9-point hits
   G.score+=pts; maybeSave();
   flash(bull?'BULLSEYE +'+pts:'+'+pts); G.pulseT=0.6;
   if(bull) sfx.bull(); else sfx.hit();
@@ -342,13 +342,14 @@ function draw(now){
   ctx.beginPath(); ctx.moveTo(L/2,0); ctx.lineTo(L/2-6,-4); ctx.moveTo(L/2,0); ctx.lineTo(L/2-6,4); ctx.stroke();
   ctx.restore();
   // HUD text
-  ctx.font='bold 15px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#ffcc00'; ctx.fillText('SCORE '+G.score,12,30);
-  ctx.fillStyle='#7d6ff0'; ctx.fillText('LV '+G.level,128,30);
+  // HUD text starts at x=120 — the home pill overlays the canvas's top-left corner
+  ctx.font='bold 15px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#ffcc00'; ctx.fillText('SCORE '+G.score,120,30);
+  ctx.fillStyle='#7d6ff0'; ctx.fillText('LV '+G.level,232,30);
   for(let i=0;i<G.lives;i++){ ctx.beginPath(); ctx.arc(232+i*20,26,7,0,Math.PI*2); ctx.fillStyle='#ffd24d'; ctx.fill(); }
   ctx.font='bold 13px Segoe UI, sans-serif'; ctx.fillStyle='#44d7ff'; ctx.fillText('WIND '+Math.round(w.speed),444,28);
   ctx.font='12px Segoe UI, sans-serif'; ctx.fillStyle='#9a98b0'; ctx.fillText('DIST '+t.dist,336,24); ctx.fillText('ARROWS '+G.arrowsLeft,336,42);
   ctx.font='bold 15px Segoe UI, sans-serif'; ctx.textAlign='right'; ctx.fillStyle='#7a7890'; ctx.fillText('BEST '+curBest(),CW-12,30);
-  if(G.mode==='daily'){ ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#7a7890'; ctx.fillText('DAILY RUN',12,44); }
+  if(G.mode==='daily'){ ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#7a7890'; ctx.fillText('DAILY RUN',120,44); }
   // charge meter (bottom center)
   if(G.charging){ const pw=Math.min(1,G.chargeT/CHARGE_TIME); ctx.fillStyle='#1a1a2c'; ctx.fillRect(CW/2-90,CH-20,180,10); ctx.fillStyle=pw>0.85?'#39ff88':'#ffd24d'; ctx.fillRect(CW/2-90,CH-20,180*pw,10); ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#9a98b0'; ctx.fillText('POWER',CW/2,CH-24); }
   // flash message
@@ -383,6 +384,9 @@ document.addEventListener('keyup',function(e){ if(e.code==='Space') shoot(); });
 canvas.addEventListener('pointermove',function(e){ if(G.screen!=='play') return; const r=canvas.getBoundingClientRect(); aimAt((e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height); });
 canvas.addEventListener('pointerdown',function(e){ if(G.screen!=='play') return; const r=canvas.getBoundingClientRect(); aimAt((e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height); if(!G.arrow&&!G.charging){ G.charging=true; G.chargeT=0; } });
 window.addEventListener('pointerup',function(){ shoot(); });
+// a cancelled touch (call, system gesture) must discard the charge — otherwise the next
+// stray pointerup fires an unintended arrow with a stuck charge meter
+window.addEventListener('pointercancel',function(){ if(G.charging){ G.charging=false; G.chargeT=0; } });
 btnPlay.addEventListener('click',function(){ startGame('normal'); });
 btnDaily.addEventListener('click',function(){ startGame('daily'); });
 document.getElementById('wrap').addEventListener('pointerdown',function(e){

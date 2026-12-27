@@ -273,11 +273,19 @@ window.addEventListener("pointerup",()=>{
   }
   path=[];preview.clear();render();updateBar();
 });
+// a cancelled touch (call, system gesture) discards the in-progress stroke —
+// committing it would be an unintended capture, and stranding drawing=true would
+// let the next stray pointerup fire a phantom stroke
+window.addEventListener("pointercancel",()=>{
+  if(!drawing)return;
+  drawing=false;
+  path=[];preview.clear();render();updateBar();
+});
 
 function finishLevel(){
   const s=strokes<=def.par?3:strokes<=def.par+2?2:1;
   stars[lvl]=Math.max(stars[lvl],s);
-  localStorage.setItem("cc_stars",JSON.stringify(stars));
+  try{localStorage.setItem("cc_stars",JSON.stringify(stars));}catch(e){}
   SFX.win();
   document.getElementById("ovTitle").textContent="Level "+(lvl+1)+" cleared";
   document.getElementById("ovStars").textContent="★".repeat(s)+"☆".repeat(3-s);
@@ -305,12 +313,13 @@ function buildMenu(){
 }
 
 // ---------- sound ----------
-const SFX=(()=>{let ctxA=null,on=localStorage.getItem("cc_sound")!=="off";
+const SFX=(()=>{let ctxA=null,on=true;
+  try{on=localStorage.getItem("cc_sound")!=="off";}catch(e){}
   function b(f,d,ty,v,delay){if(!on)return;try{ctxA=ctxA||new (window.AudioContext||window.webkitAudioContext)();if(ctxA.state==="suspended")ctxA.resume();
     const t=ctxA.currentTime+(delay||0),o=ctxA.createOscillator(),g=ctxA.createGain();
     o.type=ty||"sine";o.frequency.value=f;g.gain.setValueAtTime(v||.1,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
     o.connect(g).connect(ctxA.destination);o.start(t);o.stop(t+d);}catch(e){}}
-  return {toggle(){on=!on;localStorage.setItem("cc_sound",on?"on":"off");return on;},isOn:()=>on,
+  return {toggle(){on=!on;try{localStorage.setItem("cc_sound",on?"on":"off");}catch(e){}return on;},isOn:()=>on,
     pluck(){b(520,.08,"triangle",.09);},
     fill(k){for(let i=0;i<Math.min(k,6);i++)b(440+i*80,.12,"sine",.08,i*.05);},
     win(){[523,659,784,1047].forEach((f,i)=>b(f,.3,"sine",.11,i*.12));}};

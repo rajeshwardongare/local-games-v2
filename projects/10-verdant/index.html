@@ -234,7 +234,7 @@ function endGame(won){
   if(won){
     const s=G.lives>=8?3:G.lives>=4?2:1;
     stars[G.map]=Math.max(stars[G.map],s);
-    localStorage.setItem("vd_stars",JSON.stringify(stars));
+    try{localStorage.setItem("vd_stars",JSON.stringify(stars))}catch(e){}
     SFX.win();
   } else SFX.lose();
   document.getElementById("ovTitle").textContent=won?"THE GARDEN HOLDS":"THE BLIGHT WON";
@@ -445,11 +445,18 @@ cv.addEventListener("pointermove",e=>{
 cv.addEventListener("pointerout",()=>hover=null);
 cv.addEventListener("click",e=>{
   const {c,r}=toCell(e);
+  if(c<0||r<0||c>=COLS||r>=ROWS)return;
   const t=G.towers.find(t=>t.c===c&&t.r===r);
   if(t){selectTower(t);return;}
-  if(selType&&hover&&hover.ok){
-    const cost=TDEF[selType].cost[0];
-    if(G.sun>=cost){G.sun-=cost;G.towers.push({type:selType,c,r,lvl:0,cd:0});SFX.place();}
+  // compute placement validity from the click itself — a stationary tap may never
+  // fire pointermove, so hover alone cannot gate the core build action on touch
+  if(selType){
+    const ok=!G.set.has(r+","+c)&&!G.towers.some(t2=>t2.c===c&&t2.r===r);
+    hover={c,r,ok};
+    if(ok){
+      const cost=TDEF[selType].cost[0];
+      if(G.sun>=cost){G.sun-=cost;G.towers.push({type:selType,c,r,lvl:0,cd:0});SFX.place();}
+    }
   }
 });
 let selTower=null;
@@ -485,12 +492,14 @@ document.addEventListener("keydown",e=>{
 });
 
 // ---------- sound ----------
-const SFX=(()=>{let ac=null,on=localStorage.getItem("vd_sound")!=="off",last=0;
+const SFX=(()=>{let ac=null,on=true,last=0;
+  try{on=localStorage.getItem("vd_sound")!=="off"}catch(e){}
   function b(f,d,ty,v){if(!on)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
     const o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=f;
     g.gain.setValueAtTime(v||.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
     o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
-  return {toggle(){on=!on;localStorage.setItem("vd_sound",on?"on":"off");return on;},isOn:()=>on,
+  return {toggle(){on=!on;try{localStorage.setItem("vd_sound",on?"on":"off")}catch(e){}return on;},isOn:()=>on,
+    unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();}catch(e){}},
     shoot(t){const n=performance.now();if(n-last<60)return;last=n;b(t==="spore"?180:340,.06,"square",.04);},
     pop(){b(520,.1,"sine",.07);},
     leak(){b(160,.3,"sawtooth",.09);},
@@ -509,7 +518,7 @@ function renderMenu(){
   const el=document.getElementById("mapBtns");el.innerHTML="";
   MAPS.forEach((m,i)=>{const b=document.createElement("button");
     b.innerHTML="Map "+(i+1)+(stars[i]?" <span style='color:#4d7a3f'>"+"★".repeat(stars[i])+"</span>":"");
-    b.addEventListener("click",()=>{show("game");newGame(i);});
+    b.addEventListener("click",()=>{SFX.unlock();show("game");newGame(i);});
     el.appendChild(b);});
 }
 document.getElementById("btnMenu").addEventListener("click",()=>{renderMenu();show("menu");});
