@@ -12,6 +12,7 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');          // repo root, resolved from script location (works on any OS)
 const PROJ_DIR = path.join(ROOT, 'projects');
 const ROOT_INDEX = path.join(ROOT, 'index.html');
+const HIDDEN_PROJECTS = new Set(['41-math-meadow']);
 
 const games = [];
 const results = [];
@@ -144,9 +145,16 @@ console.log(`  Found ${hrefs.length} href links (game cards + footer)`);
 // Check all hrefs resolve
 const brokenLinks = [];
 for (const href of hrefs) {
-    const fullPath = path.join(ROOT, href);
+    // External links and fragment-only links are not local launcher paths.
+    if (/^(?:https?:)?\/\//i.test(href) || /^\/\//.test(href) ||
+        href.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(href)) {
+        continue;
+    }
+
+    const localHref = href.split('#')[0].split('?')[0];
+    const fullPath = path.join(ROOT, localHref);
     if (!fs.existsSync(fullPath)) {
-        brokenLinks.push(href);
+        brokenLinks.push(localHref);
     }
 }
 
@@ -157,11 +165,21 @@ if (brokenLinks.length > 0) {
 }
 
 // Check for unlinked projects
-const unlinked = games.filter(g => !hrefs.some(h => h.includes(g)));
+const localHrefs = hrefs
+    .filter(h => !/^(?:https?:)?\/\//i.test(h) && !/^\/\//.test(h) &&
+        !h.startsWith('#') && !/^[a-z][a-z0-9+.-]*:/i.test(h))
+    .map(h => h.split('#')[0].split('?')[0]);
+const unlinked = games.filter(g => !HIDDEN_PROJECTS.has(g) &&
+    !localHrefs.some(h => h.includes(g)));
 if (unlinked.length > 0) {
     console.log(`  UNLINKED PROJECTS: ${unlinked.join(', ')}`);
 } else {
     console.log('  All projects linked ✓');
+}
+
+const hidden = games.filter(g => HIDDEN_PROJECTS.has(g));
+if (hidden.length > 0) {
+    console.log(`  INTENTIONALLY HIDDEN PROJECTS: ${hidden.join(', ')}`);
 }
 
 // Summary
