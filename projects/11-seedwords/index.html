@@ -91,6 +91,8 @@
   @keyframes flip{0%{transform:rotateX(0);}50%{transform:rotateX(90deg);}100%{transform:rotateX(0);}}
   #board.shake{animation:shake .4s ease;}
   @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-7px);}40%{transform:translateX(7px);}60%{transform:translateX(-5px);}80%{transform:translateX(5px);}}
+  /* Accessibility: no board shake under prefers-reduced-motion (vestibular safety); message + sound still fire */
+  @media(prefers-reduced-motion:reduce){#board.shake{animation:none;}}
   #msg{min-height:22px; font-weight:700; font-size:.95rem; margin:4px 0; text-align:center;}
   /* keyboard */
   #kb{display:flex; flex-direction:column; gap:6px; margin-top:6px; width:100%; max-width:500px;}
@@ -308,7 +310,11 @@ if (typeof document !== "undefined") (() => {
   const rank = { absent: 0, present: 1, correct: 2 };
 
   function setMsg(t){ msgEl.textContent = t; }
-  function shake(){ board.classList.add("shake"); setTimeout(() => board.classList.remove("shake"), 450); }
+  function shake(){
+    // Accessibility: skip board shake under prefers-reduced-motion (vestibular safety); the message + bad sound still fire
+    try{ if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; }catch(e){}
+    board.classList.add("shake"); setTimeout(() => board.classList.remove("shake"), 450);
+  }
 
   function startGame(m){
     mode = m;
