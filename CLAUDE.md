@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Overview
 
-36 offline browser games — single-file HTML5 games with zero network dependencies. Each game opens directly from disk and stores saves in `localStorage`. No build system, no tests, no linting — but there is a static audit script (`tools/audit.js`).
+42 offline browser game projects — single-file HTML5 games with zero network dependencies. Each game opens directly from disk and stores saves in `localStorage`. The launcher displays 41 cards; `projects/41-math-meadow/` is intentionally hidden. No build system, no tests, no linting — but there is a static audit script (`tools/audit.js`).
 
 ## Structure
 
 ```
-index.html                    # Root launcher — grid of 36 game cards + search filter
+index.html                    # Root launcher — grid of 41 game cards + search filter
 PROGRESS.md                   # Status tracker (todo → built → complete) + dated update rounds
 tools/audit.js                # Static audit: vm.Script-parses every game's <script> blocks,
                               #   resolves launcher hrefs, flags unlinked projects.

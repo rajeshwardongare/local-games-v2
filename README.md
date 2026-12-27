@@ -1,17 +1,18 @@
 # Local Games Collection
 
-36 offline browser games — single-file HTML5 games with zero network dependencies. Each game opens directly from disk and stores saves in `localStorage`.
+42 offline browser game projects — single-file HTML5 games with zero network dependencies. Each game opens directly from disk and stores saves in `localStorage`. The launcher displays 41 cards; Math Meadow is intentionally hidden and can be opened directly.
 
 ## Overview
 
 - **No build system** — all games are self-contained HTML files
 - **No network dependencies** — everything runs offline
-- **36 games** — spanning puzzles, arcade, roguelike, tower defense, and more
+- **42 project directories** — 41 cards in the launcher, spanning puzzles, arcade, roguelike, tower defense, and more
+- **1 intentionally hidden project** — Math Meadow is available at `projects/41-math-meadow/index.html`
 
 ## Structure
 
 ```
-index.html                    # Root launcher — grid of 36 game cards + search filter
+index.html                    # Root launcher — grid of 41 game cards + search filter
 PROGRESS.md                   # Status tracker (todo → built → complete) + dated update rounds
 tools/audit.js                # Static audit script for code quality and link validation
 ideas/                        # Design docs — one per game
@@ -51,7 +52,7 @@ The collection includes games like:
 - Rune Keys (typing game)
 - Hook & Line (fishing)
 
-And 16 more games in the `projects/` directory.
+And 22 more games in the `projects/` directory. Math Meadow is the one hidden project and is opened directly from `projects/41-math-meadow/index.html`.
 
 ## Technical Details
 
