@@ -55,10 +55,11 @@ kbd{background:#2c2318;border:1px solid #57462f;border-radius:4px;padding:1px 6p
 .play::after{content:"";position:absolute;z-index:0;left:50%;bottom:9%;width:64%;height:14%;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.5);filter:blur(1.5px)}
 .lvbtn{margin:3px;width:44px}
 #lvrow{display:flex;flex-wrap:wrap;gap:2px;margin:10px 0}
+@media(max-width:640px){#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}
 </style>
 </head>
 <body>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>CRATE CASCADE</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>CRATE CASCADE</b><span style="flex:1"></span><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></div>
 
 <section id="sMenu">
  <h1>Crate Cascade</h1>
@@ -218,8 +219,9 @@ $("#btnReset").addEventListener("click",resetLevel);
 $("#btnNext").addEventListener("click",nextLevel);
 $("#btnOverMenu").addEventListener("click",()=>show("sMenu"));
 $("#btnMenu").addEventListener("click",()=>show("sMenu"));
-$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
-$("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+const sndTx=$("#btnSound .mute-tx");
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();sndTx.textContent=" Sound: "+(m?"off":"on")});
+sndTx.textContent=" Sound: "+(SFX.isMuted()?"off":"on");
 buildLvRow();
 </script>
 </body>

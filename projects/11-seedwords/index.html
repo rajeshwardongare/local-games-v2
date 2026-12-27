@@ -142,7 +142,7 @@
   <div class="sub">word puzzle &middot; fully offline &middot; daily seeded from the date</div>
 </header>
 <div class="toolbar">
-  <button id="muteBtn" title="toggle sound">&#9834; on</button>
+  <button id="muteBtn" title="toggle sound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 </div>
 
 <!-- TITLE -->
@@ -178,7 +178,7 @@
   <div class="rowbtns">
     <button id="btnCopy">Copy card</button>
     <button id="btnAgain">Play again</button>
-    <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style>
+    <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#muteBtn .mute-tx{display:none}#muteBtn{min-width:44px}}</style>
     <button id="btnHome">Menu</button>
   </div>
 </section>
@@ -416,7 +416,7 @@ if (typeof document !== "undefined") (() => {
     $("#stWin").textContent = (stats.played ? Math.round(100*stats.won/stats.played) : 0) + "%";
     $("#stStreak").textContent = stats.streak;
     $("#stBest").textContent = stats.best;
-    $("#muteBtn").textContent = "♫ " + (SFX.isOn() ? "on" : "off");
+    $("#muteBtn .mute-tx").textContent = SFX.isOn() ? "on" : "off";
   }
 
   $("#btnDaily").addEventListener("click", () => startGame("daily"));
