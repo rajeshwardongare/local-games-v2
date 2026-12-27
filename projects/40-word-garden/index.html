@@ -270,6 +270,11 @@ h1{
   text-align:center;
   line-height:1.8;
 }
+/* Accessibility: stop looping animations under prefers-reduced-motion (WCAG 2.2.2) */
+@media(prefers-reduced-motion:reduce){
+  #audio-btn{animation:none;}
+  *{transition-duration:.01ms !important;}
+}
 @media(max-width:640px){
   #home-btn span{display:none;}
   #home-btn::before{content:"🏠";}
