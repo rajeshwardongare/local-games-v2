@@ -74,6 +74,8 @@
   .slot.filled{ border-style:solid; border-color:var(--green); }
   .slot.bad{ border-color:var(--red); animation:shake .35s; }
   @keyframes shake{ 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+  /* Accessibility: keep the red border feedback but drop the shake under prefers-reduced-motion (vestibular safety) */
+  @media(prefers-reduced-motion:reduce){.slot.bad,.scard.wrong{animation:none;}}
   .scalebox{ margin-top:10px; text-align:center; }
   .beam{ width:220px; height:6px; margin:0 auto; background:linear-gradient(90deg,var(--purple),var(--cyan));
     border-radius:3px; transition:transform .5s ease; transform-origin:center; }
@@ -692,7 +694,9 @@ const ok=ops[i]===M.puzzle.op;
 SFX.tone(ok?700:150,ok?0.12:0.18,ok?"triangle":"sawtooth",0.1);
 if(ok){pan.classList.add("right-glow");msgSet('<span class="ok">Balanced!</span>');mathComplete();}
 else{
-beam.style.transform="rotate(-9deg)";slot.classList.add("bad");
+// Accessibility: skip the beam tilt under prefers-reduced-motion (vestibular safety); red border + message still show
+let rm=false;try{rm=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){}
+if(!rm)beam.style.transform="rotate(-9deg)";slot.classList.add("bad");
 msgSet('<span class="bad">The scale tips the wrong way!</span>');
 bitSay(pick(SAY.math.fail));
 setTimeout(()=>{beam.style.transform="";slot.textContent="";slot.classList.remove("filled","bad");},600);
