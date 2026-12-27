@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Word Garden - Kids Learning English</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
@@ -11,7 +11,7 @@ body{
   font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
   display:flex;flex-direction:column;align-items:center;
   min-height:100vh;padding:16px;
-  touch-action:none;
+  touch-action:pan-y;
 }
 #home-btn{
   position:fixed;top:12px;left:12px;
@@ -276,8 +276,35 @@ h1{
   *{transition-duration:.01ms !important;}
 }
 @media(max-width:640px){
+  body{
+    min-height:100vh;
+    min-height:100dvh;
+    padding:12px;
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  }
+  #home-btn{
+    top:max(12px,env(safe-area-inset-top));
+    left:max(12px,env(safe-area-inset-left));
+  }
   #home-btn span{display:none;}
   #home-btn::before{content:"🏠";}
+  #game-container{
+    width:min(100%,600px);
+    min-height:calc(100vh - 84px);
+    min-height:calc(100dvh - 84px);
+    padding:18px;
+  }
+  #menu-screen,#result-screen{
+    justify-content:flex-start;
+    gap:14px;
+    padding:20px 18px;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .instructions{line-height:1.45;}
+  .level-btn{padding:10px 14px;font-size:1rem;}
+  .btn{width:min(100%,260px);padding:13px 26px;font-size:1.15rem;}
   h1{font-size:2rem;}
   #word-prompt{font-size:1.2rem;}
   .answer-btn{padding:16px;font-size:1.1rem;min-height:50px;}
