@@ -54,16 +54,19 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
+function loadStr(key){try{return localStorage.getItem(key)}catch(e){return null}}
+function putStr(key,v){try{localStorage.setItem(key,v)}catch(e){}}
 const SFX=(()=>{
- let ctx=null,muted=localStorage.getItem("gr_sound")==="off";
- function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
+ let ctx=null,muted=loadStr("gr_sound")==="off";
+ function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended"){try{ctx.resume()}catch(e){}}return ctx}
  function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
  return{
+  unlock(){try{ac()}catch(e){}},
   eat(){b(620,.08,"triangle",.12);setTimeout(()=>b(820,.07,"triangle",.1),60)},
   warn(){b(300,.1,"square",.06)},
   shrink(){b(140,.15,"sawtooth",.12)},
   over(){b(200,.4,"sawtooth",.14);setTimeout(()=>b(100,.5,"sawtooth",.14),220)},
-  toggle(){muted=!muted;localStorage.setItem("gr_sound",muted?"off":"on");return muted},
+  toggle(){muted=!muted;putStr("gr_sound",muted?"off":"on");return muted},
   isMuted(){return muted}
  };
 })();
@@ -77,8 +80,8 @@ let rng=Math.random,snake=[],dir={x:1,y:0},nextDir={x:1,y:0},weed=null;
 let x0=0,y0=0,x1=CW-1,y1=CH-1;   // inclusive safe rectangle
 let weeds=0,score=0,shrinks=0,acc=0,dead=true,paused=false;
 let nextAt=5,shimmerSide=null,shimmerT=0;
-let best=+(localStorage.getItem("gr_best")||0)||0;
-let weedsBest=+(localStorage.getItem("gr_weeds")||0)||0;
+let best=+(loadStr("gr_best")||0)||0;
+let weedsBest=+(loadStr("gr_weeds")||0)||0;
 let curScreen="sMenu",lastDaySeed=0;
 
 function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
@@ -113,8 +116,8 @@ function tick(){
  hud()}
 
 function endGame(){if(dead)return;dead=true;
- if(score>best){best=score;localStorage.setItem("gr_best",String(best))}
- if(weeds>weedsBest){weedsBest=weeds;localStorage.setItem("gr_weeds",String(weedsBest))}
+ if(score>best){best=score;putStr("gr_best",String(best))}
+ if(weeds>weedsBest){weedsBest=weeds;putStr("gr_weeds",String(weedsBest))}
  SFX.over();showOverlay("Fed up!","Score "+score+" · "+weeds+" weeds · Best "+best);hud()}
 
 function startGame(daily){
@@ -252,12 +255,15 @@ cv.addEventListener("pointermove",e=>{if(!tActive||dead)return;const dx=e.client
   if(!(nd.x===-dir.x&&nd.y===-dir.y))nextDir=nd;tX=e.clientX;tY=e.clientY}});
 addEventListener("pointerup",()=>tActive=false);
 addEventListener("pointercancel",()=>tActive=false);
-$("#btnRandom").addEventListener("click",()=>startGame(false));
-$("#btnDaily").addEventListener("click",()=>startGame(true));
-$("#btnAgain").addEventListener("click",()=>startGame(false));
+$("#btnRandom").addEventListener("click",()=>{SFX.unlock();startGame(false)});
+$("#btnDaily").addEventListener("click",()=>{SFX.unlock();startGame(true)});
+$("#btnAgain").addEventListener("click",()=>{SFX.unlock();startGame(false)});
 $("#btnOverMenu").addEventListener("click",()=>show("sMenu"));
-$("#btnMenu").addEventListener("click",()=>{paused=true;show("sMenu")});
-$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
+$("#btnMenu").addEventListener("click",()=>{SFX.unlock();paused=true;show("sMenu")});
+$("#btnSound").addEventListener("click",()=>{SFX.unlock();const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
+// iOS needs the AudioContext created/resumed inside a user gesture — unlock on the first tap anywhere
+addEventListener("pointerdown",()=>SFX.unlock(),{once:true});
+addEventListener("keydown",()=>SFX.unlock(),{once:true});
 $("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
 hud();
 </script>
