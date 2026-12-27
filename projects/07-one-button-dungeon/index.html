@@ -62,6 +62,7 @@
   /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
   @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
+  @media(max-width:840px){h1{margin-top:44px}} /* keep title clear of the fixed home/mute pills (bottom edge ~54px) */
   #home-btn:hover{background:var(--ink);color:var(--paper);}
 </style>
 </head>
@@ -376,15 +377,15 @@ function render(){
   const lg=$("#log"); lg.innerHTML="";
   for(const e of run.log.slice(-10)){ const p=document.createElement("p"); if(e.cls)p.className=e.cls; p.textContent=e.t; lg.appendChild(p); }
   const a=$("#actions"); a.innerHTML="";
-  const btn=(label,hint,fn)=>{ const b=document.createElement("button"); b.innerHTML=label+(hint?'<span class="hint">'+hint+"</span>":""); b.addEventListener("click",fn); a.appendChild(b); };
+  const btn=(label,hint,kind)=>{ const b=document.createElement("button"); b.innerHTML=label+(hint?'<span class="hint">'+hint+"</span>":""); b.addEventListener("click",()=>keyPress(kind)); a.appendChild(b); };
   if(run.phase==="combat"){
-    btn("Attack","SPACE",attack);
-    btn("Defend","D",defend);
-    btn("Item","I",useItem);
-    btn("Flee","F",tryFlee);
+    btn("Attack","SPACE","primary");
+    btn("Defend","D","defend");
+    btn("Item","I","item");
+    btn("Flee","F","flee");
   } else {
-    btn("Continue","SPACE",proceed);
-    btn("Item","I",useItem);
+    btn("Continue","SPACE","primary");
+    btn("Item","I","item");
   }
 }
 function renderEnd(won){

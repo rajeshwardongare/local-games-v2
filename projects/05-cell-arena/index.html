@@ -39,6 +39,7 @@
   <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style>
   <button id="btnMenu">Menu</button>
   <button id="btnPause">Pause (space)</button>
+  <button id="btnRot">&#10227; Rotate</button>
   <button id="btnSpeed">Speed 1&times;</button>
   <button id="muteBtn">&#9834; on</button>
 </div>
@@ -50,7 +51,7 @@
   <div class="howto">
     <p>Living cells obey Life rules; a birth takes the <b>majority colour of the three parents</b>.
     Feed energy into patterns and drop them in your left half. Wipe the red out — or hold the most cells when tick 240 lands.</p>
-    <p style="margin-top:6px;"><b>R</b> rotate &middot; click to place &middot; block 1 ⚡ &middot; blinker 2 ⚡ &middot; toad 2 ⚡ &middot; glider 3 ⚡ &middot; light-weight ship 4 ⚡ &middot; R-pentomino 6 ⚡</p>
+    <p style="margin-top:6px;">⟳/<b>R</b> rotate &middot; click to place &middot; block 1 ⚡ &middot; blinker 2 ⚡ &middot; toad 2 ⚡ &middot; glider 3 ⚡ &middot; light-weight ship 4 ⚡ &middot; R-pentomino 6 ⚡</p>
   </div>
 </section>
 
@@ -59,7 +60,7 @@
     <span>⚡ <span id="hEnergy">0</span></span><span id="hTick"></span></div>
   <div id="tray"></div>
   <canvas id="cv" width="640" height="352"></canvas>
-  <div id="hint">R = rotate · patterns may only be dropped in your half</div>
+  <div id="hint">⟳ Rotate = rotate (or R key) · patterns may only be dropped in your half</div>
 </section>
 
 <div id="overlay" class="hidden"><div class="card">
@@ -86,7 +87,7 @@ function rotCells(cells){ // rotate 90deg CW then normalize to positive
   const my=Math.min(...r.map(c=>c[0])),mx=Math.min(...r.map(c=>c[1]));
   return r.map(([y,x])=>[y-my,x-mx]);
 }
-let wins=+(localStorage.getItem("ca_wins")||0), losses=+(localStorage.getItem("ca_losses")||0);
+let wins=0,losses=0;try{wins=+(localStorage.getItem("ca_wins")||0);losses=+(localStorage.getItem("ca_losses")||0);}catch(e){}
 
 let G=null,selPat=null,rot=0,hover=null,paused=false,speed=1;
 function newGame(diff){
@@ -170,8 +171,8 @@ function aiTurn(){
 }
 function endGame(won,info){
   G.over=true;
-  if(won){wins++;localStorage.setItem("ca_wins",wins);SFX.win();}
-  else{losses++;localStorage.setItem("ca_losses",losses);SFX.lose();}
+  if(won){wins++;try{localStorage.setItem("ca_wins",wins);}catch(e){}SFX.win();}
+  else{losses++;try{localStorage.setItem("ca_losses",losses);}catch(e){}SFX.lose();}
   document.getElementById("ovTitle").textContent=won?"LATTICE CLAIMED":"LATTICE LOST";
   document.getElementById("ovInfo").textContent=info+"  ·  record "+wins+"W "+losses+"L";
   document.getElementById("overlay").classList.remove("hidden");
@@ -258,14 +259,18 @@ function toCell(e){
   return {x:Math.floor((e.clientX-rct.left)*W/rct.width/CS),y:Math.floor((e.clientY-rct.top)*H/rct.height/CS)};
 }
 cv.addEventListener("pointermove",e=>{const p=toCell(e);hover=(p.x>=0&&p.y>=0&&p.x<COLS&&p.y<ROWS)?p:null;});
+cv.addEventListener("pointerdown",e=>{const p=toCell(e);hover=(p.x>=0&&p.y>=0&&p.x<COLS&&p.y<ROWS)?p:null;}); // seed ghost on touch tap (no pointermove first)
 cv.addEventListener("pointerout",()=>hover=null);
-cv.addEventListener("click",()=>{
+cv.addEventListener("click",e=>{
+  const p=toCell(e);hover=(p.x>=0&&p.y>=0&&p.x<COLS&&p.y<ROWS)?p:null; // compute from event, not move-derived state
   if(!selPat||!hover||G.over)return;
   const def=PATTERNS[selPat],r=rotated();
   if(G.energy>=def.cost&&canPlace(r,hover.x,hover.y,true)){
     place(r,hover.x,hover.y,1);G.energy-=def.cost;SFX.drop(1);
   }
 });
+document.getElementById("btnRot").addEventListener("click",()=>{
+  if(!G||G.over)return;rot=(rot+1)%4;});
 document.addEventListener("keydown",e=>{
   if(!G||G.over)return;
   if(e.key==="r"||e.key==="R")rot=(rot+1)%4;
@@ -290,12 +295,12 @@ document.getElementById("btnSpeed").addEventListener("click",e=>{
   speed=speed===1?2:speed===2?4:1;e.currentTarget.textContent="Speed "+speed+"×";});
 
 // ---------- sound ----------
-const SFX=(()=>{let ac=null,on=localStorage.getItem("ca_sound")!=="off";
+const SFX=(()=>{let ac=null,on=true;try{on=localStorage.getItem("ca_sound")!=="off";}catch(e){}
   function b(f,d,ty,v){if(!on)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
     const o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=f;
     g.gain.setValueAtTime(v||.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
     o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
-  return {toggle(){on=!on;localStorage.setItem("ca_sound",on?"on":"off");return on;},isOn:()=>on,
+  return {toggle(){on=!on;try{localStorage.setItem("ca_sound",on?"on":"off");}catch(e){}return on;},isOn:()=>on,
     drop(side){b(side===1?440:260,.08,"triangle",.06);},
     win(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>b(f,.3,"sine",.1),i*130));},
     lose(){[392,311,233].forEach((f,i)=>setTimeout(()=>b(f,.35,"triangle",.09),i*170));}};
