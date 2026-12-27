@@ -39,11 +39,11 @@
 <h1>COMBO <span>CANVAS</span></h1>
 <div class="sub">enclose enemy cells to claim them &middot; one stroke at a time &middot; offline</div>
 <div class="toolbar">
-  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style>
+  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#muteBtn .mute-tx{display:none}#muteBtn{min-width:44px}}</style>
   <button id="btnLevels">Levels</button>
   <button id="btnRestart">Restart level</button>
   <button id="btnHelp">How to play</button>
-  <button id="muteBtn">&#9834; on</button>
+  <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 </div>
 
 <section id="menu">
@@ -331,7 +331,7 @@ function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!=
 document.getElementById("btnLevels").addEventListener("click",()=>{show("menu");buildMenu();});
 document.getElementById("btnRestart").addEventListener("click",()=>{loadLevel(lvl);updateBar();});
 document.getElementById("btnHelp").addEventListener("click",()=>show("helpsec"));
-document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.innerHTML="&#9834; "+(SFX.isOn()?"on":"off");});
+document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.querySelector(".mute-tx").textContent=SFX.isOn()?"on":"off";});
 document.getElementById("ovReplay").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");loadLevel(lvl);updateBar();});
 document.getElementById("ovNext").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");loadLevel(Math.min(lvl+1,LEVEL_COUNT-1));updateBar();});
 document.getElementById("ovMenu").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");show("menu");buildMenu();});
@@ -340,7 +340,7 @@ document.getElementById("ovMenu").addEventListener("click",()=>{document.getElem
 buildMenu();
 let firstOpen=0;for(let i=0;i<LEVEL_COUNT;i++){if(!stars[i]){firstOpen=i;break;}}
 loadLevel(firstOpen);updateBar();show("game");
-document.getElementById("muteBtn").innerHTML="&#9834; "+(SFX.isOn()?"on":"off");
+document.querySelector("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";
 </script>
 </body>
 </html>

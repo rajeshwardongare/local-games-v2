@@ -23,10 +23,11 @@ kbd{background:#22223a;border:1px solid #3a3a5a;border-radius:4px;padding:1px 6p
 #hud b{color:var(--fg);font-size:16px}
 canvas{background:#0a0a12;border:1px solid #2a2a44;border-radius:6px;width:min(330px,96vw);height:auto;aspect-ratio:11/12;touch-action:none;box-shadow:0 10px 26px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.4)}
 ul.keys{list-style:none;padding:0;line-height:2.1}
+@media(max-width:640px){#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}
 </style>
 </head>
 <body>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>BLOKFALL</b><span style="flex:1"></span><button id="btnHold">&#8646; Hold</button><button id="btnSound">Sound: on</button></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>BLOKFALL</b><span style="flex:1"></span><button id="btnHold">&#8646; Hold</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></div>
 
 <section id="sMenu">
  <h1>Blokfall</h1>
@@ -299,8 +300,9 @@ $("#btnHold").addEventListener("click",()=>{if(curScreen==="sPlay"&&!over&&!paus
 $("#btnAgain").addEventListener("click",()=>startGame());
 $("#btnOverMenu").addEventListener("click",()=>{over=true;show("sMenu")});
 $("#btnMenu").addEventListener("click",()=>{if(curScreen==="sPlay"){paused=true}show("sMenu")});
-$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
-$("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
+const sndTx=$("#btnSound .mute-tx");
+$("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();sndTx.textContent=" Sound: "+(m?"off":"on")});
+sndTx.textContent=" Sound: "+(SFX.isMuted()?"off":"on");
 hud();
 </script>
 </body>

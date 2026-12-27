@@ -33,11 +33,11 @@
 <div class="sub">vector time trial &middot; feather the throttle, use the handbrake</div>
 
 <div class="toolbar">
-  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style>
+  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#muteBtn .mute-tx{display:none}#muteBtn{min-width:44px}}</style>
   <button id="btnMenu">Menu</button>
   <button id="btnPause">Pause (P)</button>
   <button id="btnHb">&#128400; Drift</button>
-  <button id="muteBtn">&#9834; on</button>
+  <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 </div>
 
 <section id="menu">
@@ -300,7 +300,7 @@ const SFX=(()=>{let ac=null,on=true;
 // ---------- screens ----------
 const screens={menu:document.getElementById("menu"),game:document.getElementById("game")};
 function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!==n);
-  document.getElementById("muteBtn").innerHTML="&#9834; "+(SFX.isOn()?"on":"off");}
+  document.querySelector("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";}
 function fmt(t){if(t==null)return "—";const m=Math.floor(t/60),s=(t%60).toFixed(3);
   return m?m+":"+s.padStart(6,"0"):s;}
 function renderMenu(){
@@ -323,7 +323,7 @@ function renderMenu(){
 document.getElementById("btnMenu").addEventListener("click",()=>{renderMenu();show("menu");});
 document.getElementById("btnPause").addEventListener("click",()=>{
   if(!R)return;paused=!paused;document.getElementById("btnPause").textContent=paused?"Resume (P)":"Pause (P)";});
-document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.innerHTML="&#9834; "+(SFX.isOn()?"on":"off");});
+document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.querySelector(".mute-tx").textContent=SFX.isOn()?"on":"off";});
 
 // ---------- loop ----------
 let lastT=performance.now();

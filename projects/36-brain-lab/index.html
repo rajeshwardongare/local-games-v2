@@ -22,7 +22,8 @@
     border:1px solid var(--edge2); border-radius:8px; padding:5px 10px; font-size:.82rem; background:var(--panel2); }
   /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
-  @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
+  @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}
+  #muteBtn .mute-tx{display:none}#muteBtn{min-width:44px}}
   #home-btn:hover{ color:var(--ink); border-color:var(--gold); box-shadow:0 0 10px rgba(255,210,77,.25); }
   button{min-height:44px; font-family:inherit; background:linear-gradient(160deg,#232c3b,#1a2230); color:var(--ink);
     border:1px solid var(--edge2); border-radius:10px; padding:9px 14px; font-size:.95rem; cursor:pointer; font-weight:600; }
@@ -137,7 +138,7 @@
 </head>
 <body>
 <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
-<button id="muteBtn" style="position:fixed;top:10px;right:10px;z-index:60;padding:4px 8px;font-size:.8rem;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;">&#9834; on</button>
+<button id="muteBtn" style="position:fixed;top:10px;right:10px;z-index:60;padding:4px 8px;font-size:.8rem;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> on</span></button>
 <div class="wrap">
   <h1>Brain <span class="g">Lab</span></h1>
   <div class="sub">learn by doing — physics · math · science</div>
@@ -1170,7 +1171,7 @@ $("#btnRetry").onclick=retryCurrent;
 $("#btnPlayBack").onclick=playBack;
 $("#btnRemix").onclick=remixCurrent;
 $("#btnNext").onclick=nextLevel;
-$("#muteBtn").onclick=()=>{const on=SFX.toggle();$("#muteBtn").textContent=on?"♫ on":"♫ off";};
+$("#muteBtn").onclick=()=>{const on=SFX.toggle();$("#muteBtn .mute-tx").textContent=on?" on":" off";};
 wireSci();
 }
 /* ---------- loop (dt clamped: tab-return never catch-ups) ---------- */
