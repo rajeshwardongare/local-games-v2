@@ -54,14 +54,14 @@ footer{margin-top:auto;padding-top:12px;font-size:.72rem;color:#7a7890;}
 <div class="sub">40 cards · 3 modes · hints · auto-play · one trail that counts up (or down), forever</div>
 
 <div class="toolbar">
-  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style>
+  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#muteBtn .mute-tx{display:none}#muteBtn{min-width:44px}}</style>
   <button id="btnUndo">Undo (U)</button>
   <button id="btnHint">Hint (H)</button>
   <button id="btnAuto">Auto (A)</button>
   <button id="btnModes">Modes</button>
   <button id="btnNew">New deal</button>
   <button id="btnDaily">Daily deal</button>
-  <button id="muteBtn">&#9834; on</button>
+  <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 </div>
 
 <div id="hud"><span id="hMode"></span><span id="hMoves">moves 0</span><span id="hTime">0:00</span><span id="hScore">score 0</span><span id="hTrail"></span><span id="hMsg"></span></div>
@@ -167,7 +167,7 @@ return{init(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
 ["pointerdown","click"].forEach(ev=>document.addEventListener(ev,()=>SFX.init(),{once:true}));
 // ---------- screens ----------
 const menu=document.getElementById("menu"),board=document.getElementById("board");
-function show(n){menu.classList.toggle("hidden",n!=="menu");board.classList.toggle("hidden",n!=="board");document.getElementById("muteBtn").innerHTML="&#9834; "+(SFX.isOn()?"on":"off");document.getElementById("mWins").textContent=wins;document.getElementById("mBest").textContent=best;document.querySelectorAll(".modeBtn").forEach(b=>b.classList.toggle("modeOn",b.dataset.mode===mode));}
+function show(n){menu.classList.toggle("hidden",n!=="menu");board.classList.toggle("hidden",n!=="board");document.querySelector("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";document.getElementById("mWins").textContent=wins;document.getElementById("mBest").textContent=best;document.querySelectorAll(".modeBtn").forEach(b=>b.classList.toggle("modeOn",b.dataset.mode===mode));}
 document.getElementById("resSlot").addEventListener("click",()=>drawFromReserve());
 document.getElementById("trailSlot").addEventListener("click",()=>{if(sel)tryMove({zone:"trail"});});
 document.getElementById("btnUndo").addEventListener("click",undo);
@@ -178,7 +178,7 @@ document.getElementById("btnNew").addEventListener("click",()=>{autoStop();newDe
 document.getElementById("btnDaily").addEventListener("click",()=>{autoStop();newDeal(true);});
 document.getElementById("ovAgain").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");newDeal(false);});
 document.getElementById("ovDaily").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");newDeal(true);});
-document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.innerHTML="&#9834; "+(SFX.isOn()?"on":"off");});
+document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();e.currentTarget.querySelector(".mute-tx").textContent=SFX.isOn()?"on":"off";});
 document.querySelectorAll(".modeBtn").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;newDeal(false);}));
 document.addEventListener("keydown",e=>{if(board.classList.contains("hidden"))return;if(e.key==="u"||e.key==="U")undo();else if(e.key==="h"||e.key==="H")hint();else if(e.key==="a"||e.key==="A")autoStart();});
 setInterval(()=>{if(S&&!board.classList.contains("hidden")&&document.getElementById("overlay").classList.contains("hidden"))document.getElementById("hTime").textContent=fmt(elapsed());},1000);

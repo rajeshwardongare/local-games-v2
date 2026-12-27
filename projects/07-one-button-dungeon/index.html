@@ -61,14 +61,14 @@
     text-decoration:none;color:var(--ink);background:var(--paper);box-shadow:0 2px 6px rgba(22,20,18,.22);}
   /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
-  @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
+  @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}#muteBtn .mute-tx{display:none}#muteBtn{min-width:44px}}
   @media(max-width:840px){h1{margin-top:44px}} /* keep title clear of the fixed home/mute pills (bottom edge ~54px) */
   #home-btn:hover{background:var(--ink);color:var(--paper);}
 </style>
 </head>
 <body>
 <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
-<button id="muteBtn" class="mute">&#9834; on</button>
+<button id="muteBtn" class="mute" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 <div class="wrap">
   <h1>One-Button <span class="red">Dungeon</span></h1>
   <div class="tagline">one key. fourteen floors. no mercy.</div>
@@ -362,7 +362,7 @@ const $=s=>document.querySelector(s);
 const screens={title:$("#title"),run:$("#run"),end:$("#end"),help:$("#help")};
 function show(n){ for(const k in screens) screens[k].classList.toggle("hidden",k!==n); refreshMetaUI(); }
 function showRun(){ if(run&&run.phase!=="dead"&&run.phase!=="won"){ show("run"); render(); } }
-function refreshMetaUI(){ $("#muteBtn").textContent="♫ "+(SFX.isOn()?"on":"off");
+function refreshMetaUI(){ $("#muteBtn .mute-tx").textContent=SFX.isOn()?"on":"off";
   $("#metaRuns").textContent=meta.runs; $("#metaWins").textContent=meta.wins; $("#metaBest").textContent=meta.best; }
 
 function render(){
