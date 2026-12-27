@@ -314,7 +314,12 @@ const PLV=[
 {name:"Over the Wall",tx:9,ty:2,g:10,dots:false,par:16,wall:{x:5,h:4}},
 {name:"Bounce Shot",tx:10,ty:1,g:10,dots:false,par:18,rest:0.55},
 {name:"Moving Target",tx:10,ty:3,g:10,dots:false,par:18,moving:{amp:1.5,freq:1.2}},
-{name:"Final Exam",tx:12,ty:5,g:10,dots:false,par:22,wall:{x:6,h:3},drag:0.06,gSlider:true}
+{name:"Final Exam",tx:12,ty:5,g:10,dots:false,par:22,wall:{x:6,h:3},drag:0.06,gSlider:true},
+{name:"The 45° Secret",tx:9,ty:1,g:10,dots:false,par:16},
+{name:"Jupiter Pull",tx:7,ty:3,g:16,dots:false,par:16,fixedG:true},
+{name:"Head Wind",tx:8,ty:3,g:10,dots:true,par:18,wind:-2.2,windSlider:true},
+{name:"Bounce Twice",tx:11,ty:1,g:10,dots:false,par:18,rest:0.7},
+{name:"Feather & Cannonball",tx:7,ty:3,g:10,dots:false,par:16,mass:true}
 ];
 function simShot(p){
 const dt=1/120;let x=p.x0,y=p.y0;
@@ -323,6 +328,7 @@ const pts=[[x,y]];let hit=false,reason="out";
 for(let i=1;i<=960;i++){
 const t=i*dt,px=x,py=y;
 vx-=p.drag*p.mass*vx*dt;
+if(p.w)vx+=p.w*dt;
 vy+=(-p.g-p.drag*p.mass*vy)*dt;
 x+=vx*dt;y+=vy*dt;
 const tyc=p.moving?p.ty+p.moving.amp*Math.sin((p.ph||0)+t*p.moving.freq):p.ty;
@@ -336,7 +342,7 @@ return{pts,hit,reason,ex:x,ey:y};
 }
 function layoutSolvable(l){
 for(let a=15;a<=75;a+=5)for(let v=6;v<=20;v+=1){
-if(simShot({a:a,v:v,g:l.g,mass:l.mass||1,drag:l.drag||0,rest:l.rest||0,wall:l.wall,x0:LX,y0:0,tx:l.tx,ty:l.ty}).hit)return true;}
+if(simShot({a:a,v:v,g:l.g,mass:l.mass||1,drag:l.drag||0,rest:l.rest||0,w:l.wind||0,wall:l.wall,x0:LX,y0:0,tx:l.tx,ty:l.ty}).hit)return true;}
 return false;
 }
 const GLC={};
@@ -355,6 +361,7 @@ if(tier>=1&&rng()<0.35)cand.wall={x:3+Math.floor(rng()*4),h:2+Math.floor(rng()*3
 if(tier>=1&&rng()<0.3){cand.drag=+(0.06+rng()*0.1).toFixed(2);cand.dragSlider=true;if(rng()<0.5){cand.mass=1;cand.massSlider=true;}}
 if(tier>=2&&rng()<0.3){cand.g=3;cand.fixedG=true;}
 if(tier>=1&&rng()<0.2){cand.rest=+(0.4+rng()*0.3).toFixed(2);cand.restSlider=true;}
+if(tier>=2&&rng()<0.2)cand.wind=-(+(1.2+rng()*1.3).toFixed(1));
 if(layoutSolvable(cand)){out=cand;break;}
 }
 if(!out)out={name:NAME,tx:6,ty:3,g:10,mass:0,drag:0,rest:0,dots:true,par:PAR};
@@ -363,15 +370,16 @@ GLC[ck]=out;return out;
 let P=null;
 function startPhysics(idx,seed,daily,remix){
 const lv=idx<PLV.length?PLV[idx]:genPhysicsLayout(idx,seed);const rng=mulberry32(seed);
-const cfg={a:45,v:10,g:lv.g,mass:1,drag:lv.drag||0,rest:lv.rest||0};
+const cfg={a:45,v:10,g:lv.g,mass:1,drag:lv.drag||0,rest:lv.rest||0,w:daily?0:(lv.wind||0)};
 P={track:"physics",idx,lv,daily:!!daily,remix:!!remix,seed,cfg,phase:"aim",shots:0,hints:0,t0:performance.now(),showed:false,done:false,ghost:null,flight:null,
 tx:daily?6+Math.floor(rng()*7):lv.tx,ty:daily?2+Math.floor(rng()*5):lv.ty,
 wall:daily?null:(lv.wall?{x:lv.wall.x,h:lv.wall.h}:null),moving:daily?null:(lv.moving?{amp:lv.moving.amp,freq:lv.moving.freq}:null),
-gSlider:!!lv.gSlider||!!daily,fixedG:!!lv.fixedG,massSlider:!!lv.mass||!!remix,dragSlider:!!lv.dragSlider||!!remix,restSlider:!!lv.rest||!!remix,
-dots:lv.dots||!!remix||!!daily,par:daily?18:lv.par};
+gSlider:!!lv.gSlider||!!daily,fixedG:!!lv.fixedG,massSlider:!!lv.mass||!!remix,dragSlider:!!lv.dragSlider||!!remix,restSlider:!!lv.rest||!!remix,windSlider:!!lv.windSlider||!!remix,
+dots:GRADE<=2||lv.dots||!!remix||!!daily,par:daily?18:lv.par};
 $("#cvwrap").classList.remove("hidden");$("#mathArea").classList.add("hidden");$("#sciArea").classList.add("hidden");
 buildPhysicsControls();renderPhysics();
 bitSay(pick(SAY.physics.mission));
+if(P.cfg.w)bitSay("Heads up — wind is blowing across the field! It pushes your shot the whole flight, so aim with extra power.");
 msgSet("");
 }
 function msgSet(html,cls){const m=$("#msgLine");m.innerHTML=html?('<span class="'+(cls||"info")+'">'+html+"</span>"):"";}
@@ -384,11 +392,12 @@ function buildPhysicsControls(){
 const row=$("#ctlRow");row.innerHTML="";
 const ang=sboxInto(row,"angle (deg)","rAngle",5,85,1,P.cfg.a,"gold");
 const pow=sboxInto(row,"power","rPow",5,20,0.5,P.cfg.v,"");
-let grav=null,mass=null,drag=null,rest=null;
+let grav=null,mass=null,drag=null,rest=null,wind=null;
 if(P.gSlider&&!P.fixedG)grav=sboxInto(row,"gravity","rGrav",3,20,0.5,P.cfg.g,"purple");
 if(P.massSlider)mass=sboxInto(row,"mass","rMass",0.5,3,0.1,P.cfg.mass,"purple");
 if(P.dragSlider)drag=sboxInto(row,"air drag","rDrag",0,0.3,0.01,P.cfg.drag,"green");
 if(P.restSlider)rest=sboxInto(row,"bounciness","rRest",0,0.8,0.05,P.cfg.rest,"green");
+if(P.windSlider)wind=sboxInto(row,"wind (− head / + tail)","rWind",-4,4,0.1,P.cfg.w,"");
 const btn=document.createElement("button");btn.id="btnLaunch";btn.innerHTML="Launch<span class='hint'>Enter / Space</span>";row.appendChild(btn);
 btn.onclick=launchPhysics;
 ang.oninput=()=>{P.cfg.a=+ang.value;if(P.phase==="aim")renderPhysics();};
@@ -397,6 +406,7 @@ if(grav)grav.oninput=()=>{P.cfg.g=+grav.value;};
 if(mass)mass.oninput=()=>{P.cfg.mass=+mass.value;};
 if(drag)drag.oninput=()=>{P.cfg.drag=+drag.value;};
 if(rest)rest.oninput=()=>{P.cfg.rest=+rest.value;};
+if(wind)wind.oninput=()=>{P.cfg.w=+wind.value;};
 }
 function launchPhysics(){
 if(!P||P.phase!=="aim")return;
@@ -416,6 +426,11 @@ g.fillStyle="#6a7f9a";g.font="10px monospace";
 for(let x=0;x<=13;x+=2)g.fillText(String(x),OFFX+x*U+2,GROUND+13);
 for(let y=2;y<=7;y+=2)g.fillText(String(y),3,GROUND-y*U+3);
 g.strokeStyle="#3a4a63";g.lineWidth=2;g.beginPath();g.moveTo(0,GROUND);g.lineTo(700,GROUND);g.stroke();
+if(P.cfg.w){const dir=P.cfg.w>0?1:-1,sp=40+Math.abs(P.cfg.w)*70;
+g.strokeStyle="rgba(68,215,255,.30)";g.lineWidth=1.5;
+for(let i=0;i<7;i++){const yy=34+i*44;let wx=(i*137+now*sp*dir)%760;if(wx<0)wx+=760;wx-=30;
+g.beginPath();g.moveTo(wx,yy);g.lineTo(wx+26*dir,yy);g.stroke();
+g.beginPath();g.moveTo(wx+26*dir,yy);g.lineTo(wx+18*dir,yy-4);g.moveTo(wx+26*dir,yy);g.lineTo(wx+18*dir,yy+4);g.stroke();}}
 const a=P.cfg.a*Math.PI/180,len=10+P.cfg.v*1.8,ax=Xw(LX),ay=Yw(0);
 g.fillStyle="#ffd24d";g.beginPath();g.moveTo(ax-6,ay);g.lineTo(ax+6,ay);g.lineTo(ax,ay-9);g.closePath();g.fill();
 g.strokeStyle="#ffd24d";g.lineWidth=2;g.beginPath();g.moveTo(ax,ay-7);g.lineTo(ax+Math.cos(a)*len,ay-7-Math.sin(a)*len);g.stroke();
@@ -427,7 +442,7 @@ g.strokeStyle="#39ff88";g.lineWidth=2;g.beginPath();g.arc(txp,typ,0.55*U,0,Math.
 g.fillStyle="#39ff88";g.beginPath();g.arc(txp,typ,4,0,Math.PI*2);g.fill();
 if(P.pulse&&performance.now()-P.pulse<2500){const pp=(performance.now()-P.pulse)/1000;g.strokeStyle="rgba(68,215,255,"+(0.85-pp*0.3).toFixed(2)+")";g.lineWidth=2;g.beginPath();g.arc(txp,typ,0.55*U+10+7*Math.sin(pp*9),0,Math.PI*2);g.stroke();}
 if(P.phase==="aim"&&P.dots){
-const r=simShot({a:P.cfg.a,v:P.cfg.v,g:P.cfg.g,mass:P.cfg.mass,drag:P.cfg.drag,rest:P.cfg.rest,wall:P.wall,x0:LX,y0:0,tx:P.tx,ty:P.ty,moving:P.moving,ph:now*(P.moving?P.moving.freq:0)});
+const r=simShot({a:P.cfg.a,v:P.cfg.v,g:P.cfg.g,mass:P.cfg.mass,drag:P.cfg.drag,rest:P.cfg.rest,w:P.cfg.w,wall:P.wall,x0:LX,y0:0,tx:P.tx,ty:P.ty,moving:P.moving,ph:now*(P.moving?P.moving.freq:0)});
 for(let i=0;i<r.pts.length;i++){const al=1-i/Math.max(1,r.pts.length);const pxx=Xw(r.pts[i][0]),pyy=Yw(r.pts[i][1]);g.fillStyle="rgba(68,215,255,"+(0.12+0.55*al).toFixed(2)+")";g.beginPath();g.arc(pxx,pyy,2.4,0,Math.PI*2);g.fill();}
 if(!r.hit){const ex=Xw(r.ex),ey=Yw(Math.max(0,r.ey));g.strokeStyle="#e0455a";g.lineWidth=1.5;g.beginPath();g.moveTo(ex-5,ey-5);g.lineTo(ex+5,ey+5);g.moveTo(ex+5,ey-5);g.lineTo(ex-5,ey+5);g.stroke();}
 }
@@ -449,6 +464,7 @@ const f=P.flight,h=1/120;let n=Math.ceil(dt/h);if(n>30)n=30;const st=dt/n;
 for(let i=0;i<n;i++){
 const px=f.x,py=f.y;
 f.vx-=P.cfg.drag*P.cfg.mass*f.vx*st;
+if(P.cfg.w)f.vx+=P.cfg.w*st;
 f.vy+=(-P.cfg.g-P.cfg.drag*P.cfg.mass*f.vy)*st;
 f.x+=f.vx*st;f.y+=f.vy*st;f.t+=st;
 if(i%2===0)f.trail.push([f.x,f.y]);
@@ -479,7 +495,7 @@ else{msgSet('<span class="info">Landed right beside it — nudge one slider!</sp
 function findPhysicsSol(){
 const ph0=(performance.now()-P.t0)/1000*(P.moving?P.moving.freq:0);
 for(let a=15;a<=75;a+=5){for(let v=6;v<=20;v+=1){
-const r=simShot({a:a,v:v,g:P.cfg.g,mass:P.cfg.mass,drag:P.cfg.drag,rest:P.cfg.rest,wall:P.wall,x0:LX,y0:0,tx:P.tx,ty:P.ty,moving:P.moving,ph:ph0});
+const r=simShot({a:a,v:v,g:P.cfg.g,mass:P.cfg.mass,drag:P.cfg.drag,rest:P.cfg.rest,w:P.cfg.w,wall:P.wall,x0:LX,y0:0,tx:P.tx,ty:P.ty,moving:P.moving,ph:ph0});
 if(r.hit)return{a:a,v:v};
 }}
 return null;
@@ -545,7 +561,7 @@ $("#cvwrap").classList.add("hidden");$("#mathArea").classList.remove("hidden");$
 if(lv.kind==="tiles"){
 const amn=lv.amn!=null?lv.amn:2,amx=lv.amx!=null?lv.amx:(lv.op==="*"?6:10);
 const bmn=lv.bmn!=null?lv.bmn:2,bmx=lv.bmx!=null?lv.bmx:(lv.op==="*"?7:10);
-const a=amn+Math.floor(rng()*(amx-amn+1)),b=bmn+Math.floor(rng()*(bmx-bmn+1));
+let a=amn+Math.floor(rng()*(amx-amn+1)),b=bmn+Math.floor(rng()*(bmx-bmn+1));
 if(lv.op==="-"){let g=0;while(b===a&&g++<20)b=bmn+Math.floor(rng()*(bmx-bmn+1));}
 const hi=Math.max(a,b),lo=Math.min(a,b);
 const target=lv.op==="+"?a+b:lv.op==="-"?hi-lo:a*b;
@@ -958,7 +974,12 @@ const PC=[
 {icon:"wall",title:"Over the Wall",rule:"A flat shot smashes into walls. A steep, powerful arc hops over obstacles a flat shot can never clear.",formula:'<span class="fa">angle</span> steep enough = clears the wall',diag:"arc",life:"Siege engineers used high-arc artillery over walls for centuries."},
 {icon:"bounce",title:"Bounce Shot",rule:"A bouncy floor reflects the shot upward. Time the launch so the bounce lands it in the target.",formula:'<span class="fd">bounce</span> returns speed · <span class="fa">angle</span> picks the landing',diag:"arc",life:"Pinball wizards plan two bounces ahead."},
 {icon:"target",title:"Moving Target",rule:"The target moves, so timing joins aim. Fire when the arc and the target will meet — or lead it.",formula:'<span class="fa">angle</span> · <span class="fd">power</span> · <span class="fd">timing</span>',diag:"arc",life:"Basketball players lead their passes to running teammates."},
-{icon:"rocket",title:"Final Exam",rule:"Angle, power, gravity and drag all work together. Change one slider and every part of the flight moves.",formula:'<span class="fa">angle</span> · <span class="fd">power</span> · <span class="fg">gravity</span> · <span class="fm">mass</span> × <span class="fd">drag</span>',diag:"arc",life:"Engineers simulate all of this before a rocket leaves the pad."}
+{icon:"rocket",title:"Final Exam",rule:"Angle, power, gravity and drag all work together. Change one slider and every part of the flight moves.",formula:'<span class="fa">angle</span> · <span class="fd">power</span> · <span class="fg">gravity</span> · <span class="fm">mass</span> × <span class="fd">drag</span>',diag:"arc",life:"Engineers simulate all of this before a rocket leaves the pad."},
+{icon:"target",title:"The 45° Secret",rule:"On flat ground, 45 degrees flies the farthest. And two angles that add up to 90 — like 30 and 60 — land in the same spot: one flat and fast, one steep and slow.",formula:'<span class="fa">45°</span> = farthest · <span class="fa">30° + 60°</span> = same landing',diag:"arc",life:"Fireworks shells launch near 45 degrees for the widest, highest show."},
+{icon:"moon",title:"Jupiter Gravity",rule:"Gravity decides how fast a shot falls. Jupiter pulls more than twice as hard as Earth, so the same launch lands sooner — add power to fly the same distance.",formula:'more <span class="fg">gravity</span> = shorter flight · more <span class="fd">power</span> = farther',diag:"arc",life:"On Jupiter you would weigh two and a half times what you weigh now."},
+{icon:"wind",title:"Fighting the Wind",rule:"Wind pushes the shot the whole flight, not just at the start. Into a head wind, add power and watch the wind steal speed every moment.",formula:'more <span class="fd">power</span> beats <span class="fd">wind</span> · <span class="fa">angle</span> shapes the fight',diag:"arc",life:"Quarterbacks bend passes around defenders, and golfers aim away from the wind."},
+{icon:"bounce",title:"Energy Every Bounce",rule:"Each bounce keeps only part of the speed — the floor eats the rest. That is why bounces get smaller and smaller until the shot finally rolls.",formula:'each <span class="fd">bounce</span> keeps a fraction · bounces shrink',diag:"arc",life:"A basketball never bounces back to your hand — it loses a little every time."},
+{icon:"weight",title:"Feather & Cannonball",rule:"Without air, heavy and light fall exactly the same. Mass only matters when drag is fighting it — move the mass slider and watch: with no drag, nothing changes.",formula:'no <span class="fd">drag</span> → <span class="fm">mass</span> changes nothing',diag:"arc",life:"Apollo 15 dropped a hammer and a feather on the Moon — they landed together."}
 ];
 const MC=[
 {icon:"beam",title:"Adding Up",rule:"Addition joins amounts. Order does not matter — 3 + 5 gives the same 8 as 5 + 3.",formula:'<span class="fd">3 + 5 = 8</span>',diag:"beam",life:"Cashiers add prices up the same way you just did."},

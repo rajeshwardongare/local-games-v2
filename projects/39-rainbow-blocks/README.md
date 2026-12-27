@@ -1,0 +1,62 @@
+# 39 - Rainbow Blocks (Kids Learning)
+
+## Overview
+A simplified, kid-friendly Tetris-style block matching game for ages 3-6. Colorful blocks fall from the top and players arrange them to complete rows. Builds spatial reasoning, pattern recognition, and strategic thinking through bright, cheerful visuals.
+
+## How to Play
+- **Goal**: Stack blocks to complete full rows and clear them
+- **Blocks**: 7 different tetromino shapes, each with a unique color
+- **Game Over**: When blocks reach the top of the board
+
+## Controls
+- **Mobile/Touch**: 
+  - Swipe left/right to move
+  - Swipe down to drop faster
+  - Tap to rotate
+- **Keyboard**:
+  - ← → Arrow keys: Move left/right
+  - ↑ Arrow or Space: Rotate
+  - ↓ Arrow: Drop faster
+- **Gamepad**: D-pad to move, A/X to rotate
+
+## Features
+- Simplified for young kids:
+  - Constant gravity (no acceleration)
+  - No hold piece feature
+  - No combo system
+  - Larger cells (30px vs typical 20px)
+  - Smaller board (8×14 vs 10×20)
+- Bright, high-contrast color palette
+- Clear visual feedback
+- Star ratings based on lines cleared
+- Tutorial screen with instructions
+- Mobile-optimized with swipe gestures
+
+## Technical Details
+- Single HTML file, ~700 lines
+- Canvas-based rendering at 400×600
+- 8×14 grid with 30px cells
+- 7 tetromino shapes (I, J, L, O, S, T, Z)
+- Simple collision detection
+- Line clearing when row is complete
+- Synthesized sound effects (Web Audio API)
+- All graphics procedurally drawn
+
+## Design Document
+See [`ideas/39-rainbow-blocks.md`](../../ideas/39-rainbow-blocks.md) for complete game design and mechanics.
+
+## Status
+- **Type**: Puzzle/Spatial
+- **Age Range**: 3-6 years
+- **Skills**: Spatial reasoning, pattern recognition, strategic thinking
+- **Scope**: Medium
+- **Verification**: headless-tested (rotation bounds for all 7 shapes, line-clear logic, gravity sim to game-over, top-out detection); browser playtest pending
+
+## Differences from 13 Blokfall
+This is a simplified version designed specifically for young children:
+- No advanced features (hold, kicks, combos)
+- Slower, constant gravity
+- Larger, more visible blocks
+- Simpler scoring (just count lines)
+- More encouraging feedback
+- Tutorial-first approach

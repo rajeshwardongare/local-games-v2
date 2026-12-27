@@ -49,6 +49,10 @@ A collection of game concepts designed to run **entirely in the browser, with no
 | 34 | [Ludo](34-ludo.md) | Board race (Pachisi-style) | Large |
 | 35 | [Zenga](35-zenga.md) | Dexterity tower (Jenga-style) | Medium |
 | 36 | [Brain Lab](36-brain-lab.md) | STEM teaching arcade (physics · math · science) | Large |
+| 37 | [Whack-a-Mole](37-whack-mole.md) | Kids learning · reaction (ages 3-6) | Medium |
+| 38 | [Counting Garden](38-counting-garden.md) | Kids learning · math (ages 3-6) | Small-Medium |
+| 39 | [Rainbow Blocks](39-rainbow-blocks.md) | Kids learning · puzzle (ages 3-6) | Medium |
+| 40 | [Word Garden](40-word-garden.md) | Kids learning · English (ages 5-10) | Medium |
 
 *#26 Space Invaders was integrated from a standalone Python+Pygame experiment (2026-12-26); its design doc is retroactive — written after the build — and the folder was renamed to `projects/26-space-invaders/` to match the catalog.*
 

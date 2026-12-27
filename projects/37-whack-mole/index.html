@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Whack-a-Mole - Kids Learning</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:linear-gradient(180deg,#87CEEB 0%,#E0F6FF 100%);
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  display:flex;flex-direction:column;align-items:center;
+  min-height:100vh;padding:16px;
+  touch-action:none;
+  overflow:hidden;
+}
+#home-btn{
+  position:fixed;top:12px;left:12px;
+  background:rgba(255,255,255,0.9);
+  border:2px solid #7d6ff0;
+  border-radius:999px;
+  padding:8px 16px;
+  font-size:1.2rem;
+  text-decoration:none;
+  color:#7d6ff0;
+  font-weight:700;
+  z-index:1000;
+  transition:all 0.2s;
+  min-height:44px;
+  display:flex;align-items:center;
+}
+#home-btn:hover{background:#7d6ff0;color:#fff;transform:scale(1.05);}
+#game-container{
+  position:relative;
+  width:min(96vw,800px);
+  aspect-ratio:4/3;
+  margin-top:60px;
+}
+canvas{
+  width:100%;height:100%;
+  border-radius:16px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.2);
+  cursor:pointer;
+}
+#ui-overlay{
+  position:absolute;
+  top:0;left:0;right:0;bottom:0;
+  pointer-events:none;
+  display:flex;flex-direction:column;
+  justify-content:space-between;
+  padding:20px;
+}
+.hud-top{
+  display:flex;justify-content:space-between;
+  font-size:1.5rem;font-weight:900;
+  text-shadow:2px 2px 4px rgba(0,0,0,0.3);
+}
+.hud-bottom{
+  display:flex;justify-content:center;
+  font-size:1.2rem;
+}
+#feedback{
+  background:rgba(255,255,255,0.9);
+  padding:8px 20px;
+  border-radius:999px;
+  font-weight:700;
+  opacity:0;
+  transition:opacity 0.3s;
+}
+#feedback.show{opacity:1;}
+#menu-screen,#result-screen{
+  position:absolute;
+  top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,0.85);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:20px;
+  pointer-events:all;
+}
+#menu-screen h1,#result-screen h1{
+  font-size:3rem;
+  background:linear-gradient(135deg,#FFD700,#FFA500);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  text-align:center;
+}
+.btn{
+  padding:16px 40px;
+  font-size:1.3rem;
+  font-weight:700;
+  border:none;
+  border-radius:999px;
+  background:linear-gradient(135deg,#7d6ff0,#e060a0);
+  color:#fff;
+  cursor:pointer;
+  transition:transform 0.2s,box-shadow 0.2s;
+  min-height:44px;
+  min-width:140px;
+}
+.btn:hover{transform:scale(1.05);box-shadow:0 4px 20px rgba(125,111,240,0.5);}
+.btn:active{transform:scale(0.95);}
+.difficulty-select{
+  display:flex;gap:12px;flex-wrap:wrap;justify-content:center;
+}
+.diff-btn{
+  padding:12px 24px;
+  font-size:1.1rem;
+  border:3px solid #7d6ff0;
+  background:transparent;
+  color:#fff;
+  border-radius:12px;
+  cursor:pointer;
+  transition:all 0.2s;
+  min-height:44px;
+}
+.diff-btn.selected{background:#7d6ff0;}
+.diff-btn:hover{background:rgba(125,111,240,0.3);}
+.stats{
+  font-size:1.2rem;
+  color:#fff;
+  text-align:center;
+  line-height:1.8;
+}
+.instructions{
+  max-width:600px;
+  text-align:center;
+  color:#e8e6f0;
+  font-size:1rem;
+  line-height:1.6;
+}
+@media(max-width:640px){
+  #home-btn span{display:none;}
+  #home-btn::before{content:"🏠";}
+  .hud-top{font-size:1.1rem;}
+  #menu-screen h1{font-size:2rem;}
+  .btn{padding:14px 32px;font-size:1.1rem;}
+}
+</style>
+</head>
+<body>
+<a href="../../index.html" id="home-btn"><span>← Back</span></a>
+
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+  <div id="ui-overlay">
+    <div class="hud-top">
+      <div id="score-display">Score: 0</div>
+      <div id="timer-display">Time: 45s</div>
+      <div id="combo-display">Combo: 0</div>
+    </div>
+    <div class="hud-bottom">
+      <div id="feedback"></div>
+    </div>
+  </div>
+</div>
+
+<div id="menu-screen">
+  <h1>🐹 Whack-a-Mole</h1>
+  <div class="instructions">
+    <p>Tap the moles when they pop up!</p>
+    <p>✨ Gold moles = 3 points</p>
+    <p>🪖 Helmet moles = 2 points (need 2 hits)</p>
+    <p>⏰ Clock moles = +3 seconds!</p>
+    <p>💣 Bombs = -2 points (don't tap!)</p>
+  </div>
+  <div class="difficulty-select">
+    <button class="diff-btn" data-diff="easy">Easy (60s)</button>
+    <button class="diff-btn selected" data-diff="normal">Normal (45s)</button>
+    <button class="diff-btn" data-diff="hard">Hard (35s)</button>
+  </div>
+  <button class="btn" id="start-btn">Start Game</button>
+</div>
+
+<div id="result-screen" style="display:none;">
+  <h1>🎉 Game Over!</h1>
+  <div class="stats" id="result-stats"></div>
+  <button class="btn" id="replay-btn">Play Again</button>
+  <button class="btn" id="menu-btn">Main Menu</button>
+</div>
+
+<script>
+// ========== CONSTANTS ==========
+const CANVAS_WIDTH = 800;
+const CANVAS_HEIGHT = 600;
+const GRID_COLS = 3;
+const GRID_ROWS = 3;
+const HOLE_RADIUS = 56;
+const MOLE_RISE_HEIGHT = 78;
+const RISE_DURATION = 0.16;
+const HIDE_DURATION = 0.18;
+const BOB_SPEED = 6;
+const BOB_AMPLITUDE = 3;
+
+// Mole types configuration
+const MOLE_TYPES = {
+  normal: { value: 1, health: 1, duration: 1.55, color: '#8B4513', name: 'Normal' },
+  gold: { value: 3, health: 1, duration: 1.1, color: '#FFD700', name: 'Gold' },
+  helmet: { value: 2, health: 2, duration: 1.8, color: '#4682B4', name: 'Helmet' },
+  bomb: { value: -2, health: 1, duration: 1.45, color: '#000000', name: 'Bomb' },
+  clock: { value: 1, health: 1, duration: 1.35, color: '#FF6347', name: 'Clock' }
+};
+
+// Spawn probabilities (cumulative)
+const SPAWN_PROBS = [
+  { type: 'bomb', threshold: 0.08 },
+  { type: 'gold', threshold: 0.19 },
+  { type: 'helmet', threshold: 0.30 },
+  { type: 'clock', threshold: 0.38 },
+  { type: 'normal', threshold: 1.0 }
+];
+
+// Difficulty settings (mult scales the spawn interval — bigger = slower moles; easy slowest, hard fastest)
+const DIFFICULTY = {
+  easy: { time: 60, pace: 0.86, mult: 1.0 },
+  normal: { time: 45, pace: 0.66, mult: 1.0 },
+  hard: { time: 35, pace: 0.48, mult: 1.0 }
+};
+
+// ========== GAME STATE ==========
+let canvas, ctx;
+let gameState = 'menu'; // menu, playing, paused, result
+let difficulty = 'normal';
+let score = 0;
+let combo = 0;
+let bestCombo = 0;
+let hits = 0;
+let attempts = 0;
+let timeRemaining = 45;
+let spawnTimer = 0;
+let holes = [];
+let particles = [];
+let feedbackTimer = 0;
+let lastTime = 0;
+let selectedHole = 0; // keyboard selection
+
+// ========== INITIALIZATION ==========
+function init() {
+  canvas = document.getElementById('gameCanvas');
+  canvas.width = CANVAS_WIDTH;
+  canvas.height = CANVAS_HEIGHT;
+  ctx = canvas.getContext('2d');
+
+  // Initialize holes in 3x3 grid
+  for (let row = 0; row < GRID_ROWS; row++) {
+    for (let col = 0; col < GRID_COLS; col++) {
+      const x = CANVAS_WIDTH * (0.22 + col * 0.28);
+      const y = CANVAS_HEIGHT * (0.31 + row * 0.215);
+      holes.push({
+        index: row * GRID_COLS + col,
+        x: x,
+        y: y,
+        state: 'idle', // idle, rising, up, hiding
+        stateTime: 0,
+        activeDuration: 0,
+        kind: null,
+        health: 0,
+        moleY: 0,
+        moleAlpha: 0
+      });
+    }
+  }
+
+  // Event listeners
+  canvas.addEventListener('pointerdown', handlePointerDown);
+  window.addEventListener('keydown', handleKeyDown);
+
+  // UI buttons
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('replay-btn').addEventListener('click', startGame);
+  document.getElementById('menu-btn').addEventListener('click', showMenu);
+
+  // Difficulty selection
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+      e.target.classList.add('selected');
+      difficulty = e.target.dataset.diff;
+    });
+  });
+
+  // Start game loop
+  requestAnimationFrame(gameLoop);
+}
+
+// ========== GAME LOOP ==========
+function gameLoop(timestamp) {
+  const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+  lastTime = timestamp;
+
+  if (gameState === 'playing') {
+    update(dt);
+  }
+
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+// ========== UPDATE LOGIC ==========
+function update(dt) {
+  // Update timer
+  timeRemaining -= dt;
+  if (timeRemaining <= 0) {
+    endGame();
+    return;
+  }
+
+  // Update spawn timer
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    trySpawnMole();
+    updateSpawnTimer();
+  }
+
+  // Update holes
+  holes.forEach(hole => {
+    hole.stateTime += dt;
+
+    if (hole.state === 'rising') {
+      const progress = Math.min(1, hole.stateTime / RISE_DURATION);
+      hole.moleY = MOLE_RISE_HEIGHT * (1 - progress);
+      hole.moleAlpha = progress;
+      if (progress >= 1) {
+        hole.state = 'up';
+        hole.stateTime = 0;
+      }
+    } else if (hole.state === 'up') {
+      // Bobbing animation
+      hole.moleY = Math.sin(hole.stateTime * BOB_SPEED) * BOB_AMPLITUDE;
+      hole.moleAlpha = 1;
+
+      // Check if mole should hide
+      if (hole.stateTime >= hole.activeDuration) {
+        hole.state = 'hiding';
+        hole.stateTime = 0;
+        // Missed mole - reset combo (except bombs)
+        if (hole.kind !== 'bomb') {
+          combo = 0;
+        }
+      }
+    } else if (hole.state === 'hiding') {
+      const progress = Math.min(1, hole.stateTime / HIDE_DURATION);
+      hole.moleY = MOLE_RISE_HEIGHT * progress;
+      hole.moleAlpha = 1 - progress;
+      if (progress >= 1) {
+        hole.state = 'idle';
+        hole.kind = null;
+        hole.health = 0;
+      }
+    }
+  });
+
+  // Update particles
+  particles = particles.filter(p => {
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 200 * dt; // gravity
+    return p.life > 0;
+  });
+
+  // Update feedback
+  if (feedbackTimer > 0) {
+    feedbackTimer -= dt;
+    if (feedbackTimer <= 0) {
+      document.getElementById('feedback').classList.remove('show');
+    }
+  }
+
+  // Update HUD
+  updateHUD();
+}
+
+// ========== SPAWN LOGIC ==========
+function trySpawnMole() {
+  // Find idle holes
+  const idleHoles = holes.filter(h => h.state === 'idle');
+  if (idleHoles.length === 0) return;
+
+  // Check max simultaneous moles
+  const activeMoles = holes.filter(h => h.state !== 'idle').length;
+  const maxMoles = timeRemaining < 22 ? 3 : 2;
+  if (activeMoles >= maxMoles) return;
+
+  // Pick random hole
+  const hole = idleHoles[Math.floor(Math.random() * idleHoles.length)];
+
+  // Determine mole type based on probability
+  const roll = Math.random();
+  let moleType = 'normal';
+  for (const prob of SPAWN_PROBS) {
+    if (roll < prob.threshold) {
+      moleType = prob.type;
+      break;
+    }
+  }
+
+  // Activate mole
+  const config = MOLE_TYPES[moleType];
+  const durationMult = 0.86 + Math.random() * 0.26; // 0.86 to 1.12
+  hole.state = 'rising';
+  hole.stateTime = 0;
+  hole.kind = moleType;
+  hole.health = config.health;
+  hole.activeDuration = config.duration * durationMult;
+  hole.moleY = MOLE_RISE_HEIGHT;
+  hole.moleAlpha = 0;
+}
+
+function updateSpawnTimer() {
+  const diff = DIFFICULTY[difficulty];
+  const elapsed = diff.time - timeRemaining;
+  const progress = elapsed / diff.time;
+
+  // Pace changes as game progresses
+  let pace = diff.pace;
+  if (progress > 0.72) {
+    pace = diff.pace * 0.7;
+  } else if (progress > 0.4) {
+    pace = diff.pace * 0.86;
+  }
+
+  // Random interval
+  const minInterval = pace * diff.mult;
+  const maxInterval = (pace + 0.26) * diff.mult;
+  spawnTimer = minInterval + Math.random() * (maxInterval - minInterval);
+}
+
+// ========== INPUT HANDLING ==========
+function handlePointerDown(e) {
+  if (gameState !== 'playing') return;
+
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = (e.clientX - rect.left) * scaleX;
+  const y = (e.clientY - rect.top) * scaleY;
+
+  // Check which mole/hole was clicked (mole body sits above the hole by moleY)
+  let hitHole = null;
+  for (const hole of holes) {
+    const moleCY = hole.y - hole.moleY; // mole center when risen
+    // Mole body: circle of radius ~38 around the mole center
+    const mdx = x - hole.x;
+    const mdy = y - moleCY;
+    if (mdx * mdx + mdy * mdy < 38 * 38) {
+      hitHole = hole;
+      break;
+    }
+    // Hole ellipse (radii 56, ~34, centered 12px below hole center)
+    const dx = x - hole.x;
+    const dy = y - (hole.y + 12);
+    if ((dx * dx) / (56 * 56) + (dy * dy) / (34 * 34) < 1) {
+      hitHole = hole;
+      break;
+    }
+  }
+
+  if (hitHole) {
+    whackMole(hitHole);
+  } else {
+    // Clicked empty space - miss
+    attempts++;
+    combo = 0;
+    showFeedback('Miss!', '#FF6B6B');
+  }
+}
+
+function whackMole(hole) {
+  if (hole.state !== 'up' && hole.state !== 'rising') {
+    // Hit empty hole
+    attempts++;
+    combo = 0;
+    showFeedback('Miss!', '#FF6B6B');
+    return;
+  }
+
+  attempts++;
+  const config = MOLE_TYPES[hole.kind];
+
+  // Reduce health
+  hole.health--;
+
+  if (hole.health > 0) {
+    // Helmet mole - first hit
+    showFeedback('Crack!', '#FFA500');
+    playSound('crack');
+    return;
+  }
+
+  // Mole defeated
+  if (hole.kind === 'bomb') {
+    // Bomb penalty
+    score += config.value;
+    combo = 0;
+    showFeedback('Bomb! -2', '#FF0000');
+    playSound('explosion');
+    screenShake();
+  } else {
+    // Good mole
+    combo++;
+    if (combo > bestCombo) bestCombo = combo;
+    const comboMult = 1 + Math.floor(combo / 4);
+    const points = config.value * comboMult;
+    score += points;
+    hits++;
+
+    // Clock mole special effect
+    if (hole.kind === 'clock') {
+      timeRemaining = Math.min(60, timeRemaining + 3);
+      showFeedback('+3s! ⏰', '#FF6347');
+    } else if (hole.kind === 'gold') {
+      showFeedback('+' + points + '! ✨', '#FFD700');
+    } else {
+      showFeedback('+' + points, '#4CAF50');
+    }
+
+    playSound(hole.kind);
+    createHitParticles(hole.x, hole.y, config.color);
+  }
+
+  // Start hiding
+  hole.state = 'hiding';
+  hole.stateTime = 0;
+}
+
+function handleKeyDown(e) {
+  if (gameState === 'menu') {
+    if (e.key === 'Enter' || e.key === ' ') {
+      startGame();
+    }
+    return;
+  }
+
+  if (gameState === 'result') {
+    if (e.key === 'Enter' || e.key === ' ') {
+      startGame();
+    } else if (e.key === 'Escape') {
+      showMenu();
+    }
+    return;
+  }
+
+  if (gameState !== 'playing') return;
+
+  // Keyboard controls for hole selection
+  if (e.key === 'ArrowLeft') {
+    selectedHole = (selectedHole - 1 + 9) % 9;
+  } else if (e.key === 'ArrowRight') {
+    selectedHole = (selectedHole + 1) % 9;
+  } else if (e.key === 'ArrowUp') {
+    selectedHole = (selectedHole - 3 + 9) % 9;
+  } else if (e.key === 'ArrowDown') {
+    selectedHole = (selectedHole + 3) % 9;
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    whackMole(holes[selectedHole]);
+  }
+}
+
+// ========== VISUAL EFFECTS ==========
+function createHitParticles(x, y, color) {
+  for (let i = 0; i < 14; i++) {
+    const angle = (Math.PI * 2 * i) / 14;
+    const speed = 100 + Math.random() * 100;
+    particles.push({
+      x: x,
+      y: y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 0.95,
+      color: color,
+      size: 4 + Math.random() * 4
+    });
+  }
+}
+
+function screenShake() {
+  // Simple shake effect via canvas transform
+  const shakeIntensity = 0.009;
+  const shakeDuration = 0.18;
+  let shakeTime = 0;
+
+  const shakeInterval = setInterval(() => {
+    shakeTime += 0.016;
+    if (shakeTime >= shakeDuration) {
+      clearInterval(shakeInterval);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      return;
+    }
+
+    const offsetX = (Math.random() - 0.5) * CANVAS_WIDTH * shakeIntensity;
+    const offsetY = (Math.random() - 0.5) * CANVAS_HEIGHT * shakeIntensity;
+    ctx.setTransform(1, 0, 0, 1, offsetX, offsetY);
+  }, 16);
+}
+
+function showFeedback(text, color) {
+  const feedback = document.getElementById('feedback');
+  feedback.textContent = text;
+  feedback.style.color = color;
+  feedback.classList.add('show');
+  feedbackTimer = 0.72;
+}
+
+// ========== AUDIO ==========
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+  return AC;
+}
+function playSound(type) {
+  // Simple synthesized sounds using Web Audio API (shared context — browsers cap how many can exist)
+  const audioCtx = audio();
+  if (!audioCtx) return;
+  const oscillator = audioCtx.createOscillator();
+  const gainNode = audioCtx.createGain();
+
+  oscillator.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+
+  switch(type) {
+    case 'normal':
+      oscillator.frequency.value = 440;
+      gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+      oscillator.start(audioCtx.currentTime);
+      oscillator.stop(audioCtx.currentTime + 0.1);
+      break;
+    case 'gold':
+      oscillator.frequency.value = 880;
+      gainNode.gain.setValueAtTime(0.4, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+      oscillator.start(audioCtx.currentTime);
+      oscillator.stop(audioCtx.currentTime + 0.2);
+      break;
+    case 'helmet':
+    case 'crack':
+      oscillator.frequency.value = 220;
+      oscillator.type = 'square';
+      gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+      oscillator.start(audioCtx.currentTime);
+      oscillator.stop(audioCtx.currentTime + 0.15);
+      break;
+    case 'clock':
+      oscillator.frequency.value = 660;
+      gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+      oscillator.start(audioCtx.currentTime);
+      oscillator.stop(audioCtx.currentTime + 0.3);
+      break;
+    case 'bomb':
+    case 'explosion':
+      oscillator.frequency.value = 100;
+      oscillator.type = 'sawtooth';
+      gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+      oscillator.start(audioCtx.currentTime);
+      oscillator.stop(audioCtx.currentTime + 0.3);
+      break;
+  }
+}
+
+// ========== RENDERING ==========
+function render() {
+  // Clear canvas
+  ctx.fillStyle = '#87CEEB';
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  // Draw sun
+  ctx.fillStyle = '#FFD700';
+  ctx.beginPath();
+  ctx.arc(700, 80, 40, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Draw clouds
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  drawCloud(150, 100);
+  drawCloud(400, 120);
+  drawCloud(600, 90);
+
+  // Draw grass
+  const gradient = ctx.createLinearGradient(0, CANVAS_HEIGHT * 0.6, 0, CANVAS_HEIGHT);
+  gradient.addColorStop(0, '#90EE90');
+  gradient.addColorStop(1, '#228B22');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, CANVAS_HEIGHT * 0.6, CANVAS_WIDTH, CANVAS_HEIGHT * 0.4);
+
+  // Draw holes and moles
+  holes.forEach(hole => {
+    // Draw hole (dark ellipse)
+    ctx.fillStyle = '#654321';
+    ctx.beginPath();
+    ctx.ellipse(hole.x, hole.y + 12, HOLE_RADIUS, HOLE_RADIUS * 0.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Draw mole if active (rises upward from the hole)
+    if (hole.state !== 'idle' && hole.moleAlpha > 0) {
+      ctx.save();
+      ctx.globalAlpha = hole.moleAlpha;
+      drawMole(hole.x, hole.y - hole.moleY, hole.kind, hole.health);
+      ctx.restore();
+    }
+
+    // Draw selection highlight (keyboard mode)
+    if (gameState === 'playing' && hole.index === selectedHole) {
+      ctx.strokeStyle = '#FFD700';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(hole.x, hole.y + 12, HOLE_RADIUS + 5, HOLE_RADIUS * 0.6 + 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  });
+
+  // Draw particles
+  particles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawCloud(x, y) {
+  ctx.beginPath();
+  ctx.arc(x, y, 25, 0, Math.PI * 2);
+  ctx.arc(x + 25, y, 30, 0, Math.PI * 2);
+  ctx.arc(x + 50, y, 25, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawMole(x, y, type, health) {
+  const config = MOLE_TYPES[type];
+
+  // Body (brown circle)
+  ctx.fillStyle = config.color;
+  ctx.beginPath();
+  ctx.arc(x, y, 35, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Belly (lighter circle)
+  ctx.fillStyle = type === 'gold' ? '#FFF8DC' : '#D2B48C';
+  ctx.beginPath();
+  ctx.arc(x, y + 5, 20, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.arc(x - 10, y - 5, 4, 0, Math.PI * 2);
+  ctx.arc(x + 10, y - 5, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Nose
+  ctx.fillStyle = '#FF69B4';
+  ctx.beginPath();
+  ctx.arc(x, y + 5, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Type-specific decorations
+  if (type === 'gold') {
+    // Crown
+    ctx.fillStyle = '#FFD700';
+    ctx.beginPath();
+    ctx.moveTo(x - 15, y - 35);
+    ctx.lineTo(x - 10, y - 45);
+    ctx.lineTo(x - 5, y - 35);
+    ctx.lineTo(x, y - 45);
+    ctx.lineTo(x + 5, y - 35);
+    ctx.lineTo(x + 10, y - 45);
+    ctx.lineTo(x + 15, y - 35);
+    ctx.closePath();
+    ctx.fill();
+
+    // +3 label
+    ctx.fillStyle = '#FFD700';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('+3', x, y - 50);
+  } else if (type === 'helmet') {
+    // Helmet dome
+    ctx.fillStyle = '#4682B4';
+    ctx.beginPath();
+    ctx.arc(x, y - 20, 25, Math.PI, 0);
+    ctx.fill();
+
+    // Helmet brim
+    ctx.fillRect(x - 28, y - 20, 56, 5);
+
+    // Health indicator
+    if (health === 1) {
+      ctx.strokeStyle = '#FF0000';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 15, y - 10);
+      ctx.lineTo(x + 15, y + 10);
+      ctx.stroke();
+    }
+  } else if (type === 'clock') {
+    // Clock face
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath();
+    ctx.arc(x, y - 25, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clock hands
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 25);
+    ctx.lineTo(x, y - 35);
+    ctx.moveTo(x, y - 25);
+    ctx.lineTo(x + 8, y - 25);
+    ctx.stroke();
+
+    // +3s label
+    ctx.fillStyle = '#FF6347';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('+3s', x, y - 45);
+  } else if (type === 'bomb') {
+    // Fuse
+    ctx.strokeStyle = '#8B4513';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 35);
+    ctx.quadraticCurveTo(x + 10, y - 45, x + 5, y - 55);
+    ctx.stroke();
+
+    // Flame
+    ctx.fillStyle = '#FF4500';
+    ctx.beginPath();
+    ctx.arc(x + 5, y - 55, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Evil eyes
+    ctx.fillStyle = '#FF0000';
+    ctx.beginPath();
+    ctx.arc(x - 10, y - 5, 5, 0, Math.PI * 2);
+    ctx.arc(x + 10, y - 5, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// ========== GAME STATE MANAGEMENT ==========
+function startGame() {
+  gameState = 'playing';
+  score = 0;
+  combo = 0;
+  bestCombo = 0;
+  hits = 0;
+  attempts = 0;
+  timeRemaining = DIFFICULTY[difficulty].time;
+  spawnTimer = 0.6;
+  selectedHole = 0;
+
+  // Reset all holes
+  holes.forEach(hole => {
+    hole.state = 'idle';
+    hole.stateTime = 0;
+    hole.kind = null;
+    hole.health = 0;
+    hole.moleY = 0;
+    hole.moleAlpha = 0;
+  });
+
+  particles = [];
+
+  document.getElementById('menu-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'none';
+
+  updateHUD();
+}
+
+function endGame() {
+  gameState = 'result';
+
+  // Calculate stars
+  const stars = Math.min(3, Math.floor(score / 8));
+  const accuracy = attempts > 0 ? Math.round((hits / attempts) * 100) : 100;
+
+  // Show result screen
+  const statsHTML = `
+    <p>Score: ${score}</p>
+    <p>Best Combo: ${bestCombo}</p>
+    <p>Accuracy: ${accuracy}%</p>
+    <p>Stars: ${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</p>
+  `;
+  document.getElementById('result-stats').innerHTML = statsHTML;
+
+  document.getElementById('result-screen').style.display = 'flex';
+}
+
+function showMenu() {
+  gameState = 'menu';
+  document.getElementById('menu-screen').style.display = 'flex';
+  document.getElementById('result-screen').style.display = 'none';
+}
+
+function updateHUD() {
+  document.getElementById('score-display').textContent = 'Score: ' + score;
+  document.getElementById('timer-display').textContent = 'Time: ' + Math.ceil(timeRemaining) + 's';
+  document.getElementById('combo-display').textContent = 'Combo: ' + combo;
+}
+
+// ========== START ==========
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

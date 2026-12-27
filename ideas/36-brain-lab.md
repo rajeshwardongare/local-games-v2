@@ -4,6 +4,8 @@
 
 **Status:** built & complete (2026-12-26) — implemented in `projects/36-brain-lab/index.html` from design v2, then fixed and extended the same day: grade selector 1–8 on the title screen, unlimited paged stages (curated 1–10 + procedural 11+ with solvability checks), and a random multi-board Match Lab. Headless-verified with `tools/bl36_harness.js` (3593 assertions, 0 failures); `node tools/audit.js` clean. Browser playtest pending.
 
+**Physics expansion (2026-12-27):** curated arc grown to 15 levels (+ procedural 16+) — added The 45° Secret (max range, complementary angles), Jupiter Pull (strong gravity), Head Wind (new wind mechanic: horizontal acceleration + slider + streak visuals, also seeded procedurally at tier ≥3), Bounce Twice (energy loss per bounce), Feather & Cannonball (mass independence with zero drag), each with a matching concept card (PC bank now 15). Fixed a latent math-track crash (`const b` reassigned in the subtraction-tiles dedupe loop). Preview-dot scaffolding now grade-scales on curated levels too (dots at grades 1–2; Head Wind keeps them everywhere). Harness: 3672 assertions, 0 failures; audit clean.
+
 ## Pitch
 
 A game for students (roughly ages 8–14) that teaches physics, math, and science through hands-on play instead of lectures. Three subject tracks with progressive levels; a lab-assistant mascot ("Bit") narrates missions and hints in kid-friendly language; visual aids make the invisible visible (trajectory dots, vector arrows, tipping balance scales); and every cleared level flips over an animated **concept card** — icon, one-sentence rule, color-coded formula, real-life example — when curiosity is highest.
@@ -58,8 +60,8 @@ A small CSS/SVG-drawn lab bot (no image files needed): a speech-bubble panel abo
 
 ### Physics — "Launch Lab"
 - Aim-and-fire puzzles: set **angle + power** (later levels add gravity / mass / friction sliders that change per level), launch a projectile, hit a target platform.
-- Teaching arc: flat shots → angled shots → gravity changes → bouncing/walls → multi-target.
-- Concepts taught: projectile motion, gravity, friction, energy, vectors.
+- Teaching arc: flat shots → angled shots → gravity changes → bouncing/walls → multi-target → 45° max-range & complementary angles → strong gravity → wind → multi-bounce energy loss → mass independence.
+- Concepts taught: projectile motion, gravity (weak & strong), friction/drag, wind, energy, vectors, mass vs drag.
 - Intuitive beats: preview dots fade as levels progress (scaffolding removed on purpose — the student must now read the grid themselves); the unit grid and velocity arrow stay forever.
 
 ### Math — "Number Run"

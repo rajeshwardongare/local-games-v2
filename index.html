@@ -34,6 +34,23 @@
     transition:border-color .2s;
   }
   #search:focus{border-color:var(--accent);}
+  /* category chips */
+  #cats{
+    display:flex;gap:8px;flex-wrap:wrap;justify-content:center;
+    width:min(100%,420px);margin-bottom:24px;
+  }
+  #cats button{
+    min-height:44px;padding:8px 16px;border-radius:999px;
+    border:1px solid var(--line);background:var(--card);color:var(--dim);
+    font-size:.85rem;font-family:inherit;font-weight:700;letter-spacing:.03em;
+    cursor:pointer;transition:border-color .15s,color .15s,background .15s;
+  }
+  #cats button:hover{border-color:var(--accent);color:var(--ink);}
+  #cats button.on{
+    background:linear-gradient(135deg,rgba(125,111,240,.25),rgba(224,96,160,.2));
+    border-color:var(--accent);color:var(--ink);
+  }
+  #cats button .cnt{font-weight:400;opacity:.7;margin-left:4px;font-size:.75rem;}
   #search-wrap{position:relative;margin-bottom:24px;}
   #search-wrap::before{
     content:"\1F50D";position:absolute;left:12px;top:50%;transform:translateY(-50%);
@@ -62,6 +79,11 @@
   a.card .name{font-weight:800;font-size:.95rem;letter-spacing:.02em;}
   a.card .genre{font-size:.68rem;color:var(--dim);margin-top:3px;text-transform:uppercase;letter-spacing:.08em;}
   a.card .blurb{font-size:.78rem;line-height:1.4;color:#9a98b0;margin-top:6px;}
+  a.card .mp-badge{
+    position:absolute;top:8px;left:8px;font-size:.6rem;font-weight:800;
+    letter-spacing:.06em;color:#f0a040;border:1px solid rgba(240,160,64,.45);
+    border-radius:999px;padding:2px 7px;background:rgba(240,160,64,.12);
+  }
   /* status dot */
   a.card .dot{
     position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;
@@ -91,11 +113,17 @@
 <body>
 <header>
   <h1>OFFLINE GAMES</h1>
-  <div class="sub">36 self-contained browser games — zero network, zero installs. Open from disk, save in your browser.</div>
+  <div class="sub">40 self-contained browser games — zero network, zero installs. Open from disk, save in your browser.</div>
 </header>
 
 <div id="search-wrap">
   <input id="search" type="text" placeholder="Search games…" autocomplete="off" spellcheck="false">
+</div>
+
+<div id="cats" role="group" aria-label="Filter games by category">
+  <button type="button" class="on" data-cat="all">All<span class="cnt"></span></button>
+  <button type="button" data-cat="single">Single Player<span class="cnt"></span></button>
+  <button type="button" data-cat="multi">Multiplayer<span class="cnt"></span></button>
 </div>
 
 <div id="no-results">No games match that search.</div>
@@ -318,29 +346,33 @@
     <span class="genre">archery · physics</span>
     <span class="blurb">Charge the bow and fight the wind — streaks show the gust, gravity bends every shot. Ring the target: bullseyes pay, five arrows per level, three lives.</span>
   </a>
-  <a class="card" href="projects/32-darts/index.html">
+  <a class="card" data-mp="1" href="projects/32-darts/index.html">
     <span class="dot built"></span>
+    <span class="mp-badge">👥 2P</span>
     <span class="icon">🎯</span>
     <span class="name">Darts</span>
     <span class="genre">arcade · precision</span>
     <span class="blurb">Charge-and-release scoring sim — time the sweet band, bend the dart across rings and doubles. 1P best score or 2-player hot-seat.</span>
   </a>
-  <a class="card" href="projects/33-snakes-ladders/index.html">
+  <a class="card" data-mp="1" href="projects/33-snakes-ladders/index.html">
     <span class="dot built"></span>
+    <span class="mp-badge">👥 2P</span>
     <span class="icon">🪜</span>
     <span class="name">Snakes &amp; Ladders</span>
     <span class="genre">board · dice race</span>
     <span class="blurb">Classic race to 100 on a 3D board — climb real ladders, dodge wavy snakes, roll a 6 to go again. Vs CPU or hot-seat.</span>
   </a>
-  <a class="card" href="projects/34-ludo/index.html">
+  <a class="card" data-mp="1" href="projects/34-ludo/index.html">
     <span class="dot built"></span>
+    <span class="mp-badge">👥 2–4P</span>
     <span class="icon">🎲</span>
     <span class="name">Ludo</span>
     <span class="genre">board · race</span>
     <span class="blurb">Pachisi-style cross-and-track race — release on a 6, capture rivals, finish exactly. 2 or 4 players hot-seat.</span>
   </a>
-  <a class="card" href="projects/35-zenga/index.html">
+  <a class="card" data-mp="1" href="projects/35-zenga/index.html">
     <span class="dot built"></span>
+    <span class="mp-badge">👥 2P</span>
     <span class="icon">🧱</span>
     <span class="name">Zenga</span>
     <span class="genre">dexterity · tower</span>
@@ -353,6 +385,34 @@
     <span class="genre">STEM teaching arcade · grades 1–8</span>
     <span class="blurb">Learn physics, math & science by playing: launch puzzles, number runs, and match labs. Mascot Bit explains every win on an animated concept card — daily challenges, streaks, and a remix sandbox.</span>
   </a>
+  <a class="card" href="projects/37-whack-mole/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🐹</span>
+    <span class="name">Whack-a-Mole</span>
+    <span class="genre">kids learning · reaction</span>
+    <span class="blurb">Tap moles that pop up! Gold moles = 3pts, helmets need 2 hits, clocks add time, bombs penalize. Three difficulty levels, combo system. Ages 3-6.</span>
+  </a>
+  <a class="card" href="projects/38-counting-garden/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🌸</span>
+    <span class="name">Counting Garden</span>
+    <span class="genre">kids learning · math</span>
+    <span class="blurb">Count flowers and solve addition/subtraction with visual aids. Four levels from easy counting to mixed operations. Gentle hints, encouraging feedback. Ages 3-6.</span>
+  </a>
+  <a class="card" href="projects/39-rainbow-blocks/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🌈</span>
+    <span class="name">Rainbow Blocks</span>
+    <span class="genre">kids learning · puzzle</span>
+    <span class="blurb">Kid-friendly Tetris: stack colorful blocks to clear rows. Simplified controls, larger cells, bright colors. Swipe or arrow keys. Builds spatial reasoning. Ages 3-6.</span>
+  </a>
+  <a class="card" href="projects/40-word-garden/index.html">
+    <span class="dot complete"></span>
+    <span class="icon">🌸</span>
+    <span class="name">Word Garden</span>
+    <span class="genre">kids learning · English</span>
+    <span class="blurb">Learn English spelling by growing a garden! Listen to words, choose correct spelling, watch flowers bloom. 3 levels, 48 words. Ages 5-10.</span>
+  </a>
 </div>
 
 <footer>
@@ -363,16 +423,35 @@
 <script>
 (function(){
   var search=document.getElementById("search"),grid=document.getElementById("grid"),noRes=document.getElementById("no-results");
-  var cards=grid.querySelectorAll(".card");
-  search.addEventListener("input",function(){
+  var cards=grid.querySelectorAll(".card"),catBtns=document.querySelectorAll("#cats button");
+  var cat="all";
+  function apply(){
     var q=search.value.toLowerCase().trim(),match=0;
     for(var i=0;i<cards.length;i++){
-      var c=cards[i],t=c.textContent.toLowerCase(),show=!q||t.indexOf(q)>-1;
+      var c=cards[i],t=c.textContent.toLowerCase();
+      var mp=c.getAttribute("data-mp")==="1";
+      var catOk=cat==="all"||(cat==="multi"?mp:!mp);
+      var show=catOk&&(!q||t.indexOf(q)>-1);
       c.style.display=show?"":"none";
       if(show)match++;
     }
     noRes.style.display=match===0?"block":"none";
-  });
+  }
+  // counts on chips: All / Single / Multi
+  var nMulti=0;
+  for(var i=0;i<cards.length;i++){if(cards[i].getAttribute("data-mp")==="1")nMulti++;}
+  var cnts=document.querySelectorAll("#cats .cnt");
+  if(cnts[0])cnts[0].textContent=cards.length;
+  if(cnts[1])cnts[1].textContent=cards.length-nMulti;
+  if(cnts[2])cnts[2].textContent=nMulti;
+  search.addEventListener("input",apply);
+  for(var j=0;j<catBtns.length;j++){
+    catBtns[j].addEventListener("click",function(){
+      cat=this.getAttribute("data-cat");
+      for(var k=0;k<catBtns.length;k++)catBtns[k].classList.toggle("on",catBtns[k]===this);
+      apply();
+    });
+  }
 })();
 </script>
 </body>
