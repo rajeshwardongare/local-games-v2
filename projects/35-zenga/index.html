@@ -37,12 +37,13 @@ const canvas=document.getElementById('cv'),ctx=canvas.getContext('2d');
 const btn1=document.getElementById('btn-1p'),btn2=document.getElementById('btn-2p');
 /* ===== CONSTANTS ===== */
 const CW=640,CH=680,HUD=48;
-const BW=60,BH=20,GAP=6,LVLS=18,COLS=3;
+const BW=60,BH=20,GAP=6,LVLS=18,COLS=3; // doc (ideas/35-zenga.md) says 60×22 — the shipped block is 60×20 (doc deviation, kept as-is)
+const SNAP_CLIENT=12;                   // tap-forgiveness radius in CLIENT px (converted to canvas px per event; input-only, geometry unchanged)
 const TW=COLS*BW+(COLS-1)*GAP;          // tower width 192
 const TX=(CW-TW)/2;                     // tower left 224
 const TBY=CH-64;                        // tower bottom y 616
-const DX=15,DY=-11;                     // pseudo-3D extrusion vector (up & right) — render-only, hit-testing unchanged
-const WOBBLE_MAX=36;
+const DX=15,DY=-11;                     // pseudo-3D extrusion vector (up & right) — render-only. Hit-testing is front-face + SNAP_CLIENT forgiving: the right-face band in the column gap is tappable (F-005); the top face overlaps the block above and can't be hit-tested without stealing its taps.
+const WOBBLE_MAX=36; // NOTE (doc deviation F-004): ideas/35-zenga.md claims "wobble collapse always arrives first (>=36 pulls)" — not true: emptying a level that still has blocks above collapses IMMEDIATELY (see commitPull), so a deliberate low-level strip can end the game in 3 pulls. Wobble collapse usually arrives first unless a level is emptied. Code behaviour is the classic Jenga rule and stays as-is.
 const NAMES=['P1','P2'];
 /* ===== AUDIO (synthesized only) ===== */
 let AC=null;
@@ -73,13 +74,17 @@ const G={
   screen:'menu',mode:'1p',started:false,running:false,
   blocks:null,turn:0,pulls:0,wobble:0,
   phase:'idle',anim:null,fallT:0,fallBlocks:null,
-  sel:{lvl:9,col:1},hover:null,
+  sel:{lvl:9,col:1},hover:null,sway:0,   // sway: last drawn horizontal block offset — keeps cellAt() hit area aligned with the visuals
   wins:[0,0],best:0,
   flashMsg:'',flashColor:'#ffd24d',flashT:0,
   lastTime:0
 };
 /* ===== HELPERS ===== */
 function flash(msg,color){G.flashMsg=msg;G.flashColor=color;G.flashT=1.4;}
+/* F-002 (render-only): readability boost for narrow phones — the canvas CSS width is
+   min(96vw,640px,90vh); below ~480px the small HUD/stability text is bumped ~1.5x so the
+   danger feedback stays legible on a 360px phone. Desktop (>=480px) rendering is unchanged. */
+function uiK(){const w=Math.min(window.innerWidth*0.96,640,window.innerHeight*0.9);return w<480?1.5:1;}
 function initTower(){
   G.blocks=[];
   for(let l=0;l<LVLS;l++){const row=[];for(let c=0;c<COLS;c++)row.push(true);G.blocks.push(row);}
@@ -88,15 +93,34 @@ function topLvl(){for(let l=G.blocks.length-1;l>=0;l--)if(G.blocks[l].some(v=>v)
 function countLevel(l){let n=0;for(let c=0;c<COLS;c++)if(G.blocks[l][c])n++;return n;}
 function anyAbove(l){for(let k=l+1;k<G.blocks.length;k++)if(G.blocks[k].some(v=>v))return true;return false;}
 function blockRect(l,c){return {x:TX+c*(BW+GAP),y:TBY-(l+1)*BH};}
+/* Tap forgiveness (F-001/F-005 — INPUT ONLY: geometry, physics, collapse rules untouched).
+   The strict rect test rejected the 6px column gaps and the whole drawn extrusion overhang,
+   so on a 360px phone the true target (~32x11 CSS px) missed constantly. Now a tap resolves
+   to the block whose FRONT RECT is nearest, within a SNAP_CLIENT-px forgiveness radius
+   (client px converted through the canvas CSS scale, offset by the live sway so the hit area
+   tracks the drawn silhouette). Ties break by center distance — nearest wins, no dead zones.
+   Horizontal bands now cover the gaps AND the right-face overhang; vertically rows stay
+   contiguous 20px bands split at the visual seam (widening them would steal neighbours').
+   Note: per-column effective width is capped by the 66px column pitch (~36 CSS px on a
+   360px phone) — a full 44px is not reachable geometrically with 3 columns in a 192px
+   tower; removing every dead zone is the achievable maximum without touching geometry. */
 function cellAt(mx,my){
-  if(my>TBY||my<TBY-G.blocks.length*BH)return null;
-  const l=Math.floor((TBY-my)/BH);
-  if(l>=G.blocks.length||l<0)return null;
-  const rel=mx-TX;
-  const c=Math.floor(rel/(BW+GAP));
-  if(c<0||c>=COLS)return null;
-  if(rel-c*(BW+GAP)>BW)return null; // inside the gap between blocks
-  return {lvl:l,col:c};
+  if(!G.blocks||!G.blocks.length)return null;
+  const r=canvas.getBoundingClientRect();
+  if(r.width<=0)return null;
+  const rad=SNAP_CLIENT*(canvas.width/r.width);       // forgiveness radius in canvas px
+  let best=null,bcd=Infinity;
+  for(let l=0;l<G.blocks.length;l++){
+    const off=(G.sway||0)*((l+1)/LVLS);               // align hit area with the per-level swayed drawing
+    for(let c=0;c<COLS;c++){
+      const rc=blockRect(l,c),bx=rc.x+off,by=rc.y;
+      const dx=Math.max(bx-mx,0,mx-bx-BW),dy=Math.max(by-my,0,my-by-BH);
+      if(Math.hypot(dx,dy)>rad)continue;              // outside this block's forgiveness band
+      const cd=Math.hypot(mx-bx-BW/2,my-by-BH/2);    // tie-break: nearest center wins
+      if(cd<bcd){bcd=cd;best={lvl:l,col:c};}
+    }
+  }
+  return best;
 }
 function qbez(p0,p1,p2,t){const u=1-t;return {x:u*u*p0.x+2*u*t*p1.x+t*t*p2.x,y:u*u*p0.y+2*u*t*p1.y+t*t*p2.y};}
 /* ===== SCREENS ===== */
@@ -104,7 +128,7 @@ function showMenu(){G.screen='menu';G.started=false;G.running=false;btn1.classLi
 function showOver(){G.screen='over';G.running=false;btn1.classList.add('hidden');btn2.classList.add('hidden');}
 function startGame(mode){
   G.mode=mode;initTower();
-  G.turn=0;G.pulls=0;G.wobble=0;G.phase='idle';G.anim=null;G.fallBlocks=null;G.fallT=0;
+  G.turn=0;G.pulls=0;G.wobble=0;G.phase='idle';G.anim=null;G.fallBlocks=null;G.fallT=0;G.sway=0;
   G.sel={lvl:Math.floor(LVLS/2),col:1};G.hover=null;
   G.wins=[loadNum('zenga_w1',0),loadNum('zenga_w2',0)];G.best=loadNum('zenga_best',0);
   G.screen='play';G.started=true;G.running=true;
@@ -114,7 +138,7 @@ function startGame(mode){
 /* ===== GAME LOGIC ===== */
 function doPull(l,c){
   if(G.screen!=='play'||G.phase!=='idle')return;
-  if(!G.blocks[l][c])return;
+  if(!G.blocks[l][c]){flash('EMPTY — PICK ANOTHER','#ffd24d');return;} // F-006: visible feedback instead of a silent no-op (Space or tap on a pulled-out cell)
   const from=blockRect(l,c);
   const top=Math.max(topLvl(),l+1); // always stack above everything — never a no-op swap
   const to=blockRect(top,c);
@@ -204,7 +228,8 @@ function update(dt){
 }
 /* ===== DRAW ===== */
 /* Pseudo-3D cuboid: lit top face + dark right face + gradient front face, extruded by (DX,DY).
-   Geometry (x,y,BW,BH) and hit-testing are unchanged — this is render-only. */
+   Geometry (x,y,BW,BH) is unchanged — this is render-only. (cellAt()'s tap forgiveness is
+   input-only and sway-aware; see its comment.) */
 function drawBlock(x,y,hovered,isSel){
   // right (shadow) face
   ctx.fillStyle='#0c0c18';
@@ -242,26 +267,28 @@ function drawBlock(x,y,hovered,isSel){
 function draw(now){
   ctx.fillStyle='#0e0e18';ctx.fillRect(0,0,CW,CH);
   ctx.fillStyle='#10101c';ctx.fillRect(0,0,CW,HUD);
-  ctx.font='bold 13px Segoe UI, sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
-  ctx.fillStyle='#9a98b0';ctx.fillText('ZENGA',12,24);
+  const k=uiK();
+  // F-003: watermark moved to bottom-right — the #home-btn pill (top-left, >=44px) used to occlude it
+  ctx.font='bold '+Math.round(13*k)+'px Segoe UI, sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';
+  ctx.fillStyle='#9a98b0';ctx.fillText('ZENGA',CW-12,CH-16);
   ctx.textBaseline='alphabetic';
   if(G.screen==='menu'){
     ctx.font='bold 44px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd24d';
     ctx.fillText('ZENGA',CW/2,220);
-    ctx.font='14px Segoe UI, sans-serif';ctx.fillStyle='#9a98b0';
+    ctx.font=Math.round(14*k)+'px Segoe UI, sans-serif';ctx.fillStyle='#9a98b0';
     ctx.fillText('Pull a block from the tower. Stack it on top. Survive.',CW/2,262);
-    ctx.font='12px Segoe UI, sans-serif';ctx.fillStyle='#7a7890';
+    ctx.font=Math.round(12*k)+'px Segoe UI, sans-serif';ctx.fillStyle='#7a7890';
     ctx.fillText('1P — endurance score · 2P — last player standing wins',CW/2,286);
     ctx.fillText('Click a block to pull it · arrows + Space also work',CW/2,310);
     return;
   }
   // HUD right side: score / wins
-  ctx.font='bold 12px Segoe UI, sans-serif';ctx.textBaseline='middle';
+  ctx.font='bold '+Math.round(12*k)+'px Segoe UI, sans-serif';ctx.textBaseline='middle';
   if(G.mode==='1p'){ctx.textAlign='right';ctx.fillStyle='#7a7890';ctx.fillText('best '+G.best,CW-12,24);}
   else{ctx.textAlign='right';ctx.fillStyle='#7a7890';ctx.fillText('wins '+G.wins[0]+'–'+G.wins[1],CW-12,24);}
   ctx.textBaseline='alphabetic';
   if(G.screen==='play'){
-    ctx.font='bold 14px Segoe UI, sans-serif';ctx.textAlign='center';
+    ctx.font='bold '+Math.round(14*k)+'px Segoe UI, sans-serif';ctx.textAlign='center';
     ctx.fillStyle=G.mode==='1p'?'#44d7ff':(G.turn===0?'#e0455a':'#39ff88');
     ctx.fillText(G.mode==='1p'?'PULLS: '+G.pulls:NAMES[G.turn]+' — PICK',CW/2,30);
   }else{
@@ -270,26 +297,26 @@ function draw(now){
     ctx.font='bold 16px Segoe UI, sans-serif';
     if(G.mode==='1p'){
       ctx.fillStyle='#ffd24d';ctx.fillText(G.pulls+' PULLS SURVIVED',CW/2,250);
-      ctx.font='13px Segoe UI, sans-serif';ctx.fillStyle='#7a7890';ctx.fillText('best: '+G.best,CW/2,276);
+      ctx.font=Math.round(13*k)+'px Segoe UI, sans-serif';ctx.fillStyle='#7a7890';ctx.fillText('best: '+G.best,CW/2,276);
     }else{
       const w=1-G.turn;
       ctx.fillStyle=w===0?'#e0455a':'#39ff88';ctx.fillText(NAMES[w]+' WINS!',CW/2,250);
-      ctx.font='13px Segoe UI, sans-serif';ctx.fillStyle='#7a7890';ctx.fillText('tally  P1 '+G.wins[0]+' – '+G.wins[1]+' P2',CW/2,276);
+      ctx.font=Math.round(13*k)+'px Segoe UI, sans-serif';ctx.fillStyle='#7a7890';ctx.fillText('tally  P1 '+G.wins[0]+' – '+G.wins[1]+' P2',CW/2,276);
     }
-    ctx.font='12px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle='#9a98b0';
+    ctx.font=Math.round(12*k)+'px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle='#9a98b0';
     ctx.fillText('Click or any key — same mode again',CW/2,320);
   }
   if(!G.started)return;
-  // stability bar (play only)
+  // stability bar (play only) — F-002: bar and label scale up ~1.5x on narrow phones (render-only; wobble math untouched)
   if(G.screen==='play'){
     const frac=Math.max(0,1-G.wobble/WOBBLE_MAX);
-    const bx=CW/2-120,by=HUD+8;
-    ctx.font='10px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle='#7a7890';
-    ctx.fillText('STABILITY',CW/2,by+2);
-    ctx.fillStyle='#16162a';ctx.fillRect(bx,by+10,240,8);
+    const bh=Math.round(10*k),bwid=Math.round(260*k),bx=CW/2-bwid/2,by=HUD+16;
+    ctx.font=Math.round(13*k)+'px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle='#7a7890';
+    ctx.fillText('STABILITY',CW/2,by);
+    ctx.fillStyle='#16162a';ctx.fillRect(bx,by+6,bwid,bh);
     ctx.fillStyle=frac>0.6?'#39ff88':frac>0.3?'#ffd24d':'#e0455a';
-    ctx.fillRect(bx,by+10,240*frac,8);
-    ctx.strokeStyle='#2a2a44';ctx.lineWidth=1;ctx.strokeRect(bx+0.5,by+10.5,240,8);
+    ctx.fillRect(bx,by+6,bwid*frac,bh);
+    ctx.strokeStyle='#2a2a44';ctx.lineWidth=1;ctx.strokeRect(bx+0.5,by+6.5,bwid,bh);
   }
   // tower shadow
   ctx.fillStyle='rgba(0,0,0,0.35)';
@@ -311,15 +338,25 @@ function draw(now){
       ctx.restore();
     }
   }else{
-    // standing tower with sway
+    // standing tower with sway (G.sway stored so cellAt()'s hit area tracks the drawn offset)
     const amp=Math.min(8,G.wobble*0.25);
+    const swayBase=Math.sin(now*0.0025)*amp;
+    G.sway=swayBase;
     for(let l=0;l<G.blocks.length;l++)for(let c=0;c<COLS;c++){
       if(!G.blocks[l][c])continue;
       const r=blockRect(l,c);
-      const off=Math.sin(now*0.0025)*amp*((l+1)/LVLS);
+      const off=swayBase*((l+1)/LVLS);
       const hov=G.hover&&G.hover.lvl===l&&G.hover.col===c&&G.phase==='idle';
       const sel=G.sel.lvl===l&&G.sel.col===c&&G.phase==='idle';
       drawBlock(r.x+off,r.y,hov,sel);
+    }
+    // F-006 (render-only): keep the keyboard cursor visible over a pulled-out cell — dashed outline
+    if(G.phase==='idle'&&G.sel.lvl<G.blocks.length&&!G.blocks[G.sel.lvl][G.sel.col]){
+      const r=blockRect(G.sel.lvl,G.sel.col);
+      const off=swayBase*((G.sel.lvl+1)/LVLS);
+      ctx.strokeStyle='#44d7ff';ctx.lineWidth=2;ctx.setLineDash([4,3]);
+      ctx.strokeRect(r.x+off-1.5,r.y-1.5,BW+3,BH+3);
+      ctx.setLineDash([]);
     }
     // block in flight + dashed ghost of its old spot
     if(G.phase==='pull'&&G.anim){
@@ -333,7 +370,7 @@ function draw(now){
   }
   // hint + flash
   if(G.screen==='play'&&G.phase==='idle'){
-    ctx.font='12px Segoe UI, sans-serif';ctx.textAlign='left';ctx.fillStyle='#7a7890';
+    ctx.font=Math.round(12*k)+'px Segoe UI, sans-serif';ctx.textAlign='left';ctx.fillStyle='#7a7890';
     ctx.fillText('Click a block to pull it',12,CH-18);
   }
   if(G.flashT>0){ctx.globalAlpha=Math.min(1,G.flashT);ctx.font='bold 24px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle=G.flashColor;ctx.fillText(G.flashMsg,CW/2,CH-42);ctx.globalAlpha=1;}

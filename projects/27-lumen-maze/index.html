@@ -24,15 +24,17 @@
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
   @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
   #home-btn:hover { background:#7d6ff0; color:#fff; }
+  #pause-btn { position:absolute; bottom:8px; right:8px; z-index:5; width:44px; height:44px; min-height:44px; padding:0; display:flex; align-items:center; justify-content:center; font-size:16px; background:rgba(26,26,44,0.85); }
 </style>
 </head>
 <body>
 <div id="wrap">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
+  <button id="pause-btn" type="button" aria-label="Menu" title="Menu">&#9208;&#65038;</button>
   <canvas id="game" width="608" height="544"></canvas>
   <div id="overlay">
     <h1 id="ov-title">LUMEN MAZE</h1>
-    <div class="sub" id="ov-sub">Eat every lumen-dot. Four wraiths hunt you — power flares turn the hunt around.<br>Arrows / WASD or swipe move · Enter or D start · ESC menu</div>
+    <div class="sub" id="ov-sub">Eat every lumen-dot. Four wraiths hunt you — power flares turn the hunt around.<br>Arrows / WASD or swipe move · Enter or D start · ESC or &#9208;&#65038; menu</div>
     <div class="btnrow" id="ov-btns">
       <button id="btn-play">&#9654; PLAY</button>
       <button id="btn-daily">&#9733; DAILY</button>
@@ -80,7 +82,7 @@ function saveNum(key,v){ try{ localStorage.setItem(key,String(v)); }catch(e){} }
 const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
 const overlay=document.getElementById('overlay'), ovTitle=document.getElementById('ov-title'), ovSub=document.getElementById('ov-sub');
 const ovBtns=document.getElementById('ov-btns'), ovScore=document.getElementById('ov-score'), ovHint=document.getElementById('ov-hint');
-const btnPlay=document.getElementById('btn-play'), btnDaily=document.getElementById('btn-daily');
+const btnPlay=document.getElementById('btn-play'), btnDaily=document.getElementById('btn-daily'), btnPause=document.getElementById('pause-btn');
 
 /* ===== STATE ===== */
 const G={
@@ -234,6 +236,7 @@ function gameOver(){
 /* ===== SCREENS ===== */
 function showMenu(){
   G.screen='menu'; G.running=false;
+  btnPause.style.display='none'; // DOM visibility only — mid-run menu affordance hides with the overlay
   overlay.classList.remove('hidden');
   ovTitle.textContent='LUMEN MAZE'; ovTitle.classList.remove('win');
   ovSub.style.display='block'; ovBtns.style.display='flex';
@@ -256,6 +259,7 @@ function startGame(mode){
   G.best=loadNum('lm_best',0); G.dailyBest=loadNum('lm_daily_'+todayKey(),0);
   setupLevel();
   G.screen='play'; G.running=true;
+  btnPause.style.display='flex';
   overlay.classList.add('hidden');
   ovTitle.classList.remove('win');
   G.lastTime=performance.now();
@@ -401,8 +405,8 @@ function draw(now){
   ctx.fillStyle=hudGrad; ctx.fillRect(0,0,CW,HUD);
   ctx.fillStyle='rgba(125,111,240,0.35)'; ctx.fillRect(0,HUD-1,CW,1);
   ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fillRect(0,HUD,CW,3);
-  ctx.font='bold 15px Segoe UI, sans-serif';
-  ctx.textAlign='left'; ctx.fillStyle='#ffcc00'; ctx.fillText('SCORE '+G.score,12,40);
+  ctx.font='bold 18px Segoe UI, sans-serif'; // 15→18px: legibility at ~0.57 canvas scale on 360px phones (render-only)
+  ctx.textAlign='left'; ctx.fillStyle='#ffcc00'; ctx.fillText('SCORE '+G.score,132,40); // x shifted right of the home pill (~124px wide on desktop) so SCORE is never occluded
   ctx.textAlign='center'; ctx.fillStyle='#7d6ff0'; ctx.fillText('LV '+G.level,CW/2-30,40);
   for(let i=0;i<G.lives;i++){ // lives as little glowing orbs (same positions/radius)
     const lx=CW/2+16+i*20, ly=36;
@@ -411,7 +415,7 @@ function draw(now){
     ctx.beginPath(); ctx.arc(lx,ly,7,0,Math.PI*2); ctx.fillStyle=lg; ctx.fill();
   }
   ctx.textAlign='right'; ctx.fillStyle='#7a7890'; ctx.fillText('BEST '+curBest(),CW-12,40);
-  if(G.mode==='daily'){ ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#7a7890'; ctx.fillText('DAILY RUN',12,56); }
+  if(G.mode==='daily'){ ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#7a7890'; ctx.fillText('DAILY RUN',132,56); } // x clear of the home pill (pill bottom reaches ~y91 internal at phone scale)
   if(G.frightT>0){ ctx.fillStyle='rgba(255,255,255,0.08)'; ctx.fillRect(CW-170,50,150,6); ctx.fillStyle='#44d7ff'; ctx.fillRect(CW-170,50,150*(G.frightT/FRIGHT_TIME),6); }
   // --- decor motes (Math.random only) + vignette + flash ---
   if(!decorT) decorT=now;
@@ -454,6 +458,7 @@ function onKey(e){
 document.addEventListener('keydown',onKey);
 btnPlay.addEventListener('click',function(){ startGame('normal'); });
 btnDaily.addEventListener('click',function(){ startGame('daily'); });
+btnPause.addEventListener('click',function(){ if(G.screen!=='menu') showMenu(); }); // same path as ESC; BUTTON guard in the wrap pointerdown keeps the tap from being swallowed
 /* Touch steering: swipe sets the want direction (client-px threshold, origin resets
    per fired direction so chained swipes steer without lifting; release at window level
    because a mouse drag released off-canvas has no implicit capture). */

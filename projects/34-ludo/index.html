@@ -7,10 +7,11 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:radial-gradient(1100px 700px at 50% 18%, #15152b 0%, #0b0b14 62%);color:#e8e6f0;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
-#wrap{position:relative;width:min(96vw,640px)}
+#wrap{width:min(96vw,640px)}
+#stage{position:relative}
 canvas{display:block;width:100%;height:auto;background:#0e0e18;border-radius:12px;touch-action:none;box-shadow:0 8px 40px rgba(0,0,0,0.6)}
-#home-btn{position:absolute;top:10px;left:10px;z-index:5;color:#9a98b0;font-size:13px;text-decoration:none;padding:10px 14px;border:1px solid #2a2a44;border-radius:8px;background:rgba(14,14,24,0.7)}
-  /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
+#home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;color:#9a98b0;font-size:13px;text-decoration:none;padding:10px 14px;margin:0 0 8px;border:1px solid #2a2a44;border-radius:8px;background:rgba(14,14,24,0.7)}
+  /*mh-b*/ #home-btn{font-size:15px;padding:8px 14px}
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
   @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
 #home-btn:hover{color:#e0455a;border-color:#e0455a}
@@ -28,16 +29,18 @@ canvas{display:block;width:100%;height:auto;background:#0e0e18;border-radius:12p
 <body>
 <div id="wrap">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
+  <div id="stage">
   <canvas id="game" width="640" height="680"></canvas>
   <div id="overlay">
     <h1 id="ov-title">LUDO</h1>
-    <div id="ov-sub">Four tokens each — roll a 6 to release, capture rivals on their way home.<br>First to bring all four tokens home wins.<br>Tap or press Space to roll · moves are chosen automatically</div>
+    <div id="ov-sub">Four tokens each — roll a 6 to release, capture rivals on their way home.<br>First to bring all four tokens home wins — the last step needs the exact roll.<br>Tap or press Space to roll · moves are chosen automatically</div>
     <div id="ov-btns">
       <button id="btn-2p">&#9654; 2 PLAYER</button>
       <button id="btn-4p">&#9876; 4 PLAYER</button>
     </div>
     <div id="ov-score"></div>
     <div id="ov-hint"></div>
+  </div>
   </div>
 </div>
 <script>
@@ -71,11 +74,15 @@ function saveNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
 /* ===== DOM ===== */
 const overlay=document.getElementById('overlay'),ovTitle=document.getElementById('ov-title'),ovSub=document.getElementById('ov-sub'),btn2=document.getElementById('btn-2p'),btn4=document.getElementById('btn-4p'),ovScore=document.getElementById('ov-score'),ovHint=document.getElementById('ov-hint');
 /* ===== STATE ===== */
-const G={screen:'menu',mode:'2p',players:[0,2],turn:0,started:false,running:false,prog:[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]],disp:null,phase:'idle',pendingFace:1,dieFace:1,rollT:0,flick:0,holdT:0,waitT:0,wins:[0,0,0,0],lastTime:0,flashMsg:'',flashColor:'#39ff88',flashT:0};
+const G={screen:'menu',mode:'2p',players:[0,2],turn:0,started:false,running:false,prog:[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]],disp:null,phase:'idle',pendingFace:1,dieFace:1,rollT:0,flick:0,holdT:0,waitT:0,sixRun:0,wins:[0,0,0,0],lastTime:0,flashMsg:'',flashColor:'#39ff88',flashT:0};
 /* ===== HELPERS ===== */
 function flash(msg,color){G.flashMsg=msg;G.flashColor=color||'#39ff88';G.flashT=1.2;}
 function cellPx(x,y){return{x:BX+x*CELL+CELL/2,y:BY+y*CELL+CELL/2};}
 function sameCell(a,b){return a[0]===b[0]&&a[1]===b[1];}
+// Safe-cell rule as implemented: ALL FOUR start cells are universally safe — a token on any
+// START cell cannot be captured by anyone, regardless of whose start it is (classic Ludo).
+// Note: ideas/34-ludo.md says "landing on your OWN start cell is safe" elsewhere; the doc
+// contradicts itself (its own later line matches this code). Code is intentionally unchanged.
 function isSafeCell(cell){for(const s of START)if(sameCell(TRACK[s],cell))return true;return false;}
 function tokenCell(p,i){
   const pr=G.prog[p][i];
@@ -91,10 +98,10 @@ function showMenu(){
   G.screen='menu';G.running=false;
   overlay.classList.remove('hide');
   ovTitle.textContent='LUDO';
-  ovSub.innerHTML='Four tokens each — roll a 6 to release, capture rivals on their way home.<br>First to bring all four tokens home wins.<br>Tap or press Space to roll · moves are chosen automatically';
+  ovSub.innerHTML='Four tokens each — roll a 6 to release, capture rivals on their way home.<br>First to bring all four tokens home wins — the last step needs the exact roll.<br>Tap or press Space to roll · moves are chosen automatically';
   btn2.style.display='';btn4.style.display='';
   ovScore.style.display='';ovScore.textContent=winsLine();
-  ovHint.textContent='Enter — 2 player · 2 — 4 player hot-seat';
+  ovHint.textContent='Tap 2 PLAYER or 4 PLAYER to start · keyboard: Enter / 2';
 }
 function showOver(title){
   G.screen='over';G.running=false;
@@ -103,12 +110,12 @@ function showOver(title){
   ovSub.innerHTML='All four tokens brought home.<br>Run it back — the dice don\'t remember.';
   btn2.style.display='none';btn4.style.display='none';
   ovScore.style.display='';ovScore.textContent=winsLine();
-  ovHint.textContent='Any key — replay · ESC — menu';
+  ovHint.textContent='Tap anywhere or any key — replay · ESC — menu';
 }
 function startGame(mode){
   G.mode=mode;
   G.players=mode==='2p'?[0,2]:[0,1,2,3];
-  G.turn=0;G.phase='idle';
+  G.turn=0;G.phase='idle';G.sixRun=0;
   for(let p=0;p<4;p++)for(let i=0;i<4;i++)G.prog[p][i]=-1;
   initDisp();
   for(let p=0;p<4;p++)G.wins[p]=loadNum('ludo_w'+p,0);
@@ -149,7 +156,12 @@ function doRoll(){
 function resolve(roll){
   const p=G.players[G.turn];
   const list=legalMoves(p,roll);
-  if(!list.length){flash('NO MOVE','#e0455a');G.phase='wait';G.waitT=0.7;return;}
+  if(!list.length){
+    // explain the block: a home-column token whose roll overshoots the finish needs the EXACT roll
+    let exact=false;
+    for(let i=0;i<4;i++){const pr=G.prog[p][i];if(pr>=56&&pr<62&&pr+roll>62)exact=true;}
+    flash(exact?'NEEDS EXACT ROLL':'NO MOVE','#e0455a');G.phase='wait';G.waitT=0.7;return;
+  }
   const m=pickMove(p,roll,list);
   applyMove(p,m);
   G.phase='hold';G.holdT=0.45;
@@ -212,10 +224,16 @@ function afterMove(){
   let done=true;
   for(let i=0;i<4;i++)if(G.prog[p][i]!==62)done=false;
   if(done){winGame(p);return;}
-  if(G.pendingFace===6){flash(NAMES[p]+' — SIX, ROLL AGAIN',COLORS[p]);G.phase='idle';return;}
+  if(G.pendingFace===6){
+    // classic cap: three consecutive sixes forfeits the turn (bounds hot-seat runs; no RNG change)
+    G.sixRun++;
+    if(G.sixRun>=3){G.sixRun=0;flash('THREE SIXES — PASS','#e0455a');G.phase='wait';G.waitT=0.9;return;}
+    flash(NAMES[p]+' — SIX, ROLL AGAIN',COLORS[p]);G.phase='idle';return;
+  }
   afterTurn();
 }
 function afterTurn(){
+  G.sixRun=0;
   G.turn=(G.turn+1)%G.players.length;
   flash(NAMES[G.players[G.turn]]+' — ROLL',COLORS[G.players[G.turn]]);
   G.phase='idle';
@@ -379,13 +397,15 @@ function draw(now){
   if(!vigGrad){vigGrad=ctx.createRadialGradient(CW/2,CH/2,CH*0.34,CW/2,CH/2,CH*0.75);
     vigGrad.addColorStop(0,'rgba(0,0,0,0)');vigGrad.addColorStop(1,'rgba(0,0,0,0.30)');}
   ctx.fillStyle=vigGrad;ctx.fillRect(0,0,CW,CH);
-  // HUD: per-player beveled chips (home count), turn name, wins — active player's chip pulses in team colour
-  ctx.font='bold 12px Segoe UI, sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
-  let hx=12;
+  // HUD: per-player beveled chips (home count) left; turn name + wins stacked top-right (no centre collision in 4P).
+  // ts scales HUD text/geometry with the CSS down-scale so 360px phones stay legible (render-only).
+  const ts=Math.min(1.75,Math.max(1,CW/Math.min(0.96*window.innerWidth,CW)));
+  ctx.font='bold '+(12*ts)+'px Segoe UI, sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+  let hx=12;const chw=30+26*ts;
   for(const p of G.players){
     let h=0;for(let i=0;i<4;i++)if(G.prog[p][i]===62)h++;
     const active=(G.screen==='play'&&p===G.players[G.turn]);
-    rr(hx-6,9,58,30,8);
+    rr(hx-6,9,chw,30,8);
     ctx.fillStyle=active?'rgba(255,255,255,0.07)':'rgba(255,255,255,0.03)';ctx.fill();
     ctx.strokeStyle=active?rgba(COLORS[p],0.35+0.45*pulse):'rgba(255,255,255,0.08)';
     ctx.lineWidth=active?1.5:1;ctx.stroke();
@@ -394,17 +414,17 @@ function draw(now){
     ctx.fillStyle=cg;ctx.beginPath();ctx.arc(hx+6,24,6,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='rgba(0,0,0,0.5)';ctx.lineWidth=1;ctx.stroke();
     ctx.fillStyle='#e8e6f0';ctx.fillText(h+'/4',hx+16,24);
-    hx+=64;
+    hx+=chw+8;
   }
   ctx.textBaseline='alphabetic';
-  ctx.font='bold 14px Segoe UI, sans-serif';ctx.textAlign='center';
+  ctx.font='bold '+(14*ts)+'px Segoe UI, sans-serif';ctx.textAlign='right';
   ctx.save();
   ctx.shadowColor=rgba(COLORS[G.players[G.turn]],0.8);ctx.shadowBlur=8;
   ctx.fillStyle=COLORS[G.players[G.turn]];
-  ctx.fillText(NAMES[G.players[G.turn]]+(G.screen==='play'?' — ROLL':''),CW/2,30);
+  ctx.fillText(NAMES[G.players[G.turn]]+(G.screen==='play'?' — ROLL':''),CW-12,21);
   ctx.restore();
-  ctx.font='11px Segoe UI, sans-serif';ctx.textAlign='right';ctx.fillStyle='#7a7890';
-  ctx.fillText('wins '+G.players.map(p=>G.wins[p]).join('–'),CW-12,30);
+  ctx.font=(11*ts)+'px Segoe UI, sans-serif';ctx.textAlign='right';ctx.fillStyle='#7a7890';
+  ctx.fillText('wins '+G.players.map(p=>G.wins[p]).join('–'),CW-12,42);
   // dice (bottom-right, 3D cube) + soft team-colour halo & pulsing hint when a roll is awaited (affordance — tap boxes unchanged)
   const rollable=(G.screen==='play'&&G.phase==='idle');
   if(rollable){
@@ -416,7 +436,7 @@ function draw(now){
   }
   drawDie(CW-92,CH-66,G.dieFace);
   if(rollable){
-    ctx.font='12px Segoe UI, sans-serif';ctx.textAlign='left';
+    ctx.font=(12*ts)+'px Segoe UI, sans-serif';ctx.textAlign='left';
     ctx.fillStyle='rgba(122,120,144,'+(0.65+0.35*pulse)+')';
     ctx.fillText('Tap or press Space to roll',12,CH-18);
   }
@@ -448,8 +468,8 @@ btn2.addEventListener('click',function(){startGame('2p');});
 btn4.addEventListener('click',function(){startGame('4p');});
 document.getElementById('wrap').addEventListener('pointerdown',function(e){
   if(e.target.tagName==='BUTTON'||e.target.tagName==='A')return; // home link navigates on its own
-  if(G.screen==='menu')startGame('2p');
-  else if(G.screen==='over')startGame(G.mode);
+  // menu: no tap-anywhere-to-start — mode choice must be explicit (2P/4P buttons), so a near-miss tap can't pick the wrong mode
+  if(G.screen==='over')startGame(G.mode);
 });
 /* ===== INIT ===== */
 for(let p=0;p<4;p++)G.wins[p]=loadNum('ludo_w'+p,0);

@@ -25,15 +25,22 @@
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
   @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
   #home-btn:hover { background:#7d6ff0; color:#fff; }
+  #playtools { display:none; gap:10px; justify-content:center; margin-top:10px; }
+  #playtools.show { display:flex; }
+  #playtools button { min-width:44px; min-height:44px; padding:10px 18px; }
 </style>
 </head>
 <body>
 <div id="wrap">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <canvas id="game" width="560" height="600"></canvas>
+  <div id="playtools">
+    <button id="btn-restart" title="Regenerate level (R)" aria-label="Regenerate level">&#10227; Restart</button>
+    <button id="btn-menu" title="Menu (ESC)" aria-label="Open menu">&#9776; Menu</button>
+  </div>
   <div id="overlay">
     <h1 id="ov-title">CIRCUIT FLOW</h1>
-    <div class="sub" id="ov-sub">Rotate the wires until current reaches every node.<br>Click a pipe to turn it · right-click turns back · ESC menu</div>
+    <div class="sub" id="ov-sub">Rotate the wires until current reaches every node.<br>Tap a pipe to turn it · hold to turn it back</div>
     <div class="btnrow" id="ov-btns">
       <button id="btn-play">&#9654; PLAY</button>
       <button id="btn-daily">DAILY</button>
@@ -46,7 +53,7 @@
 <script>
 'use strict';
 /* ===== CONSTANTS ===== */
-const CW=560, CH=600, CELL=64, HUD=60;
+const CW=560, CH=600, CELL=72, HUD=60; // CELL=72: 7×7 board (504px) still fits; tiles render ≥44px on a 360px phone — hitTile derives from CELL, so hit-testing scales with it
 const BIT_U=1, BIT_R=2, BIT_D=4, BIT_L=8;
 const DIRS=[{dx:0,dy:-1,bit:BIT_U,opp:BIT_D},{dx:1,dy:0,bit:BIT_R,opp:BIT_L},{dx:0,dy:1,bit:BIT_D,opp:BIT_U},{dx:-1,dy:0,bit:BIT_L,opp:BIT_R}];
 function rotMask(m,k){ for(let i=0;i<k;i++){ m=((m<<1)|(m>>3))&15; } return m; }
@@ -81,6 +88,7 @@ const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
 const overlay=document.getElementById('overlay'), ovTitle=document.getElementById('ov-title'), ovSub=document.getElementById('ov-sub');
 const ovBtns=document.getElementById('ov-btns'), ovScore=document.getElementById('ov-score'), ovStars=document.getElementById('ov-stars'), ovHint=document.getElementById('ov-hint');
 const btnPlay=document.getElementById('btn-play'), btnDaily=document.getElementById('btn-daily');
+const playtools=document.getElementById('playtools'), btnRestart=document.getElementById('btn-restart'), btnMenu=document.getElementById('btn-menu');
 
 /* ===== STATE ===== */
 const G={
@@ -211,14 +219,14 @@ function winLevel(){
   G.screen='over';
   if(G.mode==='daily'){
     if(st>G.dailyStars){ G.dailyStars=st; saveNum('cf_daily_'+todayKey(),G.dailyStars); }
-    showOver('CIRCUIT COMPLETE',st,'Daily run · '+G.moves+' moves · par '+G.par,'Press any key for menu');
+    showOver('CIRCUIT COMPLETE',st,'Daily run · '+G.moves+' moves · par '+G.par,'Tap or press any key for menu');
     sfx.win();
   }else{
     const idx=G.level-1;
     const prev=G.stars.length>idx?G.stars[idx]:0;
     if(st>prev){ G.stars[idx]=st; saveStars(); }
     saveNum('cf_level',G.level+1);
-    showOver('CIRCUIT COMPLETE',st,'Level '+G.level+' solved · '+G.moves+' moves · par '+G.par,'Press any key for next level');
+    showOver('CIRCUIT COMPLETE',st,'Level '+G.level+' solved · '+G.moves+' moves · par '+G.par,'Tap or press any key for next level');
     sfx.win();
   }
 }
@@ -237,6 +245,8 @@ function startGame(mode){
   setupLevel(G.level);
   G.screen='play';
   overlay.classList.add('hidden');
+  playtools.classList.add('show');
+  btnRestart.style.display=(mode==='daily')?'none':''; // R is normal-mode-only; keep parity
   sfx.chirp();
 }
 /* ===== SCREENS ===== */
@@ -244,11 +254,12 @@ function showMenu(){
   G.screen='menu';
   ovTitle.textContent='CIRCUIT FLOW'; ovTitle.classList.remove('win');
   ovSub.style.display='';
-  ovSub.innerHTML='Rotate the wires until current reaches every node.<br>Click a pipe to turn it · right-click turns back · ESC menu';
+  ovSub.innerHTML='Rotate the wires until current reaches every node.<br>Tap a pipe to turn it · hold to turn it back';
   ovBtns.style.display='flex';
   ovScore.style.display='none'; ovStars.style.display='none'; ovHint.style.display='none';
   const solved=G.stars.filter(function(s){return s>0;}).length;
   if(G.cols>0){ ovScore.textContent='Level '+G.level+' · '+solved+' circuit'+(solved===1?'':'s')+' solved'; ovScore.style.display=''; }
+  playtools.classList.remove('show');
   overlay.classList.remove('hidden');
 }
 function showOver(title,stars,line,hint){
@@ -258,6 +269,7 @@ function showOver(title,stars,line,hint){
   let s=''; for(let i=0;i<3;i++) s+=i<stars?'★':'☆';
   ovStars.textContent=s; ovStars.style.display='';
   ovHint.textContent=hint; ovHint.style.display='';
+  playtools.classList.remove('show');
   overlay.classList.remove('hidden');
 }
 
@@ -281,11 +293,28 @@ function hitTile(e){
   return cy*G.cols+cx;
 }
 canvas.addEventListener('click',function(e){
+  if(lpFired){ lpFired=false; return; } // long-press already rotated — swallow the trailing tap
   if(suppressClick){ suppressClick=false; return; }
   if(G.screen!=='play') return;
   const idx=hitTile(e);
   if(idx>=0&&G.type[idx]==='pipe') rotateTile(idx,1);
 });
+/* long-press = turn back (touch path for right-click) */
+let lpTimer=0, lpFired=false, lpX=0, lpY=0;
+function lpCancel(){ clearTimeout(lpTimer); }
+canvas.addEventListener('pointerdown',function(e){
+  if(e.button>0||G.screen!=='play') return;
+  lpFired=false; lpX=e.clientX; lpY=e.clientY;
+  clearTimeout(lpTimer);
+  lpTimer=setTimeout(function(){
+    lpFired=true;
+    const idx=hitTile({clientX:lpX,clientY:lpY});
+    if(idx>=0&&G.type[idx]==='pipe') rotateTile(idx,-1);
+  },500);
+});
+canvas.addEventListener('pointerup',lpCancel);
+canvas.addEventListener('pointercancel',lpCancel);
+canvas.addEventListener('pointermove',function(e){ if(lpTimer&&(Math.abs(e.clientX-lpX)>12||Math.abs(e.clientY-lpY)>12)) lpCancel(); });
 canvas.addEventListener('contextmenu',function(e){
   e.preventDefault();
   if(suppressClick){ suppressClick=false; return; }
@@ -311,10 +340,10 @@ function draw(now){
   ctx.fillStyle=bgGrad; ctx.fillRect(0,0,CW,CH);
   ctx.textBaseline='middle';
   ctx.font='13px Segoe UI, sans-serif'; ctx.fillStyle='#9a98b0';
-  ctx.fillText('LEVEL '+G.level,12,24);
+  ctx.fillText('LEVEL '+G.level,120,24); // x=120 clears the absolute-positioned home pill over the canvas corner
   ctx.fillText('MOVES '+G.moves+'  ·  PAR '+G.par,CW/2-70,24);
   ctx.fillText('LINKED '+G.sinksReached+'/'+G.sinks.length,CW-140,24);
-  if(G.mode==='daily'){ ctx.fillStyle='#ffd24d'; ctx.font='11px Segoe UI, sans-serif'; ctx.fillText('DAILY RUN',12,46); }
+  if(G.mode==='daily'){ ctx.fillStyle='#ffd24d'; ctx.font='11px Segoe UI, sans-serif'; ctx.fillText('DAILY RUN',120,46); }
   const ox=(CW-G.cols*CELL)/2, oy=HUD+16; // same origin as hitTile — unchanged
   const bw=G.cols*CELL, bh=G.rows*CELL;
   const FX=ox-8, FY=oy-8, FW=bw+16, FH=bh+16;
@@ -440,7 +469,7 @@ document.addEventListener('keydown',function(e){
     if(!e.repeat){
       e.preventDefault();
       if(G.mode==='daily'){ showMenu(); }
-      else{ G.level++; setupLevel(G.level); G.screen='play'; overlay.classList.add('hidden'); sfx.chirp(); }
+      else{ G.level++; setupLevel(G.level); G.screen='play'; overlay.classList.add('hidden'); playtools.classList.add('show'); btnRestart.style.display=(G.mode==='daily')?'none':''; sfx.chirp(); }
     }
   }else if(G.screen==='play'){
     if(e.code==='KeyR'&&G.mode==='normal'&&!e.repeat){ e.preventDefault(); setupLevel(G.level); sfx.chirp(); }
@@ -449,6 +478,8 @@ document.addEventListener('keydown',function(e){
 });
 btnPlay.addEventListener('click',function(){ startGame('normal'); });
 btnDaily.addEventListener('click',function(){ startGame('daily'); });
+btnRestart.addEventListener('click',function(){ if(G.screen==='play'&&G.mode==='normal'){ setupLevel(G.level); sfx.chirp(); } }); // touch parity for KeyR
+btnMenu.addEventListener('click',function(){ if(G.screen==='play') showMenu(); }); // touch parity for Escape
 const wrap=document.getElementById('wrap');
 wrap.addEventListener('pointerdown',function(e){
   if(e.target.tagName==='BUTTON'||e.target.tagName==='A') return; // don't swallow overlay button or home-link clicks
@@ -456,7 +487,7 @@ wrap.addEventListener('pointerdown',function(e){
   else if(G.screen==='over'){
     suppressClick=true;
     if(G.mode==='daily'){ showMenu(); }
-    else{ G.level++; setupLevel(G.level); G.screen='play'; overlay.classList.add('hidden'); }
+    else{ G.level++; setupLevel(G.level); G.screen='play'; overlay.classList.add('hidden'); playtools.classList.add('show'); btnRestart.style.display=(G.mode==='daily')?'none':''; }
   }
 });
 

@@ -11,8 +11,7 @@ body{
   font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
   display:flex;flex-direction:column;align-items:center;
   min-height:100vh;padding:16px;
-  touch-action:none;
-  overflow:hidden;
+  touch-action:pan-y; /* da3ef99 pattern: vertical panning keeps landscape content below the fold reachable */
 }
 #home-btn{
   position:fixed;top:12px;left:12px;
@@ -30,6 +29,36 @@ body{
   display:flex;align-items:center;
 }
 #home-btn:hover{background:#7d6ff0;color:#fff;transform:scale(1.05);}
+#pause-btn{
+  position:fixed;top:12px;right:12px;
+  background:rgba(255,255,255,0.9);
+  border:2px solid #7d6ff0;
+  border-radius:999px;
+  font-size:1.2rem;
+  color:#7d6ff0;
+  font-weight:700;
+  z-index:1000;
+  min-height:44px;min-width:44px;
+  display:none;align-items:center;justify-content:center;
+  cursor:pointer;
+}
+#pause-screen{
+  position:fixed;
+  top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,0.85);
+  display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:20px;
+  z-index:900;
+}
+#pause-screen h1{
+  font-size:3rem;
+  background:linear-gradient(135deg,#FFD700,#FFA500);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  text-align:center;
+}
 #game-container{
   position:relative;
   width:min(96vw,800px);
@@ -140,6 +169,7 @@ canvas{
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>
+<button id="pause-btn" aria-label="Pause">⏸</button>
 
 <div id="game-container">
   <canvas id="gameCanvas"></canvas>
@@ -169,6 +199,7 @@ canvas{
     <button class="diff-btn selected" data-diff="normal">Normal (45s)</button>
     <button class="diff-btn" data-diff="hard">Hard (35s)</button>
   </div>
+  <div class="stats" id="best-line"></div>
   <button class="btn" id="start-btn">Start Game</button>
 </div>
 
@@ -177,6 +208,12 @@ canvas{
   <div class="stats" id="result-stats"></div>
   <button class="btn" id="replay-btn">Play Again</button>
   <button class="btn" id="menu-btn">Main Menu</button>
+</div>
+
+<div id="pause-screen">
+  <h1>⏸ Paused</h1>
+  <button class="btn" id="resume-btn">Resume</button>
+  <button class="btn" id="pause-menu-btn">Main Menu</button>
 </div>
 
 <script>
@@ -234,6 +271,15 @@ let feedbackTimer = 0;
 let lastTime = 0;
 let selectedHole = 0; // keyboard selection
 
+// ---------- guarded storage (house pattern: CLAUDE.md "Guarded storage") ----------
+function loadNum(k,d){try{const v=+(localStorage.getItem(k)||0);return Number.isFinite(v)&&v>=0?v:d;}catch(e){return d;}}
+function putNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
+function bestKey(){return 'wm_best_'+difficulty;}
+function showBest(){
+  const el=document.getElementById('best-line');
+  if(el)el.textContent='Best ('+difficulty.charAt(0).toUpperCase()+difficulty.slice(1)+'): '+loadNum(bestKey(),0);
+}
+
 // ========== INITIALIZATION ==========
 function init() {
   canvas = document.getElementById('gameCanvas');
@@ -270,14 +316,25 @@ function init() {
   document.getElementById('replay-btn').addEventListener('click', startGame);
   document.getElementById('menu-btn').addEventListener('click', showMenu);
 
+  // Pause controls (F-003): fixed 44px pill + overlay buttons, same state path as ESC/P
+  document.getElementById('pause-btn').addEventListener('click', () => {
+    if (gameState === 'playing') setPaused(true);
+    else if (gameState === 'paused') setPaused(false);
+  });
+  document.getElementById('resume-btn').addEventListener('click', () => setPaused(false));
+  document.getElementById('pause-menu-btn').addEventListener('click', () => { setPaused(false); showMenu(); });
+
   // Difficulty selection
   document.querySelectorAll('.diff-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
       e.target.classList.add('selected');
       difficulty = e.target.dataset.diff;
+      showBest();
     });
   });
+
+  showBest();
 
   // Start game loop
   requestAnimationFrame(gameLoop);
@@ -436,9 +493,12 @@ function handlePointerDown(e) {
   const x = (e.clientX - rect.left) * scaleX;
   const y = (e.clientY - rect.top) * scaleY;
 
-  // Check which mole/hole was clicked (mole body sits above the hole by moleY)
+  // Two-pass hit test (F-001): risen mole bodies are drawn ON TOP of hole ellipses,
+  // so test them first — and only for active states, so idle holes never contribute
+  // a phantom body circle (moleY stays stale after hiding; never-spawned holes sit at moleY=0).
   let hitHole = null;
   for (const hole of holes) {
+    if (hole.state !== 'rising' && hole.state !== 'up') continue;
     const moleCY = hole.y - hole.moleY; // mole center when risen
     // Mole body: circle of radius ~38 around the mole center
     const mdx = x - hole.x;
@@ -447,12 +507,16 @@ function handlePointerDown(e) {
       hitHole = hole;
       break;
     }
-    // Hole ellipse (radii 56, ~34, centered 12px below hole center)
-    const dx = x - hole.x;
-    const dy = y - (hole.y + 12);
-    if ((dx * dx) / (56 * 56) + (dy * dy) / (34 * 34) < 1) {
-      hitHole = hole;
-      break;
+  }
+  if (!hitHole) {
+    for (const hole of holes) {
+      // Hole ellipse (radii 56, ~34, centered 12px below hole center)
+      const dx = x - hole.x;
+      const dy = y - (hole.y + 12);
+      if ((dx * dx) / (56 * 56) + (dy * dy) / (34 * 34) < 1) {
+        hitHole = hole;
+        break;
+      }
     }
   }
 
@@ -541,7 +605,20 @@ function handleKeyDown(e) {
     return;
   }
 
+  if (gameState === 'paused') {
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P' || e.key === 'Enter' || e.key === ' ') {
+      setPaused(false);
+    }
+    return;
+  }
+
   if (gameState !== 'playing') return;
+
+  // Pause — ESC/P as promised by the doc (F-003); update() is skipped while paused
+  if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+    setPaused(true);
+    return;
+  }
 
   // Keyboard controls for hole selection
   if (e.key === 'ArrowLeft') {
@@ -875,16 +952,25 @@ function startGame() {
 
   document.getElementById('menu-screen').style.display = 'none';
   document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('pause-screen').style.display = 'none';
+  document.getElementById('pause-btn').style.display = 'flex';
 
   updateHUD();
 }
 
 function endGame() {
   gameState = 'result';
+  document.getElementById('pause-btn').style.display = 'none';
+  document.getElementById('pause-screen').style.display = 'none';
 
   // Calculate stars
   const stars = Math.min(3, Math.floor(score / 8));
   const accuracy = attempts > 0 ? Math.round((hits / attempts) * 100) : 100;
+
+  // Per-difficulty high score, guarded (F-002 — the doc's storage promise)
+  const prevBest = loadNum(bestKey(), 0);
+  const newBest = score > prevBest;
+  if (newBest) putNum(bestKey(), score);
 
   // Show result screen
   const statsHTML = `
@@ -892,6 +978,7 @@ function endGame() {
     <p>Best Combo: ${bestCombo}</p>
     <p>Accuracy: ${accuracy}%</p>
     <p>Stars: ${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</p>
+    <p>Best (${difficulty}): ${Math.max(prevBest, score)}${newBest ? ' — New best! 🎉' : ''}</p>
   `;
   document.getElementById('result-stats').innerHTML = statsHTML;
 
@@ -902,6 +989,16 @@ function showMenu() {
   gameState = 'menu';
   document.getElementById('menu-screen').style.display = 'flex';
   document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('pause-screen').style.display = 'none';
+  document.getElementById('pause-btn').style.display = 'none';
+  showBest();
+}
+
+function setPaused(p) {
+  if (p && gameState !== 'playing') return;
+  if (!p && gameState !== 'paused') return;
+  gameState = p ? 'paused' : 'playing';
+  document.getElementById('pause-screen').style.display = p ? 'flex' : 'none';
 }
 
 function updateHUD() {

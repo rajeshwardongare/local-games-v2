@@ -11,7 +11,7 @@ body{
   font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
   display:flex;flex-direction:column;align-items:center;
   min-height:100vh;padding:16px;
-  touch-action:none;
+  touch-action:pan-y; /* da3ef99 pattern: page can pan in landscape; canvas keeps touch-action:none */
 }
 #home-btn{
   position:fixed;top:12px;left:12px;
@@ -40,6 +40,7 @@ canvas{
   border-radius:16px;
   box-shadow:0 8px 32px rgba(0,0,0,0.2);
   background:#fff;
+  touch-action:none; /* gestures on the board never scroll the page */
 }
 #ui-overlay{
   position:absolute;
@@ -114,6 +115,28 @@ h1{
   color:#333;
   pointer-events:none;
 }
+#touch-controls{
+  position:fixed;
+  bottom:10px;left:50%;
+  transform:translateX(-50%);
+  display:none;
+  gap:10px;
+  z-index:900;
+}
+#touch-controls button{
+  min-width:48px;min-height:48px;
+  font-size:1.3rem;
+  border:2px solid #2196F3;
+  border-radius:14px;
+  background:rgba(255,255,255,0.92);
+  color:#2196F3;
+  font-weight:700;
+  cursor:pointer;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#touch-controls button:active{background:#2196F3;color:#fff;}
 @media(max-width:640px){
   #home-btn span{display:none;}
   #home-btn::before{content:"🏠";}
@@ -138,6 +161,13 @@ h1{
   <div id="controls-hint">← → Move | ↑ Rotate | ↓ Drop</div>
 </div>
 
+<div id="touch-controls">
+  <button id="tb-left" aria-label="Move left">◀</button>
+  <button id="tb-right" aria-label="Move right">▶</button>
+  <button id="tb-rot" aria-label="Rotate">⟳</button>
+  <button id="tb-drop" aria-label="Drop">⬇</button>
+</div>
+
 <div id="tutorial-screen">
   <h1>🌈 Rainbow Blocks</h1>
   <div class="instructions">
@@ -156,6 +186,7 @@ h1{
 
 <div id="menu-screen" style="display:none;">
   <h1>🌈 Rainbow Blocks</h1>
+  <div class="stats" id="best-line"></div>
   <button class="btn" id="play-btn">Play Game</button>
 </div>
 
@@ -231,6 +262,17 @@ let lastTime = 0;
 let touchStartX = 0;
 let touchStartY = 0;
 let touchStartTime = 0;
+let gestureActive = false; // a canvas-originated gesture is in flight (F-002)
+let flashRows = []; // render-only line-clear flash {y, t} (F-003)
+const FLASH_DURATION = 0.2;
+
+// ---------- guarded storage (house pattern: CLAUDE.md "Guarded storage") ----------
+function loadNum(k,d){try{const v=+(localStorage.getItem(k)||0);return Number.isFinite(v)&&v>=0?v:d;}catch(e){return d;}}
+function putNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
+function showBest(){
+  const el=document.getElementById('best-line');
+  if(el)el.textContent='Best (lines cleared): '+loadNum('rb_best_lines',0);
+}
 
 // ========== INITIALIZATION ==========
 function init() {
@@ -250,7 +292,11 @@ function init() {
   // Event listeners
   canvas.addEventListener('pointerdown', handlePointerDown);
   canvas.addEventListener('pointermove', handlePointerMove);
-  canvas.addEventListener('pointerup', handlePointerUp);
+  // F-002: release tracking at window level — a drag started on the canvas and
+  // released outside it (mouse has no implicit capture), or a browser-cancelled
+  // touch, must still end/reset the gesture instead of leaving stale state.
+  window.addEventListener('pointerup', handlePointerUp);
+  window.addEventListener('pointercancel', () => { gestureActive = false; });
   window.addEventListener('keydown', handleKeyDown);
 
   // UI buttons
@@ -259,13 +305,30 @@ function init() {
   document.getElementById('replay-btn').addEventListener('click', startGame);
   document.getElementById('menu-btn').addEventListener('click', showMenu);
 
+  // Virtual buttons (F-003 — doc promise): same action functions as the keys
+  document.getElementById('tb-left').addEventListener('click', () => { if (gameState === 'playing') movePieceLeft(); });
+  document.getElementById('tb-right').addEventListener('click', () => { if (gameState === 'playing') movePieceRight(); });
+  document.getElementById('tb-rot').addEventListener('click', () => { if (gameState === 'playing') rotatePiece(); });
+  document.getElementById('tb-drop').addEventListener('click', () => { if (gameState === 'playing') movePieceDown(); });
+
+  // F-004: the always-visible hint must state the touch path on touch devices
+  try {
+    if (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) {
+      document.getElementById('controls-hint').textContent = 'Swipe ←→ move · Tap rotate · Swipe ↓ down';
+    }
+  } catch (e) {}
+
+  showBest();
+
   // Start game loop
   requestAnimationFrame(gameLoop);
 }
 
 // ========== GAME LOOP ==========
 function gameLoop(timestamp) {
-  const dt = timestamp - lastTime;
+  // F-001: house dt clamp (ms, matching GRAVITY_DELAY) — tab-return/first-frame spikes
+  // must never trigger a gravity catch-up step
+  const dt = Math.min(50, Math.max(0, timestamp - lastTime));
   lastTime = timestamp;
 
   if (gameState === 'playing') {
@@ -283,6 +346,11 @@ function update(dt) {
   if (gravityTimer >= GRAVITY_DELAY) {
     gravityTimer = 0;
     movePieceDown();
+  }
+
+  // Decay the render-only line-clear flash (timer in seconds, dt in ms)
+  if (flashRows.length) {
+    flashRows = flashRows.filter(f => (f.t -= dt / 1000) > 0);
   }
 }
 
@@ -417,6 +485,9 @@ function checkLines() {
   }
 
   if (linesToDelete.length > 0) {
+    // Render-only flash at the cleared rows' pre-splice positions (F-003)
+    for (const lineY of linesToDelete) flashRows.push({ y: lineY, t: FLASH_DURATION });
+
     // Delete lines (from bottom to top)
     linesToDelete.sort((a, b) => b - a);
     for (const lineY of linesToDelete) {
@@ -471,6 +542,7 @@ function handleKeyDown(e) {
 function handlePointerDown(e) {
   if (gameState !== 'playing') return;
 
+  gestureActive = true;
   touchStartX = e.clientX;
   touchStartY = e.clientY;
   touchStartTime = Date.now();
@@ -482,6 +554,10 @@ function handlePointerMove(e) {
 }
 
 function handlePointerUp(e) {
+  // Window-level release: only act on gestures that started on the canvas (F-002),
+  // so taps on UI buttons never resolve as stale swipes.
+  if (!gestureActive) return;
+  gestureActive = false;
   if (gameState !== 'playing') return;
 
   const deltaX = e.clientX - touchStartX;
@@ -608,6 +684,13 @@ function render() {
     }
   }
 
+  // Draw line-clear flash overlay (render-only, single brief fade — no strobe)
+  for (const f of flashRows) {
+    const a = Math.max(0, Math.min(1, f.t / FLASH_DURATION));
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.85 * a).toFixed(3) + ')';
+    ctx.fillRect(BOARD_OFFSET_X - 2, BOARD_OFFSET_Y + f.y * CELL_SIZE - 2, COLS * CELL_SIZE + 4, CELL_SIZE + 4);
+  }
+
   // Draw current piece
   if (currentPiece && gameState === 'playing') {
     ctx.fillStyle = currentPiece.color;
@@ -672,20 +755,28 @@ function startGame() {
   document.getElementById('tutorial-screen').style.display = 'none';
   document.getElementById('menu-screen').style.display = 'none';
   document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('touch-controls').style.display = 'flex';
 
   updateHUD();
 }
 
 function endGame() {
   gameState = 'result';
+  document.getElementById('touch-controls').style.display = 'none';
 
   const stars = Math.min(3, Math.floor(linesCleared / 3));
   const title = linesCleared > 0 ? '🎉 Nice Work!' : 'Game Over!';
+
+  // High score (lines cleared), guarded (F-003 — the doc's storage promise)
+  const prevBest = loadNum('rb_best_lines', 0);
+  const newBest = linesCleared > prevBest;
+  if (newBest) putNum('rb_best_lines', linesCleared);
 
   const statsHTML = `
     <p>Lines Cleared: ${linesCleared}</p>
     <p>Pieces Dropped: ${piecesDropped}</p>
     <p>Stars: ${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</p>
+    <p>Best: ${Math.max(prevBest, linesCleared)}${newBest ? ' — New best! 🎉' : ''}</p>
   `;
 
   document.getElementById('result-title').textContent = title;
@@ -698,6 +789,8 @@ function showMenu() {
   document.getElementById('tutorial-screen').style.display = 'none';
   document.getElementById('menu-screen').style.display = 'flex';
   document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('touch-controls').style.display = 'none';
+  showBest();
 }
 
 function updateHUD() {

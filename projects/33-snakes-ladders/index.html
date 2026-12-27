@@ -8,7 +8,7 @@
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#0b0b14;color:#e8e6f0;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
 #wrap{position:relative}
-canvas{display:block;width:min(96vw,640px,90vh);height:auto;touch-action:manipulation;background:#0e0e18;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,0.6)}
+canvas{display:block;width:min(96vw,640px,90vh);height:auto;touch-action:manipulation;background:#0e0e18;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,0.6)} /* touch-action:manipulation not house 'none' — game is tap-only (no drag/hold), so pan/pinch stays harmless; switch to 'none' if drag mechanics are ever added */
 #home-btn{position:absolute;top:10px;left:10px;z-index:5;color:#9a98b0;font-size:13px;text-decoration:none;padding:6px 10px;border:1px solid #2a2a44;border-radius:8px;background:rgba(14,14,24,0.7)}
   /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
@@ -62,7 +62,7 @@ const sfx={
   chirp(){tone(660,0.09,'triangle',0.18,990);}
 };
 /* ===== GUARDED STORAGE ===== */
-function loadNum(k,d){try{const v=localStorage.getItem(k);const n=Number(v);return typeof n==='number'&&isFinite(n)&&n>=0?n:d;}catch(e){return d;}}
+function loadNum(k,d){try{const v=localStorage.getItem(k);if(v===null||v==='')return d;const n=Number(v);return typeof n==='number'&&isFinite(n)&&n>=0?n:d;}catch(e){return d;}}
 function saveNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
 /* ===== DOM ===== */
 const overlay=document.getElementById('overlay'),ovTitle=document.getElementById('ov-title'),ovSub=document.getElementById('ov-sub'),btn1=document.getElementById('btn-1p'),btn2=document.getElementById('btn-2p'),ovScore=document.getElementById('ov-score'),ovHint=document.getElementById('ov-hint');
@@ -79,7 +79,7 @@ function showMenu(){
   ovTitle.textContent='SNAKES & LADDERS';
   ovSub.innerHTML='Race up 100 squares — ladders lift you, snakes drag you back.<br>Roll exactly 100 to win · a six rolls again.<br>Click or Space to roll · ESC for menu';
   btn1.style.display='';btn2.style.display='';
-  ovScore.style.display='';ovScore.textContent='Wins — Player 1: '+G.w1+' · Player 2: '+G.w2;
+  ovScore.style.display='';ovScore.textContent='Wins — '+(G.mode==='1p'?'You: '+G.w1+' · CPU: '+G.w2:'Player 1: '+G.w1+' · Player 2: '+G.w2);
   ovHint.textContent='Enter starts 1P vs CPU · 2 starts hot-seat';
 }
 function showOver(title){
@@ -88,7 +88,7 @@ function showOver(title){
   ovTitle.textContent=title;
   ovSub.innerHTML=G.mode==='1p'?'You: '+G.pos[0]+' squares · CPU: '+G.pos[1]+'<br>Run it back — the dice don\'t remember.' : 'Player 1: '+G.pos[0]+' · Player 2: '+G.pos[1];
   btn1.style.display='none';btn2.style.display='none';
-  ovScore.style.display='';ovScore.textContent='Wins — Player 1: '+G.w1+' · Player 2: '+G.w2;
+  ovScore.style.display='';ovScore.textContent='Wins — '+(G.mode==='1p'?'You: '+G.w1+' · CPU: '+G.w2:'Player 1: '+G.w1+' · Player 2: '+G.w2);
   ovHint.textContent='Any key — replay · ESC — menu';
 }
 function startGame(mode){
@@ -297,7 +297,7 @@ function draw(now){
     const row=Math.floor((n-1)/10),col=(n-1)%10,c=row%2===0?col:9-col;
     const x=BX+c*CELL,y=BY+(9-row)*CELL;
     drawCell(x,y,n);
-    ctx.font='10px Segoe UI, sans-serif';ctx.fillStyle='#7a7890';ctx.fillText(n,x+4,y+12);
+    ctx.font='13px Segoe UI, sans-serif';ctx.fillStyle='#7a7890';ctx.fillText(n,x+4,y+14);
   }
   // board frame — extruded rim with shadow
   ctx.strokeStyle='rgba(0,0,0,0.5)';ctx.lineWidth=3;ctx.strokeRect(BX-3.5,BY-1.5,BS+7,BS+7);
@@ -313,19 +313,19 @@ function draw(now){
     drawPawn(px,py,PAWN_SKIN[i]);
   }
   // HUD
-  ctx.font='bold 14px Segoe UI, sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffcc00';
-  ctx.fillText((G.mode==='1p'?'YOU ':'P1 ')+G.pos[0],12,30);
-  ctx.font='bold 14px Segoe UI, sans-serif';ctx.textAlign='right';ctx.fillStyle='#44d7ff';
-  ctx.fillText((G.mode==='1p'?'CPU ':'P2 ')+G.pos[1],CW-12,30);
-  ctx.font='bold 13px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle='#7d6ff0';
-  ctx.fillText(G.mode==='1p'?(G.turn===0?'YOU':'CPU'):'PLAYER '+(G.turn+1),CW/2,30);
-  ctx.font='10px Segoe UI, sans-serif';ctx.textAlign='right';ctx.fillStyle='#7a7890';
+  ctx.font='bold 17px Segoe UI, sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffcc00';
+  ctx.fillText((G.mode==='1p'?'YOU ':'P1 ')+G.pos[0],12,28);
+  ctx.font='bold 17px Segoe UI, sans-serif';ctx.textAlign='right';ctx.fillStyle='#44d7ff';
+  ctx.fillText((G.mode==='1p'?'CPU ':'P2 ')+G.pos[1],CW-12,28);
+  ctx.font='bold 16px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle='#7d6ff0';
+  ctx.fillText(G.mode==='1p'?(G.turn===0?'YOU':'CPU'):'PLAYER '+(G.turn+1),CW/2,28);
+  ctx.font='13px Segoe UI, sans-serif';ctx.textAlign='right';ctx.fillStyle='#7a7890';
   ctx.fillText('wins '+G.w1+'–'+G.w2,CW-12,44);
   // dice (bottom-right), roll hint (bottom-left), flash (center)
   drawDie(CW-92,CH-66,G.dieFace);
   if(G.screen==='play'&&G.phase==='idle'&&!(G.mode==='1p'&&G.turn===1)){
-    ctx.font='12px Segoe UI, sans-serif';ctx.textAlign='left';ctx.fillStyle='#7a7890';
-    ctx.fillText('Click or Space to roll',12,CH-18);
+    ctx.font='15px Segoe UI, sans-serif';ctx.textAlign='left';ctx.fillStyle='#7a7890';
+    ctx.fillText('Click or Space to roll',12,CH-16);
   }
   if(G.flashT>0){ctx.globalAlpha=Math.min(1,G.flashT);ctx.font='bold 24px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle=G.flashColor;ctx.fillText(G.flashMsg,CW/2,CH-42);ctx.globalAlpha=1;}
 }
@@ -347,10 +347,11 @@ function onKey(e){
     return;
   }
   if(G.screen==='over'){if(!e.repeat)startGame(G.mode);return;}
-  if((e.code==='Space'||e.code==='Enter')&&!e.repeat)doRoll();
+  if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&humanCanRoll())doRoll();
 }
+function humanCanRoll(){return!(G.mode==='1p'&&G.turn===1);} // in 1P the CPU's dice are rolled only by its 0.8s timer, never by human taps/keys
 document.addEventListener('keydown',onKey);
-canvas.addEventListener('pointerdown',function(e){if(G.screen==='play')doRoll();});
+canvas.addEventListener('pointerdown',function(e){if(G.screen==='play'&&humanCanRoll())doRoll();});
 btn1.addEventListener('click',function(){startGame('1p');});
 btn2.addEventListener('click',function(){startGame('2p');});
 document.getElementById('wrap').addEventListener('pointerdown',function(e){
