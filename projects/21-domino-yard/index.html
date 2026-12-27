@@ -60,7 +60,7 @@ canvas{background:#20180f;border:1px solid #55432c;border-radius:6px;touch-actio
 "use strict";
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
- let ctx=null,muted=localStorage.getItem("dy_sound")==="off";
+ let ctx=null,muted=false;try{muted=localStorage.getItem("dy_sound")==="off"}catch(e){}
  function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
  function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
  return{
@@ -69,7 +69,7 @@ const SFX=(()=>{
   tick(i){b(300+Math.min(10,i)*30,.05,"square",.05)},
   win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>b(f,.16,"triangle",.13),i*110))},
   fail(){b(160,.3,"sawtooth",.1)},
-  toggle(){muted=!muted;localStorage.setItem("dy_sound",muted?"off":"on");return muted},
+  toggle(){muted=!muted;try{localStorage.setItem("dy_sound",muted?"off":"on")}catch(e){}return muted},
   isMuted(){return muted}
  };
 })();
@@ -90,7 +90,7 @@ const LEVELS=[
 let cur=0,chain=[],phase="edit",curScreen="sMenu";
 let fall=[],lean=[],simT=0,simLen=0,stars=0,won=false;
 let best={};try{best=JSON.parse(localStorage.getItem("dy_best")||"{}")||{}}catch(e){best={}}
-let done=+(localStorage.getItem("dy_done")||1)||1;
+let done=1;try{done=+(localStorage.getItem("dy_done")||1)||1}catch(e){}
 
 function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);
  if(n==="sMenu"){$("#overlay").classList.add("hidden");buildLvSel()}}
@@ -170,8 +170,8 @@ function endSim(){
  if(won){
   SFX.win();
   if((best[cur+1]||0)<stars)best[cur+1]=stars;
-  localStorage.setItem("dy_best",JSON.stringify(best));
-  if(cur+2>done){done=Math.min(LEVELS.length,cur+2);localStorage.setItem("dy_done",String(done))}
+  try{localStorage.setItem("dy_best",JSON.stringify(best))}catch(e){}
+  if(cur+2>done){done=Math.min(LEVELS.length,cur+2);try{localStorage.setItem("dy_done",String(done))}catch(e){}}
   showOverlay("Chain fell!","Dominoes used: "+n+" · par "+LEVELS[cur].par,stars);
  }else{
   SFX.fail();

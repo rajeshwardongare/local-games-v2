@@ -58,7 +58,7 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
 "use strict";
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
- let ctx=null,muted=localStorage.getItem("bf_sound")==="off";
+ let ctx=null,muted=false;try{muted=localStorage.getItem("bf_sound")==="off"}catch(e){}
  function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
  function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
  return{
@@ -68,7 +68,7 @@ const SFX=(()=>{
   clear(n){for(let i=0;i<=n;i++)setTimeout(()=>b(380+i*130,.12,"triangle",.14),i*70)},
   hold(){b(520,.06,"sine",.1)},
   over(){b(220,.35,"sawtooth",.14);setTimeout(()=>b(110,.5,"sawtooth",.14),220)},
-  toggle(){muted=!muted;localStorage.setItem("bf_sound",muted?"off":"on");return muted},
+  toggle(){muted=!muted;try{localStorage.setItem("bf_sound",muted?"off":"on")}catch(e){}return muted},
   isMuted(){return muted}
  };
 })();
@@ -89,7 +89,7 @@ const SHAPES={
 };
 let board=[],cur=null,hold=null,holdUsed=true,queue=[],bag=[];
 let score=0,level=1,lines=0,combo=0,acc=0,over=true,paused=true,flash=0,started=false;
-let best=+(localStorage.getItem("bf_best")||0)||0;
+let best=0;try{best=+(localStorage.getItem("bf_best")||0)||0}catch(e){}
 let curScreen="sMenu";
 
 function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
@@ -124,7 +124,7 @@ function lockPiece(){
  nextPiece();hud()}
 function nextPiece(){fillQueue();cur=makePiece(queue.shift());holdUsed=false;acc=0;if(collide(cur.m,cur.x,cur.y)){flash=.5;endGame()}}
 function endGame(){if(over)return;over=true;started=false;
- if(score>best){best=score;localStorage.setItem("bf_best",String(best))}
+ if(score>best){best=score;try{localStorage.setItem("bf_best",String(best))}catch(e){}}
  SFX.over();showOverlay("Top out!","Score "+score+" · Level "+level+" · Best "+best);hud()}
 function startGame(){board=Array.from({length:H},()=>Array(W).fill(null));bag=[];queue=[];hold=null;holdUsed=false;
  score=0;level=1;lines=0;combo=0;acc=0;over=false;paused=false;flash=0;fx=[];parts=[];started=true;

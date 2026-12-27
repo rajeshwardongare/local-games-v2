@@ -16,6 +16,7 @@
   .hidden{display:none !important;}
   button{min-height:44px;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 11px;
     font-size:.85rem;cursor:pointer;color:var(--ink);}
+  #tradeTbl button{min-width:44px;}
   button:hover{border-color:var(--brown);}
   button:disabled{opacity:.4;cursor:default;}
   .topline{display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem;}
@@ -259,18 +260,18 @@ function renderAll(){
 }
 
 // ---------- sound ----------
-const SFX=(()=>{let ac=null,on=localStorage.getItem("ci_sound")!=="off";
+const SFX=(()=>{let ac=null,on=true;try{on=localStorage.getItem("ci_sound")!="off";}catch(e){}
   function b(f,d,ty,v){if(!on)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
     const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;
     g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
     o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
-  return {toggle(){on=!on;localStorage.setItem("ci_sound",on?"on":"off");return on;},isOn:()=>on,
+  return {toggle(){on=!on;try{localStorage.setItem("ci_sound",on?"on":"off");}catch(e){}return on;},isOn:()=>on,
     coin(k){[660,780,990][k-1]&&b([660,780,990][k-1],.15,"sine",.1);},
     wagon(){b(140,.3,"triangle",.08);}};
 })();
 
 // ---------- persistence ----------
-function save(){S.lastTick=Date.now();localStorage.setItem("ci_save",JSON.stringify(S));}
+function save(){S.lastTick=Date.now();try{localStorage.setItem("ci_save",JSON.stringify(S));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem("ci_save"));if(s&&s.route)return s;}catch(e){}return null;}
 
 // ---------- boot ----------
@@ -281,7 +282,7 @@ document.getElementById("btnHaggle").addEventListener("click",()=>upgrade("hag")
 document.getElementById("btnPrestige").addEventListener("click",()=>{
   if(S.seg<S.route.towns.length-1){if(!confirm("Retire mid-route? Net worth sets your starting bonus."))return;}
   const nw=netWorth();const mult=(S.mult||1)*(1+nw/2000);
-  localStorage.setItem("ci_prestige",String(mult));
+  try{localStorage.setItem("ci_prestige",String(mult));}catch(e){}
   newRun(mult);
 });
 document.getElementById("btnHelp").addEventListener("click",()=>{
@@ -292,7 +293,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
 window.addEventListener("beforeunload",save);
 
 S=load();
-if(S){logLine("The caravan resumes its ledger.","dim");tick();}else{newRun(parseFloat(localStorage.getItem("ci_prestige")||"1"));}
+if(S){logLine("The caravan resumes its ledger.","dim");tick();}else{let pm=1;try{pm=parseFloat(localStorage.getItem("ci_prestige"))||1;}catch(e){}newRun(pm);}
 renderAll();
 setInterval(tick,250);
 document.getElementById("muteBtn").innerHTML="&#9834; "+(SFX.isOn()?"on":"off");

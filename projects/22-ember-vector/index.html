@@ -28,7 +28,7 @@ canvas{background:#0a0a14;border:1px solid #3a3a5c;border-radius:6px;width:min(5
 </style>
 </head>
 <body>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>EMBER VECTOR</b><span style="flex:1"></span><button id="btnSound">Sound: on</button></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>EMBER VECTOR</b><span style="flex:1"></span><button id="btnPause" aria-label="Pause">⏸</button><button id="btnSound">Sound: on</button></div>
 
 <section id="sMenu">
  <h1>Ember Vector</h1>
@@ -36,7 +36,7 @@ canvas{background:#0a0a14;border:1px solid #3a3a5c;border-radius:6px;width:min(5
  <ul class="keys" style="list-style:none;padding:0;line-height:2.1">
   <li><kbd>←</kbd> <kbd>→</kbd> (or <kbd>A</kbd> <kbd>D</kbd>) rotate · <kbd>↑</kbd> (or <kbd>W</kbd>) thrust</li>
   <li><kbd>Space</kbd> fire · <kbd>P</kbd> pause</li>
-  <li>Touch: hold ⟲ ⟳ to rotate, ▲ to thrust, tap ● to fire (pad under the screen)</li>
+  <li>Touch: hold ⟲ ⟳ to rotate, ▲ to thrust, tap ● to fire (pad under the screen) · ⏸ pauses</li>
  </ul>
  <p>Best score: <b id="mBest">0</b></p>
  <button id="btnPlay">Launch</button>
@@ -58,7 +58,7 @@ canvas{background:#0a0a14;border:1px solid #3a3a5c;border-radius:6px;width:min(5
 "use strict";
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
- let ctx=null,muted=localStorage.getItem("ev_sound")==="off";
+ let ctx=null,muted=false;try{muted=localStorage.getItem("ev_sound")==="off"}catch(e){}
  function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
  function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
  return{
@@ -67,7 +67,7 @@ const SFX=(()=>{
   thrust(){b(70,.05,"sawtooth",.04)},
   die(){b(90,.5,"sawtooth",.16)},
   wave(){[440,554,659].forEach((f,i)=>setTimeout(()=>b(f,.14,"triangle",.12),i*120))},
-  toggle(){muted=!muted;localStorage.setItem("ev_sound",muted?"off":"on");return muted},
+  toggle(){muted=!muted;try{localStorage.setItem("ev_sound",muted?"off":"on")}catch(e){}return muted},
   isMuted(){return muted}
  };
 })();
@@ -75,7 +75,7 @@ const SFX=(()=>{
 const S=520;
 const cv=$("#cv"),c2=cv.getContext("2d");
 let ship,rocks,bullets,pieces,score,wave,lives,over,paused,cool,invuln,nextWaveT,curScreen="sMenu";
-let best=+(localStorage.getItem("ev_best")||0)||0;
+let best=0;try{best=+(localStorage.getItem("ev_best")||0)||0}catch(e){}
 const keys={};
 
 function wrap(o){if(o.x<0)o.x+=S;if(o.x>=S)o.x-=S;if(o.y<0)o.y+=S;if(o.y>=S)o.y-=S}
@@ -102,13 +102,14 @@ function spawnWave(){
 function newGame(){
  ship={x:S/2,y:S/2,vx:0,vy:0,a:-Math.PI/2};
  rocks=[];bullets=[];pieces=[];score=0;wave=1;lives=3;over=false;paused=false;
- cool=0;invuln=2;nextWaveT=0;spawnWave();hud();
+ cool=0;invuln=2;nextWaveT=0;spawnWave();hud();$("#btnPause").textContent="⏸";
 }
 function hud(){$("#hScore").textContent=score;$("#hWave").textContent=wave;$("#hBest").textContent=best;
  $("#hShips").textContent="♦ ".repeat(Math.max(0,lives)).trim()||"—"}
 function showOverlay(t,m){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;$("#overlay").classList.remove("hidden")}
 function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);
  if(n==="sMenu"){$("#overlay").classList.add("hidden");$("#mBest").textContent=best}}
+function togglePause(){if(curScreen!=="sPlay"||over)return;paused=!paused;$("#btnPause").textContent=paused?"▶":"⏸"}
 
 function explode(x,y,n){for(let i=0;i<n;i++){const a=Math.random()*7,sp=60+Math.random()*180;
  pieces.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,t:.5+Math.random()*.5})}}
@@ -123,7 +124,7 @@ function fire(){
 function killShip(){
  explode(ship.x,ship.y,22);SFX.die();lives--;hud();
  if(lives<=0){over=true;
-  if(score>best){best=score;localStorage.setItem("ev_best",String(best))}
+  if(score>best){best=score;try{localStorage.setItem("ev_best",String(best))}catch(e){}}
   showOverlay("Game over","Score "+score+" · wave "+wave+(score>=best?" · new best!":""));
  }else{ship.x=S/2;ship.y=S/2;ship.vx=0;ship.vy=0;invuln=2}
 }
@@ -272,7 +273,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="ArrowRight"||e.key==="d"||e.key==="D")keys.right=true;
  if(e.key==="ArrowUp"||e.key==="w"||e.key==="W")keys.thrust=true;
  if(e.key===" "&&!paused)fire();
- if((e.key==="p"||e.key==="P")&&!e.repeat&&!over)paused=!paused;
+ if((e.key==="p"||e.key==="P")&&!e.repeat)togglePause();
 });
 document.addEventListener("keyup",e=>{
  if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A")keys.left=false;
@@ -283,6 +284,7 @@ $("#btnPlay").addEventListener("click",()=>{show("sPlay");newGame()});
 $("#btnAgain").addEventListener("click",()=>{$("#overlay").classList.add("hidden");newGame()});
 $("#btnOvMenu").addEventListener("click",()=>show("sMenu"));
 $("#btnMenu").addEventListener("click",()=>{if(curScreen==="sPlay"){over=true}show("sMenu")});
+$("#btnPause").addEventListener("click",togglePause);
 $("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();$("#btnSound").textContent="Sound: "+(m?"off":"on")});
 $("#btnSound").textContent="Sound: "+(SFX.isMuted()?"off":"on");
 // Virtual pad (touch): hold ⟲/⟳ to rotate, ▲ to thrust, tap ● to fire.

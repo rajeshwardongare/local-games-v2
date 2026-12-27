@@ -44,6 +44,7 @@
   <div id="tracks"></div>
   <div class="sub" style="max-width:640px;text-align:center;">
     ↑/W thrust · ↓/S brake+reverse · ←→/AD steer · <b>Space = handbrake</b> (the drift button).
+    Touch: drag on the track — sideways steers, up accelerates, down brakes; hold the <b>Drift</b> button for the handbrake.
     Every completed lap faster than your best becomes your new ghost. Off the road costs you grip and speed.
   </div>
 </section>
@@ -54,7 +55,7 @@
     <span class="mg">ghost <span id="hGhost">—</span></span>
     <span>spd <span id="hSpd">0</span></span></div>
   <canvas id="cv" width="800" height="520"></canvas>
-  <div id="hint">Space = handbrake · P = pause</div>
+  <div id="hint">Space / Drift button = handbrake · P / Pause button = pause · drag to steer</div>
 </section>
 <footer>Neon Drift — one file, zero network, no assets.</footer>
 
@@ -186,8 +187,8 @@ function update(dt){
       const tr=R.tr;
       if(!tr.best||lapT<tr.best){
         tr.best=lapT;tr.ghost={lap:lapT,s:R.lapSamples.map(s=>[+s[0].toFixed(3),Math.round(s[1]),Math.round(s[2]),+s[3].toFixed(3)])};
-        localStorage.setItem("nd_best_"+tr.name,tr.best);
-        localStorage.setItem("nd_ghost_"+tr.name,JSON.stringify(tr.ghost));
+        try{localStorage.setItem("nd_best_"+tr.name,tr.best);
+        localStorage.setItem("nd_ghost_"+tr.name,JSON.stringify(tr.ghost));}catch(e){}
       }
     }
     R.lapStart=R.t;R.prog-=R.N;R.lapSamples=[[0,c.x,c.y,c.a]];R.recT=R.t;
@@ -284,12 +285,15 @@ function render(){
 }
 
 // ---------- sound ----------
-const SFX=(()=>{let ac=null,on=localStorage.getItem("nd_sound")!=="off";
+const SFX=(()=>{let ac=null,on=true;
+  try{on=localStorage.getItem("nd_sound")!=="off"}catch(e){}
   function b(f,d,ty,v){if(!on)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
     const o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=f;
     g.gain.setValueAtTime(v||.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
     o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
-  return {toggle(){on=!on;localStorage.setItem("nd_sound",on?"on":"off");return on;},isOn:()=>on,
+  return {toggle(){on=!on;try{localStorage.setItem("nd_sound",on?"on":"off")}catch(e){}return on;},isOn:()=>on,
+    // create/resume the context inside a user gesture — iOS keeps it suspended otherwise
+    unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();}catch(e){}},
     go(){b(880,.25,"sine",.1);},chime(){[784,1047].forEach((f,i)=>setTimeout(()=>b(f,.2,"sine",.09),i*120));}};
 })();
 
@@ -306,11 +310,12 @@ function renderMenu(){
     d.innerHTML="<h3>"+tr.name+"</h3><div class='best'>best "+fmt(tr.best)+
       (tr.ghost?" · ghost ✓":"")+"</div>";
     const rb=document.createElement("button");rb.textContent="Race";
-    rb.addEventListener("click",()=>{show("game");newRace(i);});
+    rb.addEventListener("click",()=>{SFX.unlock();show("game");newRace(i);});
     d.appendChild(rb);
     if(tr.best){const cb=document.createElement("button");cb.textContent="clear";cb.style.marginLeft="6px";
       cb.addEventListener("click",()=>{tr.best=null;tr.ghost=null;
-        localStorage.removeItem("nd_best_"+tr.name);localStorage.removeItem("nd_ghost_"+tr.name);renderMenu();});
+        try{localStorage.removeItem("nd_best_"+tr.name);localStorage.removeItem("nd_ghost_"+tr.name);}catch(e){}
+        renderMenu();});
       d.appendChild(cb);}
     el.appendChild(d);
   });

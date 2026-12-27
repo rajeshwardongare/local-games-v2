@@ -145,7 +145,8 @@ function launch(){
   const[cx,cy]=centroid();
   const dx=cx-aimX,dy=cy-aimY;
   const d=Math.hypot(dx,dy);
-  if(d<18)return;
+  const minD=16*W/Math.max(1,cv.getBoundingClientRect().width); // 16 client px threshold, scaled into game px
+  if(d<minD)return;
   const pow=Math.min(d,240)/240*8.4;
   const vx=dx/d*pow, vy=dy/d*pow;
   for(const p of parts){p.px=p.x-vx;p.py=p.y-vy;}
@@ -172,7 +173,7 @@ function update(){
 function holeOut(){
   state="sunk";
   const s=strokes<=def.par?3:strokes<=def.par+2?2:1;
-  if(!best[lvl]||strokes<best[lvl]){best[lvl]=strokes;localStorage.setItem("wg_best",JSON.stringify(best));}
+  if(!best[lvl]||strokes<best[lvl]){best[lvl]=strokes;try{localStorage.setItem("wg_best",JSON.stringify(best));}catch(e){}}
   SFX.sink();
   setTimeout(()=>{
     document.getElementById("ovTitle").textContent="HOLE "+(lvl+1)+" — holed in "+strokes;
@@ -308,13 +309,13 @@ function render(){
 }
 
 // ---------- sound ----------
-const SFX=(()=>{let ac=null,on=localStorage.getItem("wg_sound")!=="off",lastThud=0;
+const SFX=(()=>{let ac=null,on=true,lastThud=0;try{on=localStorage.getItem("wg_sound")!="off";}catch(e){}
   function ensure(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();return ac;}
   function b(f0,f1,d,ty,v,t0){if(!on)return;try{const c=ensure(),o=c.createOscillator(),g=c.createGain();
     o.type=ty;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t0+d);
     g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
     o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+d);}catch(e){}}
-  return {toggle(){on=!on;localStorage.setItem("wg_sound",on?"on":"off");return on;},isOn:()=>on,
+  return {toggle(){on=!on;try{localStorage.setItem("wg_sound",on?"on":"off");}catch(e){}return on;},isOn:()=>on,
     launch(p){const c=on?ensure():null;if(!c)return;const t=c.currentTime;b(200+p*40,90,.25,"sawtooth",.12,t);},
     thud(v){if(!on)return;const now=performance.now();if(now-lastThud<70)return;lastThud=now;
       const c=ensure(),t=c.currentTime;b(120+Math.min(v,8)*40,60,.12,"square",.05+Math.min(v,8)*.008,t);},
@@ -348,6 +349,7 @@ cv.addEventListener("pointerdown",e=>{
 });
 cv.addEventListener("pointermove",e=>{if(!aiming)return;const[x,y]=toWorld(e);aimX=x;aimY=y;});
 window.addEventListener("pointerup",()=>{if(aiming){aiming=false;launch();}});
+window.addEventListener("pointercancel",()=>{aiming=false;});
 document.getElementById("btnReset").addEventListener("click",resetBall);
 function resetBall(){
   const tx=def.tee[0],ty=GY-BR-PR;

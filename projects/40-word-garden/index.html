@@ -306,10 +306,17 @@ h1{
   .level-btn{padding:10px 14px;font-size:1rem;}
   .btn{width:min(100%,260px);padding:13px 26px;font-size:1.15rem;}
   h1{font-size:2rem;}
-  #word-prompt{font-size:1.2rem;}
+  /* Compact garden so all 4 answers + feedback fit above the fold on a 360x640 phone */
+  #garden-display{gap:6px;margin:6px 0;}
+  .flower-slot{width:44px;height:56px;}
+  .flower{transform:scale(.62);transform-origin:bottom center;}
+  #question-area{margin:8px 0;}
+  #word-prompt{font-size:1.2rem;margin-bottom:8px;}
+  #audio-btn{width:48px;height:48px;font-size:1.6rem;margin:6px auto;}
   .answer-btn{padding:16px;font-size:1.1rem;min-height:50px;}
-  #answers{grid-template-columns:1fr;}
-  .flower-slot{width:60px;height:80px;}
+  #answers{grid-template-columns:1fr;gap:10px;margin-top:10px;}
+  #feedback{min-height:32px;margin-top:10px;}
+  #progress{margin-top:8px;}
 }
 </style>
 </head>
@@ -477,6 +484,9 @@ let selectedAnswer = -1;
 let wrongAttempts = 0;
 let gameActive = false;
 let gardenState = [];
+let pendingCheck = false;   // input ignored while an answer check is pending (double-tap guard)
+let resetTimer = null;      // first-wrong hint reset timeout id (cleared on load/menu)
+let advanceTimer = null;    // nextQuestion timeout id (cleared on load/menu)
 
 // ========== GAME LOGIC ==========
 function startGame() {
@@ -503,6 +513,11 @@ function startGame() {
 }
 
 function loadQuestion() {
+  // Cancel any stale timers so an old hint-reset / advance cannot fire into this question
+  clearTimeout(resetTimer);
+  clearTimeout(advanceTimer);
+  pendingCheck = false;
+
   currentWord = questions[currentQuestion];
   selectedAnswer = -1;
   wrongAttempts = 0;
@@ -510,8 +525,10 @@ function loadQuestion() {
   renderQuestion();
   updateProgress();
 
-  // Auto-play audio after a short delay
-  setTimeout(() => speakWord(currentWord.word), 500);
+  // Auto-play audio after a short delay (guard: game may have ended / menu pressed meanwhile)
+  setTimeout(() => {
+    if (gameActive && currentWord) speakWord(currentWord.word);
+  }, 500);
 }
 
 function renderQuestion() {
@@ -611,7 +628,9 @@ function updateFlower(index) {
 }
 
 function selectAnswer(index, value) {
-  if (!gameActive || wrongAttempts >= 2) return;
+  // pendingCheck blocks a fast double-tap from consuming both attempts
+  if (!gameActive || wrongAttempts >= 2 || pendingCheck) return;
+  pendingCheck = true;
 
   selectedAnswer = index;
   const buttons = document.querySelectorAll('.answer-btn');
@@ -624,6 +643,9 @@ function selectAnswer(index, value) {
 }
 
 function checkAnswer(index, value) {
+  pendingCheck = false;
+  if (!gameActive || !currentWord) return;
+
   const isCorrect = value === currentWord.word;
   const buttons = document.querySelectorAll('.answer-btn');
   const feedback = document.getElementById('feedback');
@@ -647,7 +669,7 @@ function checkAnswer(index, value) {
     updateFlower(currentQuestion);
 
     // Move to next question after delay
-    setTimeout(nextQuestion, 1500);
+    advanceTimer = setTimeout(nextQuestion, 1500);
   } else {
     wrongAttempts++;
 
@@ -658,8 +680,9 @@ function checkAnswer(index, value) {
       feedback.className = 'wrong';
       streak = 0;
 
-      // Reset after delay
-      setTimeout(() => {
+      // Reset after delay (cancelled by loadQuestion/showMenu so it cannot wipe fresh feedback)
+      resetTimer = setTimeout(() => {
+        if (!gameActive) return;
         buttons[index].classList.remove('selected', 'wrong');
         selectedAnswer = -1;
         feedback.textContent = '';
@@ -676,12 +699,13 @@ function checkAnswer(index, value) {
       streak = 0;
 
       // Move to next question after delay
-      setTimeout(nextQuestion, 2500);
+      advanceTimer = setTimeout(nextQuestion, 2500);
     }
   }
 }
 
 function nextQuestion() {
+  if (!gameActive) return; // menu pressed / game over — do nothing
   currentQuestion++;
 
   if (currentQuestion >= questions.length) {
@@ -721,17 +745,24 @@ function updateProgress() {
 }
 
 function speakWord(word) {
-  if ('speechSynthesis' in window) {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel(); // never queue a stale word over the current one
     const utterance = new SpeechSynthesisUtterance(word);
     utterance.rate = 0.8; // Slightly slower for clarity
     utterance.pitch = 1.0;
     utterance.volume = 1.0;
-    speechSynthesis.speak(utterance);
-  }
+    window.speechSynthesis.speak(utterance);
+  } catch (e) {}
 }
 
 function showMenu() {
   gameActive = false;
+  // Kill any stale hint-reset / advance timers and stop speech so nothing fires behind the menu
+  clearTimeout(resetTimer);
+  clearTimeout(advanceTimer);
+  pendingCheck = false;
+  try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
   document.getElementById('menu-screen').style.display = 'flex';
   document.getElementById('result-screen').style.display = 'none';
 }
@@ -767,7 +798,7 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault();
     // Enter submits the highlighted option; Space replays the audio
-    if (e.key === 'Enter' && selectedAnswer >= 0) {
+    if (e.key === 'Enter' && selectedAnswer >= 0 && !pendingCheck) {
       checkAnswer(selectedAnswer, buttons[selectedAnswer].dataset.value);
     } else if (currentWord) {
       speakWord(currentWord.word);

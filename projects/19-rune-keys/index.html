@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
 body{background-image:radial-gradient(900px 460px at 50% -6%,rgba(96,64,180,.16),transparent 70%),radial-gradient(700px 420px at 88% 112%,rgba(40,110,150,.10),transparent 70%);background-repeat:no-repeat}
-#toolbar{width:100%;max-width:520px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px
+#toolbar{width:100%;max-width:520px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px}
 #toolbar b{font-size:17px;letter-spacing:2px;text-shadow:0 0 12px rgba(150,110,255,.5)}
 button{min-height:44px;background:linear-gradient(#261e42,#1e1830);color:var(--fg);border:1px solid #3c3060;border-bottom-color:#241c3e;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit;box-shadow:0 2px 0 #0c081a,0 4px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
 button:hover{background:linear-gradient(#322858,#282044)}
@@ -20,10 +20,14 @@ section{width:100%;max-width:520px;padding:0 14px 24px}
 h1{font-size:24px;margin:4px 0;text-shadow:0 0 18px rgba(150,110,255,.45)}
 .dim{color:var(--dim)}
 kbd{background:linear-gradient(#2a2148,#1e1830);border:1px solid #3c3060;border-bottom:2px solid #120e20;border-radius:4px;padding:1px 6px;font-family:inherit;box-shadow:0 2px 3px rgba(0,0,0,.4)}
-#hud{display:flex;gap:16px;margin:8px 0;color:var(--dim)}
+#hud{display:flex;gap:16px;margin:8px 0;color:var(--dim);flex-wrap:wrap}
+/* On-screen letter keypad — touch devices have no physical keyboard; hidden for mouse/keyboard users */
+#keys{display:none;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+@media(pointer:coarse){#keys{display:flex}}
+#keys button{min-width:44px;min-height:44px;padding:4px 8px;font-weight:700;font-size:1rem;letter-spacing:1px}
 #hud b{color:var(--fg);font-size:16px;text-shadow:0 0 10px rgba(150,110,255,.4)}
 /* Well shaft: arcane gradient + side-wall shading for depth + inner glow. Render-only. */
-#shaft{position:relative;width:440px;height:560px;background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 16%,transparent 84%,rgba(0,0,0,.45)),radial-gradient(360px 240px at 50% 16%,rgba(120,90,220,.12),transparent 70%),linear-gradient(#191330 0%,#171226 48%,#123048 82%,#0d2a46 100%);border:1px solid #3c3060;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 44px rgba(0,0,0,.5),0 0 26px rgba(96,64,180,.18)}
+#shaft{position:relative;width:min(440px,100%);height:560px;background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 16%,transparent 84%,rgba(0,0,0,.45)),radial-gradient(360px 240px at 50% 16%,rgba(120,90,220,.12),transparent 70%),linear-gradient(#191330 0%,#171226 48%,#123048 82%,#0d2a46 100%);border:1px solid #3c3060;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 44px rgba(0,0,0,.5),0 0 26px rgba(96,64,180,.18)}
 /* Parallax motes: three dot layers drifting down at different speeds (decorative, CSS-only) */
 .motes{position:absolute;inset:0;pointer-events:none;background-repeat:repeat}
 .m1{background-image:radial-gradient(1px 1px at 30px 40px,rgba(200,184,240,.5),transparent 1.6px),radial-gradient(1px 1px at 150px 130px,rgba(170,150,230,.4),transparent 1.6px),radial-gradient(1px 1px at 225px 75px,rgba(200,184,240,.3),transparent 1.6px);background-size:260px 200px;animation:d1 32s linear infinite}
@@ -71,6 +75,7 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
  <ul class="keys">
   <li>Just type — letters match the lowest rune they fit; nearest rune shakes on a miss</li>
   <li><kbd>Backspace</kbd> releases the current rune · every 8 shatters the wave quickens</li>
+  <li>On touch screens, tap the on-screen letter keys below the shaft</li>
  </ul>
  <p>Best score: <b id="mBest">0</b></p>
  <button id="btnPlay">Descend</button>
@@ -80,6 +85,7 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
  <div id="hud"><span>Score <b id="hScore">0</b></span><span>Wards <b id="hWards">♥♥♥</b></span>
  <span>Wave <b id="hWave">1</b></span><span>Best <b id="hBest">0</b></span></div>
  <div id="shaft"><div class="motes m1"></div><div class="motes m2"></div><div class="motes m3"></div><div class="glyphs">ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛋᛏᛒᛖᛗᛚᛜᛞᛟᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛋᛏᛒᛖᛗᛚᛜᛞᛟᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛋᛏᛒᛖᛗᛚᛜᛞᛟᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛋᛏᛒᛖᛗᛚᛜᛞᛟᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛋᛏᛒᛖᛗᛚᛜᛞᛟ</div><div id="wflash"></div><div id="water"></div></div>
+ <div id="keys" aria-label="Letter keys"></div>
 </section>
 
 <div id="overlay" class="hidden"><div id="obox">
@@ -92,7 +98,8 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
 "use strict";
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
- let ctx=null,muted=localStorage.getItem("rk_sound")==="off";
+ let ctx=null,muted=false;
+ try{muted=localStorage.getItem("rk_sound")==="off"}catch(e){}
  function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
  function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
  return{
@@ -101,7 +108,7 @@ const SFX=(()=>{
   miss(){b(160,.08,"sawtooth",.08)},
   ward(){b(220,.3,"sawtooth",.14)},
   over(){b(200,.4,"sawtooth",.15);setTimeout(()=>b(100,.5,"sawtooth",.15),220)},
-  toggle(){muted=!muted;localStorage.setItem("rk_sound",muted?"off":"on");return muted},
+  toggle(){muted=!muted;try{localStorage.setItem("rk_sound",muted?"off":"on")}catch(e){}return muted},
   isMuted(){return muted}
  };
 })();
@@ -111,7 +118,7 @@ function hashStr(s){let h=2166136261>>>0;for(let i=0;s[i]!==undefined;i++){h^=s.
 const WORDS=["eld","fyr","ice","run","ash","oak","mir","vin","thorn","stone","rune","wave","flint","shade","ember","north","frost","raven","briar","hollow","moss","gale","spire","gloom","torch","wind","root","storm","light","stone"];
 const shaft=$("#shaft"),SHAFT_W=440,SHAFT_H=560,WATER_Y=SHAFT_H-56;
 let runes=[],rng=Math.random,wards=3,score=0,shattered=0,over=true,spawnT=0,wave=1,typing=null;
-let best=+(localStorage.getItem("rk_best")||0)||0;
+let best=0;try{best=+(localStorage.getItem("rk_best")||0)||0}catch(e){}
 let curScreen="sMenu";
 
 function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
@@ -120,7 +127,9 @@ function showOverlay(t,m){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;
 
 function spawn(){const w=WORDS[Math.floor(rng()*WORDS.length)];
  const el=document.createElement("div");el.className="rune";
- el.style.left=(30+rng()*(SHAFT_W-140))+"px";
+ // shaft scales with the viewport (min(440px,100%)) — spawn inside its real width
+ const sw=shaft.clientWidth||SHAFT_W;
+ el.style.left=(5+rng()*Math.max(5,sw-150))+"px";
  const r={w,el,t:0,y:-26};
  paint(r);el.style.top=r.y+"px";shaft.appendChild(el);runes.push(r)}
 function paint(r){r.el.innerHTML="";
@@ -144,15 +153,12 @@ function hud(){$("#hScore").textContent=score;$("#hWards").textContent="♥".rep
  if(wave>lastWave){const f=$("#wflash");f.classList.remove("wf");void f.offsetWidth;f.classList.add("wf")}
  lastWave=wave}
 function endGame(){over=true;
- if(score>best){best=score;localStorage.setItem("rk_best",String(score))}
+ if(score>best){best=score;try{localStorage.setItem("rk_best",String(score))}catch(e){}}
  SFX.over();showOverlay("The well takes you.","Score "+score+" · "+shattered+" runes shattered · Best "+best);hud()}
 
-document.addEventListener("keydown",e=>{
- if(curScreen!=="sPlay")return;
- if(over){if(e.key==="Enter")startGame();return}
- if(e.key==="Backspace"){e.preventDefault();if(typing){typing.t=0;paint(typing)}return}
- if(!/^[a-z]$/.test(e.key))return;
- const ch=e.key;
+function pressKey(ch){
+ if(curScreen!=="sPlay"||over)return;
+ if(ch==="back"){if(typing){typing.t=0;paint(typing)}return}
  let target=null;
  if(typing&&typing.w[typing.t]===ch)target=typing;
  else{let bestY=-1;
@@ -169,7 +175,19 @@ document.addEventListener("keydown",e=>{
  if(target.t>=target.w.length){
   shattered++;wave=1+Math.floor(shattered/8);
   score+=target.w.length*10*wave;SFX.shatter();removeRune(target);hud()}
+}
+document.addEventListener("keydown",e=>{
+ if(curScreen!=="sPlay")return;
+ if(over){if(e.key==="Enter")startGame();return}
+ if(e.key==="Backspace"){e.preventDefault();pressKey("back");return}
+ if(/^[a-z]$/.test(e.key))pressKey(e.key);
 });
+// On-screen QWERTY keypad for touch devices — routes through the same matcher
+const keysEl=$("#keys");
+function addKey(ch,label){const b=document.createElement("button");b.textContent=label;
+ b.addEventListener("click",()=>pressKey(ch));keysEl.appendChild(b)}
+for(const row of ["qwertyuiop","asdfghjkl","zxcvbnm"])for(const ch of row)addKey(ch,ch.toUpperCase());
+addKey("back","⌫");
 function update(dt){
  if(over)return;
  const speed=42+wave*9;

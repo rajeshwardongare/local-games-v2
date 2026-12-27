@@ -90,7 +90,7 @@
   .timerbar.low .fill{ background:var(--red); }
   /* science track */
   .cardgrid{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-  .scard{ min-width:120px; max-width:180px; padding:10px 8px; text-align:center; font-size:.9rem; font-weight:600;
+  .scard{ min-width:120px; max-width:180px; min-height:44px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px 8px; text-align:center; font-size:.9rem; font-weight:600;
     background:linear-gradient(160deg,#232c3b,#1a2230); border:1px solid var(--edge2); border-radius:12px;
     transition:transform .3s, opacity .3s, box-shadow .3s; }
   .scard.sel{ border-color:var(--gold); box-shadow:0 0 12px rgba(255,210,77,.35); transform:translateY(-4px); }
@@ -137,7 +137,7 @@
 </head>
 <body>
 <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
-<button id="muteBtn" style="position:fixed;top:10px;right:10px;z-index:60;padding:4px 8px;font-size:.8rem;">&#9834; on</button>
+<button id="muteBtn" style="position:fixed;top:10px;right:10px;z-index:60;padding:4px 8px;font-size:.8rem;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;">&#9834; on</button>
 <div class="wrap">
   <h1>Brain <span class="g">Lab</span></h1>
   <div class="sub">learn by doing — physics · math · science</div>
@@ -424,8 +424,8 @@ g.clearRect(0,0,700,380);g.fillStyle="#0d1420";g.fillRect(0,0,700,380);
 g.strokeStyle="#1a2536";g.lineWidth=1;
 for(let x=0;x<=13;x++){const px=OFFX+x*U;g.beginPath();g.moveTo(px,8);g.lineTo(px,GROUND);g.stroke();}
 for(let y=0;y<=7;y++){const py=GROUND-y*U;g.beginPath();g.moveTo(OFFX,py);g.lineTo(696,py);g.stroke();}
-g.fillStyle="#6a7f9a";g.font="10px monospace";
-for(let x=0;x<=13;x+=2)g.fillText(String(x),OFFX+x*U+2,GROUND+13);
+g.fillStyle="#6a7f9a";g.font="22px monospace"; // axis labels legible on phones (~10.4 CSS px at 360vw)
+for(let x=0;x<=13;x+=2)g.fillText(String(x),OFFX+x*U+2,GROUND+18); // baseline lowered so 22px digits clear the ground line
 for(let y=2;y<=7;y+=2)g.fillText(String(y),3,GROUND-y*U+3);
 g.strokeStyle="#3a4a63";g.lineWidth=2;g.beginPath();g.moveTo(0,GROUND);g.lineTo(700,GROUND);g.stroke();
 if(P.cfg.w){const dir=P.cfg.w>0?1:-1,sp=40+Math.abs(P.cfg.w)*70;

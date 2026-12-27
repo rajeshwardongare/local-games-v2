@@ -127,7 +127,9 @@ function moveEnt(e,dt){
 /* ===== HOP / COLLISION ===== */
 function tryHop(dx,dy){
   if(G.screen!=='play'||G.hop) return;
-  const tc=Math.round(G.cx)+dx, tr=G.cy+dy;
+  // derive the column from the DRIFTED pixel position — while riding a log G.px moves
+  // but G.cx stays stale, so Math.round(G.cx) would compute a backwards target column
+  const tc=Math.round((G.px-CELL/2)/CELL)+dx, tr=G.cy+dy;
   if(tc<0||tc>=COLS||tr<0||tr>=ROWS) return;
   if(tr===0&&G.goals[tc]) return;                 // occupied goal slot — block
   G.hop={fx:G.px,fy:G.py,tx:(tc+0.5)*CELL,ty:HUD+(tr+0.5)*CELL,t:0,dur:0.12,tc:tc,tr:tr};
@@ -177,10 +179,10 @@ function gameOver(){
   G.screen='over';
   if(G.mode==='daily'){
     if(G.score>G.dailyBest){ G.dailyBest=G.score; saveNum('rc_daily_'+todayKey(),G.dailyBest); }
-    showOver('GAME OVER','Daily run · score '+G.score+' · level '+G.level,'Press any key for menu');
+    showOver('GAME OVER','Daily run · score '+G.score+' · level '+G.level,'Tap or press any key for menu');
   }else{
     if(G.score>G.best){ G.best=G.score; saveNum('rc_best',G.best); }
-    showOver('GAME OVER','Score '+G.score+' · level '+G.level+' · best '+G.best,'Press any key to try again');
+    showOver('GAME OVER','Score '+G.score+' · level '+G.level+' · best '+G.best,'Tap or press any key to try again');
   }
   sfx.over();
 }
@@ -451,12 +453,13 @@ function draw(now){
   /* --- HUD: beveled stat chips + extruded life orbs --- */
   ctx.fillStyle='#0d0d18'; ctx.fillRect(0,0,CW,HUD);
   ctx.fillStyle='#26263c'; ctx.fillRect(0,HUD-1,CW,1);
-  chip(6,7,92,26);
+  // HUD row starts at x=112 — the home pill overlays the canvas's top-left corner
+  chip(112,7,88,26);
   ctx.textBaseline='middle'; ctx.font='12px Segoe UI, sans-serif';
   ctx.fillStyle=G.mode==='daily'?'#ffd24d':'#c8c6da';
-  ctx.fillText('SCORE '+G.score,14,HUD/2);
-  for(let i=0;i<3;i++){ // life orbs (positions unchanged)
-    const lx=CW/2-24+i*16, ly2=HUD/2, on=i<G.lives;
+  ctx.fillText('SCORE '+G.score,120,HUD/2);
+  for(let i=0;i<3;i++){ // life orbs (shifted right of the SCORE chip)
+    const lx=CW/2+12+i*16, ly2=HUD/2, on=i<G.lives;
     const lg3=ctx.createRadialGradient(lx-2,ly2-2,1,lx,ly2,7);
     if(on){ lg3.addColorStop(0,'#b8ffd6'); lg3.addColorStop(0.6,'#39ff88'); lg3.addColorStop(1,'#14663a'); }
     else{ lg3.addColorStop(0,'#3a3a50'); lg3.addColorStop(1,'#20202d'); }
@@ -464,11 +467,11 @@ function draw(now){
     ctx.beginPath(); ctx.arc(lx,ly2,6.5,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='rgba(0,0,0,0.5)'; ctx.lineWidth=1; ctx.stroke();
   }
-  chip(CW/2+38,9,46,22);
-  ctx.fillStyle='#c8c6da'; ctx.textAlign='center'; ctx.fillText('LV '+G.level,CW/2+61,HUD/2); ctx.textAlign='left';
+  chip(CW/2+58,9,46,22);
+  ctx.fillStyle='#c8c6da'; ctx.textAlign='center'; ctx.fillText('LV '+G.level,CW/2+81,HUD/2); ctx.textAlign='left';
   chip(CW-96,9,88,22);
   ctx.textAlign='right'; ctx.fillStyle='#9a98b0'; ctx.fillText('BEST '+G.best,CW-14,HUD/2); ctx.textAlign='left';
-  if(G.mode==='daily'){ ctx.font='9px Segoe UI, sans-serif'; ctx.fillStyle='#ffd24d'; ctx.fillText('DAILY RUN',14,HUD-5); }
+  if(G.mode==='daily'){ ctx.font='9px Segoe UI, sans-serif'; ctx.fillStyle='#ffd24d'; ctx.fillText('DAILY RUN',120,HUD-5); }
   // flash message on a beveled chip
   if(G.flashMsg){
     ctx.textAlign='center'; ctx.font='bold 14px Segoe UI, sans-serif';
@@ -512,7 +515,7 @@ btnDaily.addEventListener('click',function(){ startGame('daily'); });
 const wrap=document.getElementById('wrap');
 wrap.addEventListener('pointerdown',function(e){
   if(e.target.tagName==='BUTTON'||e.target.tagName==='A') return; // don't swallow overlay button or home-link clicks
-  if(G.screen==='menu') startGame('normal');
+  if(G.screen==='menu') startGame(G.mode||'normal'); // tap-to-start keeps the last-used mode
   else if(G.screen==='over'){
     if(G.mode==='daily') showMenu();
     else startGame('normal');

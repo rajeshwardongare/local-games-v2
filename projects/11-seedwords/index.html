@@ -189,7 +189,7 @@
     <p>Guess the 5-letter word in 6 tries. Every guess must be a real word in the list.</p>
     <p><code>green</code> = right letter, right spot. <code>amber</code> = right letter, wrong spot. <code>grey</code> = not in the word.</p>
     <p>The Daily puzzle is derived from today's date, so the same puzzle is available on every machine, online or off. Stats and streaks are stored in this browser only.</p>
-    <p>Keys: letters, <code>Enter</code> submit, <code>Backspace</code> delete.</p>
+    <p>Type letters on your keyboard or tap the on-screen keys below the board. Submit with <code>Enter</code> (or the on-screen <code>enter</code> key); delete with <code>Backspace</code> (or <code>del</code>).</p>
   </div>
   <div class="rowbtns"><button id="btnHelpBack">Back</button></div>
 </section>
@@ -231,7 +231,8 @@ if (typeof module !== "undefined") module.exports = { WORDS, hashStr, dailyWord,
 
 // ---------- sound (Web Audio, synthesized) ----------
 const SFX = (() => {
-  let ctx = null, on = localStorage.getItem("seedwords_sound") !== "off";
+  let ctx = null, on = true;
+  try { on = localStorage.getItem("seedwords_sound") !== "off"; } catch (e) {}
   const ensure = () => { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); return ctx; };
   function blip(freq, dur, type, vol){
     if (!on) return;
@@ -242,7 +243,7 @@ const SFX = (() => {
     o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + dur);
   }
   return {
-    toggle(){ on = !on; localStorage.setItem("seedwords_sound", on ? "on" : "off"); return on; },
+    toggle(){ on = !on; try { localStorage.setItem("seedwords_sound", on ? "on" : "off"); } catch (e) {} return on; },
     isOn(){ return on; },
     key(){ blip(680, .05, "square", .05); },
     del(){ blip(320, .06, "square", .05); },
@@ -258,7 +259,7 @@ const SFX = (() => {
 const loadStats = () => { try { return JSON.parse(localStorage.getItem("seedwords_stats")) || blankStats(); } catch { return blankStats(); } };
 function blankStats(){ return { played:0, won:0, streak:0, best:0, dist:[0,0,0,0,0,0] }; }
 let stats = loadStats();
-function saveStats(){ localStorage.setItem("seedwords_stats", JSON.stringify(stats)); }
+function saveStats(){ try { localStorage.setItem("seedwords_stats", JSON.stringify(stats)); } catch (e) {} }
 
 // ---------- DOM / game controller ----------
 if (typeof document !== "undefined") (() => {

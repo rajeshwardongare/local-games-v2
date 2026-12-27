@@ -8,7 +8,7 @@
 :root{--bg:#0a1016;--fg:#dfe8ee;--dim:#7e93a3}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(180deg,#0e1a21 0%,var(--bg) 46%);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
-#toolbar{width:100%;max-width:640px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px
+#toolbar{width:100%;max-width:640px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px}
 #toolbar b{font-size:17px;letter-spacing:2px}
 button{min-height:44px;background:#1a2836;color:var(--fg);border:1px solid #33506a;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
 button:hover{background:#22374c}
@@ -36,7 +36,7 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
   <li><kbd>Left-click</kbd> reveal &nbsp; <kbd>Right-click</kbd> flag (or toggle Flag mode)</li>
  </ul>
  <p>Best times — Small <b id="mB3">–</b> · Medium <b id="mB4">–</b> · Large <b id="mB5">–</b></p>
- <button id="btn3">Small (37)</button> <button id="btn4">Medium (61)</button> <button id="btn5">Large (91)</button>
+ <button id="btn3">Small (37) · kids' pick</button> <button id="btn4">Medium (61)</button> <button id="btn5">Large (91)</button>
 </section>
 
 <section id="sPlay" class="hidden">
@@ -57,7 +57,7 @@ ul.keys{list-style:none;padding:0;line-height:2.1}
 "use strict";
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
- let ctx=null,muted=localStorage.getItem("bl_sound")==="off";
+ let ctx=null,muted=false;try{muted=localStorage.getItem("bl_sound")==="off"}catch(e){} // guarded: a throwing storage read must not kill the script before listeners wire
  function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
  function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
  return{
@@ -66,7 +66,7 @@ const SFX=(()=>{
   flood(){b(330,.08,"sine",.07)},
   win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>b(f,.16,"triangle",.13),i*110))},
   boom(){b(90,.5,"sawtooth",.2)},
-  toggle(){muted=!muted;localStorage.setItem("bl_sound",muted?"off":"on");return muted},
+  toggle(){muted=!muted;try{localStorage.setItem("bl_sound",muted?"off":"on")}catch(e){}return muted},
   isMuted(){return muted}
  };
 })();
@@ -74,7 +74,7 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 function hashStr(s){let h=2166136261>>>0;for(let i=0;s[i]!==undefined;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
-const SIZES={3:{s:26,mines:5},4:{s:21,mines:10},5:{s:18,mines:16}};
+const SIZES={3:{s:28,mines:5},4:{s:23,mines:10},5:{s:19,mines:16}}; // larger hexes for touch: R3 pitch ~43.6 CSS px @360vw, R4 ~35.9, R5 ~29.6 (all fit the 384x330 canvas)
 const NUMCOL=["","#6ab0e8","#6ac878","#e0c060","#e08060","#c878e0","#60c8c8"];
 const cv=$("#cv"),c2=cv.getContext("2d");
 let R=3,S=26,cells=[],idx={},OX=0,OY=0;
