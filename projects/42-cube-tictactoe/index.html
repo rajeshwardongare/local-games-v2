@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Cube Tic Tac Toe — 3D, Two Players</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#12121e; --panel:#1a1a2b; --ink:#e8e6f0; --dim:#8a88a0;
+  --x-col:#5ad0ff; --o-col:#ff8fb3; --gold:#ffd76a; --line:#2c2c44;
+}
+body{
+  background:radial-gradient(ellipse at 50% -10%,#232343 0%,var(--bg) 60%);
+  color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  display:flex;flex-direction:column;align-items:center;
+  min-height:100vh;padding:14px;
+  touch-action:none;
+}
+#home-btn{
+  position:fixed;top:12px;left:12px;
+  background:rgba(26,26,43,.92);
+  border:2px solid #7d6ff0;
+  border-radius:999px;
+  padding:8px 16px;
+  font-size:1.2rem;
+  text-decoration:none;
+  color:#a99ffb;
+  font-weight:700;
+  z-index:1000;
+  min-height:44px;
+  display:flex;align-items:center;
+  transition:all .2s;
+}
+#home-btn:hover{background:#7d6ff0;color:#fff;}
+h1{font-size:1.7rem;margin:10px 0 2px;text-align:center;letter-spacing:.03em;}
+h1 .x{color:var(--x-col);} h1 .o{color:var(--o-col);}
+.sub{color:var(--dim);font-size:.85rem;text-align:center;margin-bottom:12px;max-width:560px;line-height:1.5;}
+#hud{
+  display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;
+  margin-bottom:12px;width:min(96vw,640px);
+}
+#turn-pill{
+  padding:10px 20px;border-radius:999px;font-weight:800;font-size:1.05rem;
+  border:2px solid var(--line);background:var(--panel);min-height:44px;
+  display:flex;align-items:center;
+}
+#turn-pill.x{border-color:var(--x-col);color:var(--x-col);}
+#turn-pill.o{border-color:var(--o-col);color:var(--o-col);}
+#turn-pill.win{border-color:var(--gold);color:var(--gold);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,215,106,.5);}50%{box-shadow:0 0 0 8px rgba(255,215,106,0);}}
+.hud-btn{
+  min-height:44px;min-width:44px;padding:10px 16px;border-radius:12px;
+  border:2px solid var(--line);background:var(--panel);color:var(--ink);
+  font-size:1rem;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s;
+}
+.hud-btn:hover{border-color:#7d6ff0;}
+.hud-btn:disabled{opacity:.4;cursor:default;}
+#wrap{position:relative;width:min(96vw,640px);}
+canvas{
+  width:100%;height:auto;display:block;
+  border-radius:18px;
+  background:linear-gradient(180deg,#191930,#12121e);
+  box-shadow:0 12px 40px rgba(0,0,0,.5);
+  touch-action:none;
+}
+/* start overlay */
+#start-screen{
+  position:fixed;inset:0;background:rgba(10,10,20,.9);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:18px;z-index:2000;padding:20px;text-align:center;
+}
+#start-screen h2{font-size:2rem;background:linear-gradient(135deg,var(--x-col),var(--o-col));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+#start-screen p{color:var(--dim);max-width:480px;line-height:1.6;font-size:.95rem;}
+.pick-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;}
+.pick-row span{font-weight:700;}
+.mk-btn{
+  width:64px;height:64px;border-radius:16px;font-size:1.8rem;font-weight:900;cursor:pointer;
+  border:2px solid var(--line);background:var(--panel);color:var(--ink);font-family:inherit;
+  transition:all .15s;
+}
+.mk-btn.sel{border-color:var(--gold);background:#2a2a45;transform:scale(1.08);}
+#start-btn{
+  padding:16px 44px;font-size:1.25rem;font-weight:800;border:none;border-radius:999px;
+  background:linear-gradient(135deg,#7d6ff0,#e060a0);color:#fff;cursor:pointer;
+  min-height:44px;font-family:inherit;transition:transform .2s;
+}
+#start-btn:hover{transform:scale(1.05);}
+footer{color:var(--dim);font-size:.72rem;margin-top:14px;text-align:center;}
+@media(max-width:640px){
+  #home-btn span{display:none;}
+  #home-btn::before{content:"🏠";}
+  h1{font-size:1.3rem;}
+}
+</style>
+</head>
+<body>
+<a href="../../index.html" id="home-btn"><span>← Back</span></a>
+
+<h1>Cube <span class="x">Tic</span> <span class="o">Tac</span> Toe — 3×3×3</h1>
+<div class="sub">Two players, one cube. Claim cells on any of the three layers — first to align <b>three in a row</b> (row, column, pillar, or any 3D diagonal) wins. All 49 possible lines count.</div>
+
+<div id="hud">
+  <div id="turn-pill" class="x">Player 1 · X</div>
+  <button type="button" class="hud-btn" id="undo-btn" disabled>↩ Undo</button>
+  <button type="button" class="hud-btn" id="restart-btn">↻ Restart</button>
+</div>
+
+<div id="wrap">
+  <canvas id="cv" width="640" height="720"></canvas>
+</div>
+
+<footer>Cube Tic Tac Toe — hot-seat two player. Tap any cell on any layer.</footer>
+
+<div id="start-screen">
+  <h2>Cube Tic Tac Toe</h2>
+  <p>Choose your markers. Players alternate turns tapping any empty cell across the three layers of the cube. Three in a straight line — in any direction through 3D space — wins.</p>
+  <div class="pick-row">
+    <span>Player 1:</span>
+    <button type="button" class="mk-btn sel" id="p1-x">X</button>
+    <button type="button" class="mk-btn" id="p1-o">O</button>
+  </div>
+  <div class="pick-row"><span id="p2-label">Player 2: O</span></div>
+  <button type="button" id="start-btn">Start Game</button>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= BOARD MODEL ================= */
+/* 3x3x3 board. board[x][y][z], values: 0 empty, 1 playerOne, 2 playerTwo.
+   Same model the C++ program used: a 3D array of cells addressed by (x,y,z). */
+var board, moves, turn, gameOver, winLine, winner, p1Mark, AC = null;
+
+function newBoard(){
+  board = [];
+  for(var x=0;x<3;x++){
+    board[x]=[];
+    for(var y=0;y<3;y++){
+      board[x][y]=[];
+      for(var z=0;z<3;z++) board[x][y][z]=0;
+    }
+  }
+  moves = [];       // move history for undo: {x,y,z,player}
+  turn = 1;         // whose turn: 1 or 2
+  gameOver = false;
+  winLine = null;
+  winner = 0;
+}
+
+/* ---- winning-line enumeration ----------------------------------------
+   Every winning line of 3 in a 3x3x3 grid has exactly ONE midpoint cell.
+   For each cell as midpoint and each nonzero direction vector
+   (dx,dy,dz in {-1,0,1}^3), the line (c-d, c, c+d) is valid iff BOTH
+   endpoints lie inside the grid. Directions are canonicalized (first
+   nonzero component positive) so the +d and -d traversals of the same
+   line are not double-counted. Yields exactly 49 lines:
+   27 axis lines + 18 planar diagonals + 4 space diagonals. ------------- */
+function generateLines(){
+  var dirs = [];
+  for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++)for(var dz=-1;dz<=1;dz++){
+    if(dx===0&&dy===0&&dz===0) continue;
+    // canonical direction: first nonzero component must be positive
+    var first = (dx!==0)?dx:((dy!==0)?dy:dz);
+    if(first<0) continue;
+    dirs.push([dx,dy,dz]);
+  }
+  var lines = [];
+  for(var x=0;x<3;x++)for(var y=0;y<3;y++)for(var z=0;z<3;z++){
+    for(var i=0;i<dirs.length;i++){
+      var d = dirs[i];
+      var ax=x-d[0], ay=y-d[1], az=z-d[2];
+      var bx=x+d[0], by=y+d[1], bz=z+d[2];
+      if(ax<0||ax>2||ay<0||ay>2||az<0||az>2) continue;
+      if(bx<0||bx>2||by<0||by>2||bz<0||bz>2) continue;
+      lines.push([[ax,ay,az],[x,y,z],[bx,by,bz]]);
+    }
+  }
+  return lines;
+}
+var LINES = generateLines(); // 49
+
+function checkWin(px,py,pz,player){
+  for(var i=0;i<LINES.length;i++){
+    var L = LINES[i];
+    var mid = false;
+    for(var j=0;j<3;j++){
+      if(L[j][0]===px&&L[j][1]===py&&L[j][2]===pz) mid = true;
+    }
+    if(!mid) continue; // only lines through the fresh move can have just won
+    if(board[L[0][0]][L[0][1]][L[0][2]]===player &&
+       board[L[1][0]][L[1][1]][L[1][2]]===player &&
+       board[L[2][0]][L[2][1]][L[2][2]]===player){
+      return L;
+    }
+  }
+  return null;
+}
+
+function isDraw(){
+  return moves.length === 27;
+}
+
+/* ---- move application (validates like the C++ input checker) ---------- */
+function playMove(x,y,z){
+  if(gameOver) return false;
+  if(x<0||x>2||y<0||y>2||z<0||z>2) return false;      // out of range
+  if(board[x][y][z]!==0) return false;                // occupied
+  var player = turn;
+  board[x][y][z] = player;
+  moves.push({x:x,y:y,z:z,player:player});
+  var L = checkWin(x,y,z,player);
+  if(L){
+    winLine = L; winner = player; gameOver = true;
+    sndWin();
+  } else if(isDraw()){
+    gameOver = true; winner = 0;
+    sndDraw();
+  } else {
+    turn = (turn===1)?2:1;
+    sndPlace();
+  }
+  updateHUD();
+  render();
+  return true;
+}
+
+function undoMove(){
+  if(gameOver || moves.length===0) return;
+  var m = moves.pop();
+  board[m.x][m.y][m.z] = 0;
+  turn = m.player;
+  updateHUD();
+  render();
+  sndPop();
+}
+
+/* ================= AUDIO (shared guarded context) ================= */
+function audio(){
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } }
+  if(AC && AC.state==='suspended'){ try{AC.resume();}catch(e){} }
+  return AC;
+}
+function tone(freq,dur,type,vol,when){
+  var ac = audio(); if(!ac) return;
+  try{
+    var o=ac.createOscillator(), g=ac.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    var t0 = ac.currentTime + (when||0);
+    g.gain.setValueAtTime(vol||0.08,t0);
+    g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0+dur);
+  }catch(e){}
+}
+function sndPlace(){ tone(turn===1?540:420,0.09,'sine',0.07); }
+function sndPop(){ tone(500,0.07,'sine',0.05); }
+function sndWin(){ tone(523,0.16,'sine',0.09); tone(659,0.16,'sine',0.09,0.14); tone(784,0.3,'sine',0.1,0.28); }
+function sndDraw(){ tone(392,0.25,'sine',0.07); tone(330,0.3,'sine',0.07,0.2); }
+
+/* ================= RENDERING (pseudo-3D house style) =================
+   Three layers drawn as extruded slabs stacked top→bottom (z=2 on top),
+   each slab gets a lit top lip, dark right face, gradient front —
+   the same oblique-extrusion idiom used across the collection.
+   Cell screen rects are recorded each frame for hit-testing. ---------- */
+var cv = document.getElementById('cv');
+var ctx = cv.getContext('2d');
+var CW = cv.width, CH = cv.height;
+var cellRects = []; // {x,y,w,h,cx,cy,z} in canvas px, top layer first
+
+var CELL = 74, GAP = 12, LAYER_H = CELL*3 + GAP*4; // slab height incl padding
+var SLAB_W = CELL*3 + GAP*4;
+var OBLX = 26, OBLY = 14;   // oblique offset per layer step (pseudo-3D skew)
+var DEPTH = 16;             // extrusion depth of each slab
+
+function shade(hex,amt){
+  var n = parseInt(hex.slice(1),16);
+  var r = Math.min(255,Math.max(0,((n>>16)&255)+amt));
+  var g = Math.min(255,Math.max(0,((n>>8)&255)+amt));
+  var b = Math.min(255,Math.max(0,(n&255)+amt));
+  return 'rgb('+r+','+g+','+b+')';
+}
+
+function layerOrigin(z){
+  // z=2 (top) drawn first at upper area; lower layers shift down-right for depth
+  var ox = (CW - SLAB_W)/2 + (2-z)*OBLX*0.5;
+  var oy = 24 + z*(LAYER_H + 46) ;
+  return [ox,oy];
+}
+
+function render(){
+  ctx.clearRect(0,0,CW,CH);
+  cellRects = [];
+
+  // vignette backdrop
+  var vg = ctx.createRadialGradient(CW/2,CH*0.35,80,CW/2,CH*0.55,CW*0.85);
+  vg.addColorStop(0,'rgba(70,70,130,0.18)');
+  vg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0,0,CW,CH);
+
+  var winSet = {};
+  if(winLine){
+    for(var w=0;w<winLine.length;w++){
+      var c = winLine[w];
+      winSet[c[0]+','+c[1]+','+c[2]] = true;
+    }
+  }
+
+  for(var z=2;z>=0;z--){
+    var o = layerOrigin(z);
+    drawSlab(o[0],o[1],z);
+    // layer label
+    ctx.fillStyle = 'rgba(232,230,240,0.55)';
+    ctx.font = '700 15px "Segoe UI",sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Layer ' + (z+1), o[0]-2, o[1]-8);
+    // cells
+    for(var x=0;x<3;x++)for(var y=0;y<3;y++){
+      var px = o[0] + GAP + x*(CELL+GAP);
+      var py = o[1] + GAP*2 + y*(CELL+GAP);
+      var key = x+','+y+','+z;
+      var inWin = !!winSet[key];
+      drawCell(px,py,CELL,board[x][y][z],inWin,z);
+      cellRects.push({x:px,y:py,w:CELL,h:CELL,z:z,x3:x,y3:y});
+    }
+  }
+
+  // status banner on canvas when game over
+  if(gameOver){
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,10,20,0.72)';
+    var bw = 400, bh = 92;
+    var bx = (CW-bw)/2, by = CH/2 - bh/2;
+    roundRect(bx,by,bw,bh,18);
+    ctx.fill();
+    ctx.strokeStyle = winner? '#ffd76a' : '#8a88a0';
+    ctx.lineWidth = 2;
+    roundRect(bx,by,bw,bh,18);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = winner ? '#ffd76a' : '#e8e6f0';
+    ctx.font = '800 30px "Segoe UI",sans-serif';
+    if(winner){
+      var mark = winner===1 ? p1Mark : (p1Mark==='X'?'O':'X');
+      ctx.fillText('🏆 Player ' + winner + ' wins with ' + mark + '!', CW/2, by+42);
+    } else {
+      ctx.fillText("It's a draw!", CW/2, by+42);
+    }
+    ctx.fillStyle = '#8a88a0';
+    ctx.font = '600 15px "Segoe UI",sans-serif';
+    ctx.fillText('Tap ↻ Restart to play again', CW/2, by+70);
+    ctx.restore();
+  }
+}
+
+function drawSlab(ox,oy,z){
+  // dark right face (extrusion)
+  ctx.fillStyle = '#101020';
+  ctx.beginPath();
+  ctx.moveTo(ox+SLAB_W, oy);
+  ctx.lineTo(ox+SLAB_W+DEPTH, oy-DEPTH);
+  ctx.lineTo(ox+SLAB_W+DEPTH, oy+LAYER_H-DEPTH);
+  ctx.lineTo(ox+SLAB_W, oy+LAYER_H);
+  ctx.closePath();
+  ctx.fill();
+  // lit top face
+  var tg = ctx.createLinearGradient(ox,oy-DEPTH,ox+SLAB_W,oy);
+  tg.addColorStop(0,'#3a3a5e');
+  tg.addColorStop(1,'#2b2b48');
+  ctx.fillStyle = tg;
+  ctx.beginPath();
+  ctx.moveTo(ox, oy);
+  ctx.lineTo(ox+DEPTH, oy-DEPTH);
+  ctx.lineTo(ox+SLAB_W+DEPTH, oy-DEPTH);
+  ctx.lineTo(ox+SLAB_W, oy);
+  ctx.closePath();
+  ctx.fill();
+  // gradient front face
+  var fg = ctx.createLinearGradient(ox,oy,ox,oy+LAYER_H);
+  fg.addColorStop(0,'#26263f');
+  fg.addColorStop(1,'#1b1b30');
+  ctx.fillStyle = fg;
+  roundRect(ox,oy,SLAB_W,LAYER_H,14);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(125,111,240,0.35)';
+  ctx.lineWidth = 1.5;
+  roundRect(ox,oy,SLAB_W,LAYER_H,14);
+  ctx.stroke();
+}
+
+function drawCell(px,py,size,val,inWin,z){
+  // recessed cell
+  var cg = ctx.createLinearGradient(px,py,px,py+size);
+  if(inWin){
+    cg.addColorStop(0,'#5a4d20');
+    cg.addColorStop(1,'#3d3413');
+  } else {
+    cg.addColorStop(0,'#181828');
+    cg.addColorStop(1,'#101020');
+  }
+  ctx.fillStyle = cg;
+  roundRect(px,py,size,size,10);
+  ctx.fill();
+  if(inWin){
+    ctx.save();
+    ctx.shadowColor = '#ffd76a';
+    ctx.shadowBlur = 18;
+    ctx.strokeStyle = '#ffd76a';
+    ctx.lineWidth = 2.5;
+    roundRect(px,py,size,size,10);
+    ctx.stroke();
+    ctx.restore();
+  } else {
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.lineWidth = 1;
+    roundRect(px,py,size,size,10);
+    ctx.stroke();
+  }
+  var cx = px+size/2, cy = py+size/2;
+  if(val===1){
+    // X mark with soft shadow
+    ctx.save();
+    ctx.strokeStyle = '#5ad0ff';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(90,208,255,0.55)';
+    ctx.shadowBlur = 10;
+    var r = size*0.26;
+    ctx.beginPath();
+    ctx.moveTo(cx-r,cy-r); ctx.lineTo(cx+r,cy+r);
+    ctx.moveTo(cx+r,cy-r); ctx.lineTo(cx-r,cy+r);
+    ctx.stroke();
+    ctx.restore();
+  } else if(val===2){
+    ctx.save();
+    ctx.strokeStyle = '#ff8fb3';
+    ctx.lineWidth = 7;
+    ctx.shadowColor = 'rgba(255,143,179,0.55)';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(cx,cy,size*0.27,0,Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+/* ================= INPUT ================= */
+function canvasPos(e){
+  var rect = cv.getBoundingClientRect();
+  var sx = cv.width / rect.width;
+  var sy = cv.height / rect.height;
+  return [ (e.clientX-rect.left)*sx, (e.clientY-rect.top)*sy ];
+}
+
+cv.addEventListener('pointerdown', function(e){
+  e.preventDefault();
+  if(gameOver) return;
+  var p = canvasPos(e);
+  // hit-test recorded cell rects (any layer)
+  for(var i=0;i<cellRects.length;i++){
+    var r = cellRects[i];
+    if(p[0]>=r.x && p[0]<=r.x+r.w && p[1]>=r.y && p[1]<=r.y+r.h){
+      playMove(r.x3, r.y3, r.z);
+      return;
+    }
+  }
+});
+
+/* ================= HUD / FLOW ================= */
+var turnPill = document.getElementById('turn-pill');
+var undoBtn = document.getElementById('undo-btn');
+
+function markOf(p){ return p===1 ? p1Mark : (p1Mark==='X'?'O':'X'); }
+
+function updateHUD(){
+  undoBtn.disabled = gameOver || moves.length===0;
+  if(gameOver){
+    turnPill.classList.remove('x','o');
+    turnPill.classList.add('win');
+    if(winner) turnPill.textContent = '🏆 Player ' + winner + ' wins!';
+    else turnPill.textContent = "🤝 It's a draw!";
+  } else {
+    turnPill.classList.remove('win');
+    turnPill.classList.add(turn===1?'x':'o');
+    turnPill.textContent = 'Player ' + turn + ' · ' + markOf(turn);
+  }
+}
+
+undoBtn.addEventListener('click', undoMove);
+document.getElementById('restart-btn').addEventListener('click', function(){
+  newBoard(); updateHUD(); render(); sndPop();
+});
+
+/* ---- start screen: marker choice (P1 picks X or O, P2 gets the other) ---- */
+var p1X = true;
+var b1x = document.getElementById('p1-x'), b1o = document.getElementById('p1-o');
+function syncPick(){
+  b1x.classList.toggle('sel', p1X);
+  b1o.classList.toggle('sel', !p1X);
+  document.getElementById('p2-label').textContent = 'Player 2: ' + (p1X?'O':'X');
+}
+b1x.addEventListener('click', function(){ p1X = true; syncPick(); sndPop(); });
+b1o.addEventListener('click', function(){ p1X = false; syncPick(); sndPop(); });
+document.getElementById('start-btn').addEventListener('click', function(){
+  p1Mark = p1X ? 'X' : 'O';
+  newBoard();
+  document.getElementById('start-screen').style.display = 'none';
+  updateHUD();
+  render();
+  tone(520,0.12); // unlock audio on user gesture
+});
+
+/* boot: draw an empty board behind the start overlay */
+p1Mark = 'X';
+newBoard();
+updateHUD();
+render();
+
+/* expose internals for headless testing */
+window.__ttt = {
+  get board(){return board}, get moves(){return moves}, get turn(){return turn},
+  get gameOver(){return gameOver}, get winLine(){return winLine}, get winner(){return winner},
+  get LINES(){return LINES},
+  playMove:playMove, undoMove:undoMove, newBoard:newBoard, checkWin:checkWin,
+  setMark:function(m){p1Mark=m;}
+};
+
+})();
+</script>
+</body>
+</html>

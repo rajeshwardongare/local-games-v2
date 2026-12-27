@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Math Meadow</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --cream:#FDF6E3; --sage:#A8C3A0; --sage-dark:#6B8E6B;
+  --sky:#CFE8F0; --peach:#F5CBA7; --lav:#D7CDE8;
+  --ink:#4A5548; --dim:#8A9488;
+}
+html,body{height:100%;}
+body{
+  background:linear-gradient(180deg,var(--sky) 0%,var(--cream) 45%,#E8F0DC 100%);
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;
+  min-height:100vh;padding:14px;
+  touch-action:manipulation;
+}
+#home-btn{
+  position:fixed;top:12px;left:12px;
+  background:rgba(255,255,255,0.9);
+  border:2px solid var(--sage-dark);
+  border-radius:999px;
+  padding:8px 16px;
+  font-size:1.2rem;
+  text-decoration:none;
+  color:var(--sage-dark);
+  font-weight:700;
+  z-index:1000;
+  min-height:44px;
+  display:flex;align-items:center;
+  transition:all .2s;
+}
+#home-btn:hover{background:var(--sage-dark);color:#fff;}
+h1{
+  font-size:1.9rem;margin:8px 0 4px;text-align:center;
+  color:var(--sage-dark);letter-spacing:.03em;
+}
+.subtitle{color:var(--dim);font-size:.9rem;text-align:center;margin-bottom:14px;max-width:520px;line-height:1.5;}
+/* tabs */
+#tabs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:18px;}
+#tabs button{
+  min-height:44px;padding:10px 20px;border-radius:999px;
+  border:2px solid var(--sage);background:rgba(255,255,255,.75);
+  color:var(--ink);font-size:1rem;font-weight:700;font-family:inherit;cursor:pointer;
+  transition:all .2s;
+}
+#tabs button.on{background:var(--sage-dark);border-color:var(--sage-dark);color:#fff;}
+#tabs button:hover{border-color:var(--sage-dark);}
+/* panels */
+.panel{
+  display:none;width:min(96vw,620px);
+  background:rgba(255,255,255,.7);
+  border:1px solid rgba(107,142,107,.25);
+  border-radius:22px;
+  box-shadow:0 10px 30px rgba(107,142,107,.12);
+  padding:24px 18px 28px;
+  margin-bottom:20px;
+}
+.panel.on{display:block;}
+.panel h2{font-size:1.25rem;color:var(--sage-dark);text-align:center;margin-bottom:6px;}
+.panel .hint{text-align:center;color:var(--dim);font-size:.9rem;margin-bottom:18px;line-height:1.5;}
+/* ---- Number Friends ---- */
+#nf-bar{
+  position:relative;height:74px;border-radius:16px;overflow:hidden;
+  display:flex;cursor:pointer;user-select:none;
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.08), 0 4px 14px rgba(0,0,0,.08);
+  margin:0 auto 6px;
+}
+#nf-left,#nf-right{height:100%;display:flex;align-items:center;justify-content:center;transition:width .18s ease;}
+#nf-left{background:linear-gradient(180deg,#F7B267,#F4A259);color:#7A4A12;}
+#nf-right{background:linear-gradient(180deg,#84A98C,#6B8E6B);color:#FDF6E3;}
+#nf-divider{position:absolute;top:0;bottom:0;width:4px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.35);pointer-events:none;transition:left .18s ease;}
+#nf-equation{text-align:center;font-size:1.6rem;font-weight:800;margin:14px 0 6px;letter-spacing:.02em;}
+#nf-equation .a{color:#B5711E;} #nf-equation .b{color:var(--sage-dark);}
+#nf-controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px;}
+.meadow-btn{
+  min-height:44px;min-width:52px;padding:10px 18px;border-radius:14px;
+  border:2px solid var(--sage);background:#fff;color:var(--ink);
+  font-size:1.15rem;font-weight:800;font-family:inherit;cursor:pointer;transition:all .15s;
+}
+.meadow-btn:hover{background:var(--sage);color:#fff;}
+.meadow-btn:active{transform:scale(.94);}
+#nf-flower{font-size:2rem;text-align:center;min-height:44px;transition:transform .3s;}
+#nf-flower.bloom{animation:bloom .6s ease;}
+@keyframes bloom{0%{transform:scale(0) rotate(-40deg);}70%{transform:scale(1.25) rotate(8deg);}100%{transform:scale(1);}}
+/* ---- Make Ten ---- */
+#m10-grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:8px 0 4px;}
+.tile{
+  width:76px;height:76px;border-radius:18px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.7rem;font-weight:800;cursor:pointer;user-select:none;
+  background:linear-gradient(180deg,#fff,#EAF2E4);
+  border:2px solid var(--sage);color:var(--ink);
+  box-shadow:0 4px 0 rgba(107,142,107,.35);
+  transition:transform .15s, box-shadow .15s, opacity .3s;
+}
+.tile:hover{transform:translateY(-3px);}
+.tile.sel{background:linear-gradient(180deg,#F7B267,#F4A259);color:#fff;border-color:#D98E3D;transform:translateY(-4px) scale(1.06);}
+.tile.gone{opacity:0;transform:scale(.4) rotate(15deg);pointer-events:none;}
+.tile.wobble{animation:wobble .4s ease;}
+@keyframes wobble{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px) rotate(-4deg);}75%{transform:translateX(7px) rotate(4deg);}}
+#m10-msg{text-align:center;min-height:34px;font-size:1.05rem;font-weight:700;margin-top:12px;color:var(--dim);}
+#m10-count{text-align:center;font-size:1rem;color:var(--sage-dark);font-weight:700;margin-top:4px;}
+/* ---- Pattern Trail ---- */
+#pt-trail{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:10px 0 20px;min-height:64px;}
+.unit{
+  width:56px;height:56px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.6rem;border:2px solid rgba(0,0,0,.08);
+  box-shadow:0 3px 8px rgba(0,0,0,.08);
+  animation:pop .3s ease;
+}
+@keyframes pop{0%{transform:scale(0);}80%{transform:scale(1.15);}100%{transform:scale(1);}}
+.unit.q{background:repeating-linear-gradient(45deg,#EDE7DC,#EDE7DC 8px,#E2D9C8 8px,#E2D9C8 16px);border:2px dashed var(--dim);color:var(--dim);font-size:1.4rem;}
+#pt-choices{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
+.pt-choice{
+  width:70px;height:70px;border-radius:16px;font-size:1.9rem;cursor:pointer;
+  border:2px solid var(--sage);background:#fff;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .15s;
+}
+.pt-choice:hover{transform:translateY(-3px) scale(1.05);}
+#pt-msg{text-align:center;min-height:34px;font-size:1.05rem;font-weight:700;margin-top:14px;color:var(--dim);}
+footer{color:var(--dim);font-size:.75rem;margin-top:auto;padding-top:16px;text-align:center;}
+@media(max-width:480px){
+  h1{font-size:1.5rem;}
+  .tile{width:64px;height:64px;font-size:1.4rem;}
+  #nf-bar{height:60px;}
+  .unit{width:46px;height:46px;font-size:1.3rem;}
+}
+</style>
+</head>
+<body>
+<a href="../../index.html" id="home-btn">🏠<span>&nbsp;Launcher</span></a>
+
+<h1>🌿 Math Meadow</h1>
+<div class="subtitle">A calm place where math exists naturally. No timers, no scores — just play, notice, and discover.</div>
+
+<div id="tabs">
+  <button type="button" class="on" data-panel="nf">🧱 Number Friends</button>
+  <button type="button" data-panel="m10">🔟 Make Ten</button>
+  <button type="button" data-panel="pt">🎨 Pattern Trail</button>
+</div>
+
+<!-- Number Friends -->
+<div class="panel on" id="panel-nf">
+  <h2>Number Friends</h2>
+  <div class="hint">Numbers are blocks you can pull apart and snap together.<br>Tap the bar anywhere to split it — or nudge with ◀ ▶.</div>
+  <div id="nf-bar">
+    <div id="nf-left"></div>
+    <div id="nf-right"></div>
+    <div id="nf-divider"></div>
+  </div>
+  <div id="nf-equation"></div>
+  <div id="nf-flower"></div>
+  <div id="nf-controls">
+    <button type="button" class="meadow-btn" id="nf-left-btn" aria-label="move split left">◀</button>
+    <button type="button" class="meadow-btn" id="nf-new">🌱 New Number</button>
+    <button type="button" class="meadow-btn" id="nf-right-btn" aria-label="move split right">▶</button>
+  </div>
+</div>
+
+<!-- Make Ten -->
+<div class="panel" id="panel-m10">
+  <h2>Make Ten</h2>
+  <div class="hint">Find two friends who together make 10.<br>Tap one tile, then its partner.</div>
+  <div id="m10-grid"></div>
+  <div id="m10-msg"></div>
+  <div id="m10-count"></div>
+</div>
+
+<!-- Pattern Trail -->
+<div class="panel" id="panel-pt">
+  <h2>Pattern Trail</h2>
+  <div class="hint">What comes next on the trail? Tap your guess.</div>
+  <div id="pt-trail"></div>
+  <div id="pt-choices"></div>
+  <div id="pt-msg"></div>
+</div>
+
+<footer>Math Meadow — inspired by the calm-exploration spirit of Meadow Math (alsatian.co). Hidden page: open directly, not linked from the launcher.</footer>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- shared soft audio (guarded, shared context — house pattern) ---------- */
+var AC = null;
+function audio(){
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } }
+  if(AC && AC.state==='suspended'){ try{AC.resume();}catch(e){} }
+  return AC;
+}
+function tone(freq, dur, type, vol){
+  var ac = audio(); if(!ac) return;
+  try{
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type||'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||0.08, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime+dur);
+  }catch(e){}
+}
+function sndPop(){ tone(520,0.12,'sine',0.07); }
+function sndYay(){ tone(660,0.15); setTimeout(function(){tone(880,0.2);},110); }
+function sndSoft(){ tone(300,0.15,'sine',0.05); }
+
+/* ---------- tabs ---------- */
+var tabBtns = document.querySelectorAll('#tabs button');
+tabBtns.forEach(function(btn){
+  btn.addEventListener('click', function(){
+    tabBtns.forEach(function(b){ b.classList.remove('on'); });
+    btn.classList.add('on');
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('on'); });
+    document.getElementById('panel-'+btn.dataset.panel).classList.add('on');
+    sndPop();
+  });
+});
+
+/* ================= Number Friends ================= */
+var nf = { total: 6, split: 3, bloomed: {} };
+
+function nfRender(){
+  var leftPct = (nf.split / nf.total) * 100;
+  var L = document.getElementById('nf-left');
+  var R = document.getElementById('nf-right');
+  var D = document.getElementById('nf-divider');
+  L.style.width = leftPct + '%';
+  R.style.width = (100-leftPct) + '%';
+  D.style.left = 'calc(' + leftPct + '% - 2px)';
+  L.textContent = nf.split;
+  R.textContent = nf.total - nf.split;
+  document.getElementById('nf-equation').innerHTML =
+    '<span class="a">' + nf.split + '</span> + <span class="b">' + (nf.total-nf.split) + '</span> = ' + nf.total;
+  var fl = document.getElementById('nf-flower');
+  if(nf.bloomed[nf.total]){ fl.textContent = '🌸'; fl.classList.add('bloom'); }
+  else fl.textContent = '';
+}
+function nfSplitAt(clientX){
+  var bar = document.getElementById('nf-bar');
+  var rect = bar.getBoundingClientRect();
+  var ratio = (clientX - rect.left) / rect.width;
+  var s = Math.round(ratio * nf.total);
+  if(s < 1) s = 1;
+  if(s > nf.total-1) s = nf.total-1;
+  if(s !== nf.split){ nf.split = s; nfRender(); sndPop(); nfMaybeBloom(); }
+}
+function nfNudge(d){
+  var s = nf.split + d;
+  if(s < 1 || s > nf.total-1) return;
+  nf.split = s; nfRender(); sndPop(); nfMaybeBloom();
+}
+function nfMaybeBloom(){
+  if(!nf.bloomed[nf.total]){
+    nf.bloomed[nf.total] = true;
+    nfRender(); sndYay();
+  }
+}
+function nfNew(){
+  nf.total = 3 + Math.floor(Math.random()*10); // 3..12
+  nf.split = 1 + Math.floor(Math.random()*(nf.total-1));
+  nfRender(); sndPop();
+}
+document.getElementById('nf-bar').addEventListener('pointerdown', function(e){ nfSplitAt(e.clientX); });
+document.getElementById('nf-left-btn').addEventListener('click', function(){ nfNudge(-1); });
+document.getElementById('nf-right-btn').addEventListener('click', function(){ nfNudge(1); });
+document.getElementById('nf-new').addEventListener('click', nfNew);
+nfRender();
+
+/* ================= Make Ten ================= */
+var m10 = { tiles: [], selected: -1, pairs: 0 };
+
+function m10NewRow(){
+  // six values 0..10 with at least one pair summing to 10
+  var vals = [];
+  var a = Math.floor(Math.random()*11);
+  vals.push(a); vals.push(10-a);
+  while(vals.length < 6) vals.push(Math.floor(Math.random()*11));
+  // shuffle
+  for(var i=vals.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t = vals[i]; vals[i]=vals[j]; vals[j]=t;
+  }
+  return vals;
+}
+function m10Render(){
+  var grid = document.getElementById('m10-grid');
+  grid.innerHTML = '';
+  m10.tiles.forEach(function(v, i){
+    var t = document.createElement('div');
+    t.className = 'tile';
+    t.textContent = v;
+    if(i === m10.selected) t.classList.add('sel');
+    t.addEventListener('click', function(){ m10Tap(i); });
+    grid.appendChild(t);
+  });
+  document.getElementById('m10-count').textContent = '🌼 pairs found: ' + m10.pairs;
+}
+function m10Tap(i){
+  if(m10.selected === -1){
+    m10.selected = i; sndPop(); m10Render();
+    return;
+  }
+  if(m10.selected === i){ m10.selected = -1; m10Render(); return; }
+  var sum = m10.tiles[m10.selected] + m10.tiles[i];
+  var grid = document.getElementById('m10-grid');
+  var msg = document.getElementById('m10-msg');
+  if(sum === 10){
+    m10.pairs++;
+    msg.textContent = '✨ ' + m10.tiles[m10.selected] + ' and ' + m10.tiles[i] + ' make ten!';
+    sndYay();
+    var els = grid.children;
+    els[m10.selected].classList.add('gone');
+    els[i].classList.add('gone');
+    var sel = m10.selected;
+    m10.selected = -1;
+    setTimeout(function(){
+      // replace the two matched tiles with a fresh solvable pair
+      var a = Math.floor(Math.random()*11);
+      m10.tiles[sel] = a;
+      m10.tiles[i] = 10-a;
+      // ensure the whole row still has a pair: it does — the new pair itself
+      m10Render();
+    }, 420);
+  } else {
+    msg.textContent = 'Hmm, ' + sum + ' is not ten. Try another friend!';
+    sndSoft();
+    m10.selected = -1;
+    m10Render();
+    grid.children[i].classList.add('wobble');
+  }
+}
+m10.tiles = m10NewRow();
+m10Render();
+
+/* ================= Pattern Trail ================= */
+var SHAPES = ['●','▲','■','★'];
+var COLORS = ['#F28C8C','#8CBDF2','#9BD98B','#E8C766','#C9A0E8'];
+var pt = { seq: [], rule: null, choices: [], answered: 0 };
+
+function ptNewPattern(){
+  var kind = Math.floor(Math.random()*3); // AB, ABC, AAB
+  var unitA = { s: SHAPES[Math.floor(Math.random()*SHAPES.length)], c: COLORS[Math.floor(Math.random()*COLORS.length)] };
+  var unitB, unitC;
+  do { unitB = { s: SHAPES[Math.floor(Math.random()*SHAPES.length)], c: COLORS[Math.floor(Math.random()*COLORS.length)] }; } while(unitB.s===unitA.s && unitB.c===unitA.c);
+  if(kind === 0){ pt.rule = [unitA, unitB]; }
+  else if(kind === 1){
+    do { unitC = { s: SHAPES[Math.floor(Math.random()*SHAPES.length)], c: COLORS[Math.floor(Math.random()*COLORS.length)] }; } while((unitC.s===unitA.s&&unitC.c===unitA.c)||(unitC.s===unitB.s&&unitC.c===unitB.c));
+    pt.rule = [unitA, unitB, unitC];
+  } else { pt.rule = [unitA, unitA, unitB]; }
+  pt.seq = [];
+  // show 4-6 complete units, then ask for the next
+  var shown = 4 + Math.floor(Math.random()*3);
+  for(var i=0;i<shown;i++) pt.seq.push(pt.rule[i % pt.rule.length]);
+  pt.expected = pt.rule[shown % pt.rule.length];
+  ptNewChoices();
+}
+function ptNewChoices(){
+  // 3 choices: expected + 2 distractors (different shape or color)
+  var opts = [pt.expected];
+  while(opts.length < 3){
+    var cand = { s: SHAPES[Math.floor(Math.random()*SHAPES.length)], c: COLORS[Math.floor(Math.random()*COLORS.length)] };
+    var dup = opts.some(function(o){ return o.s===cand.s && o.c===cand.c; });
+    if(!dup) opts.push(cand);
+  }
+  // shuffle
+  for(var i=opts.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t = opts[i]; opts[i]=opts[j]; opts[j]=t;
+  }
+  pt.choices = opts;
+}
+function ptRender(){
+  var trail = document.getElementById('pt-trail');
+  trail.innerHTML = '';
+  pt.seq.forEach(function(u){
+    var d = document.createElement('div');
+    d.className = 'unit';
+    d.style.background = u.c;
+    d.textContent = u.s;
+    trail.appendChild(d);
+  });
+  var q = document.createElement('div');
+  q.className = 'unit q';
+  q.textContent = '?';
+  trail.appendChild(q);
+
+  var box = document.getElementById('pt-choices');
+  box.innerHTML = '';
+  pt.choices.forEach(function(u){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pt-choice';
+    b.style.background = u.c;
+    b.textContent = u.s;
+    b.addEventListener('click', function(){ ptTap(u); });
+    box.appendChild(b);
+  });
+}
+function ptTap(u){
+  var msg = document.getElementById('pt-msg');
+  if(u.s === pt.expected.s && u.c === pt.expected.c){
+    pt.answered++;
+    msg.textContent = '🌟 Yes! You found it.';
+    sndYay();
+    pt.seq.push(pt.expected);
+    pt.expected = pt.rule[pt.seq.length % pt.rule.length];
+    ptNewChoices();
+    ptRender();
+  } else {
+    msg.textContent = 'Not quite — look at the trail again. You can try once more!';
+    sndSoft();
+  }
+}
+ptNewPattern();
+ptRender();
+
+/* ---------- keyboard bonus path ---------- */
+window.addEventListener('keydown', function(e){
+  var nfOn = document.getElementById('panel-nf').classList.contains('on');
+  var ptOn = document.getElementById('panel-pt').classList.contains('on');
+  if(nfOn){
+    if(e.key==='ArrowLeft'){ nfNudge(-1); }
+    else if(e.key==='ArrowRight'){ nfNudge(1); }
+    else if(e.key==='n'||e.key==='N'){ nfNew(); }
+  } else if(ptOn){
+    var n = parseInt(e.key,10);
+    if(n>=1 && n<=3){
+      var btns = document.querySelectorAll('.pt-choice');
+      if(btns[n-1]) btns[n-1].click();
+    }
+  }
+});
+
+/* expose internals for headless testing */
+window.__mm = {
+  nf: nf, m10: m10, pt: pt,
+  nfNudge: nfNudge, nfNew: nfNew,
+  m10NewRow: m10NewRow,
+  ptNewPattern: ptNewPattern,
+  ptTap: ptTap
+};
+
+})();
+</script>
+</body>
+</html>
