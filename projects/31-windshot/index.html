@@ -31,6 +31,11 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </style>
+<style data-uip-m1="1">/* mobile-first pass m1 — rotate hint (render-only) */
+#rotate-hint{display:none}
+@media(pointer:coarse)and (orientation:portrait){#rotate-hint{display:block;position:fixed;left:0;right:0;bottom:6px;
+text-align:center;font-size:.75rem;color:#7a7890;pointer-events:none;z-index:40}}
+</style>
 </head>
 <body>
 <div id="wrap">
@@ -47,6 +52,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
     <div class="hint" id="ov-hint" style="display:none"></div>
   </div>
 </div>
+<div id="rotate-hint">↻ Turn sideways for a wider range</div>
 <script>
 'use strict';
 /* ===== CONSTANTS ===== */
@@ -72,11 +78,17 @@ const sfx={
   over(){ tone(400,0.50,'sawtooth',0.15,60); },
   chirp(){ tone(880,0.05,'square',0.08); }
 };
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m1 — brief, sparing haptics
 /* ===== STORAGE (guarded) ===== */
 function loadNum(key,dflt){ try{ const raw=localStorage.getItem(key); if(raw===null) return dflt; const v=JSON.parse(raw); return (typeof v==='number'&&isFinite(v)&&v>=0)?v:dflt; }catch(e){ return dflt; } }
 function saveNum(key,v){ try{ localStorage.setItem(key,String(v)); }catch(e){} }
 /* ===== DOM ===== */
 const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+// m1 (render-only): canvas-text scale for the centered flash message — the 640px-wide
+// canvas CSS-scales down on phones; cached on resize/orientationchange (house pattern)
+let cvS=1;
+function updCvS(){try{const r=canvas.getBoundingClientRect();if(r.width>0)cvS=Math.min(1.6,Math.max(1,0.8*CW/r.width));}catch(e){}}
+addEventListener('resize',updCvS);addEventListener('orientationchange',updCvS);updCvS();
 const overlay=document.getElementById('overlay'), ovTitle=document.getElementById('ov-title'), ovSub=document.getElementById('ov-sub');
 const ovBtns=document.getElementById('ov-btns'), ovScore=document.getElementById('ov-score'), ovHint=document.getElementById('ov-hint');
 const btnPlay=document.getElementById('btn-play'), btnDaily=document.getElementById('btn-daily');
@@ -140,7 +152,7 @@ function setupLevel(){
 }
 function nextShot(){
   G.arrowsLeft--;
-  if(G.arrowsLeft<=0){ G.level++; G.arrowsLeft=ARROWS_PER_LEVEL; flash('LEVEL '+G.level); sfx.level(); } // refill — HUD counts down 5..1 per level, not into negatives
+  if(G.arrowsLeft<=0){ G.level++; G.arrowsLeft=ARROWS_PER_LEVEL; flash('LEVEL '+G.level); sfx.level(); buzz([15,30,15]); } // refill — HUD counts down 5..1 per level, not into negatives; m1
   rollWind(); rollTarget();
 }
 /* ===== SHOOTING ===== */
@@ -150,7 +162,7 @@ function shoot(){
   const power=Math.max(0.1, Math.min(1, G.chargeT/CHARGE_TIME));
   const sp=MIN_SPEED+power*(MAX_SPEED-MIN_SPEED);
   G.arrow={x:BOW_X+16, y:BOW_Y, vx:Math.cos(G.aim)*sp, vy:Math.sin(G.aim)*sp};
-  G.trail=[]; G.charging=false; G.chargeT=0; sfx.release();
+  G.trail=[]; G.charging=false; G.chargeT=0; sfx.release(); buzz(12); // m1
 }
 /* ===== FLIGHT (semi-implicit Euler: gravity + wind accel + drag) ===== */
 function updateArrow(dt){
@@ -170,16 +182,17 @@ function hitArrow(d){
   const bull=pts===10; // a bullseye pays the promised 10 — the old ratio<=0.12 band flashed "BULLSEYE" on 9-point hits
   G.score+=pts; maybeSave();
   flash(bull?'BULLSEYE +'+pts:'+'+pts); G.pulseT=0.6;
-  if(bull) sfx.bull(); else sfx.hit();
+  if(bull){ sfx.bull(); buzz([20,40,20]); } else { sfx.hit(); buzz(10); } // m1
   nextShot();
 }
 function missArrow(){
-  G.lives--; flash('MISS · '+G.lives+' LEFT'); sfx.miss();
+  G.lives--; flash('MISS · '+G.lives+' LEFT'); sfx.miss(); buzz(40); // m1
   if(G.lives<=0){ gameOver(); return; }
   nextShot();
 }
 function gameOver(){
-  G.running=false; G.screen='over'; maybeSave(); showOver('GAME OVER'); sfx.over();
+  const nb=G.score>curBest(); // m1 — captured before maybeSave updates the best, for the haptic celebration
+  G.running=false; G.screen='over'; maybeSave(); showOver('GAME OVER'); sfx.over(); buzz(nb?[25,45,25]:90);
 }
 /* ===== SCREENS ===== */
 function showMenu(){
@@ -349,17 +362,19 @@ function draw(now){
   ctx.restore();
   // HUD text
   // HUD text starts at x=120 — the home pill overlays the canvas's top-left corner
-  ctx.font='bold 15px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#ffcc00'; ctx.fillText('SCORE '+G.score,120,30);
+  // m1: modest fixed font bumps (+2px) so the HUD survives the canvas CSS-scaling down on phones
+  // (fixed, not cvS-scaled: the HUD columns are packed at 640px and would collide at 2×)
+  ctx.font='bold 17px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#ffcc00'; ctx.fillText('SCORE '+G.score,120,30);
   ctx.fillStyle='#7d6ff0'; ctx.fillText('LV '+G.level,232,30);
   for(let i=0;i<G.lives;i++){ ctx.beginPath(); ctx.arc(232+i*20,26,7,0,Math.PI*2); ctx.fillStyle='#ffd24d'; ctx.fill(); }
-  ctx.font='bold 13px Segoe UI, sans-serif'; ctx.fillStyle='#44d7ff'; ctx.fillText('WIND '+Math.round(w.speed),444,28);
-  ctx.font='12px Segoe UI, sans-serif'; ctx.fillStyle='#9a98b0'; ctx.fillText('DIST '+t.dist,336,24); ctx.fillText('ARROWS '+G.arrowsLeft,336,42);
-  ctx.font='bold 15px Segoe UI, sans-serif'; ctx.textAlign='right'; ctx.fillStyle='#7a7890'; ctx.fillText('BEST '+curBest(),CW-12,30);
-  if(G.mode==='daily'){ ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#7a7890'; ctx.fillText('DAILY RUN',120,44); }
+  ctx.font='bold 15px Segoe UI, sans-serif'; ctx.fillStyle='#44d7ff'; ctx.fillText('WIND '+Math.round(w.speed),444,28);
+  ctx.font='14px Segoe UI, sans-serif'; ctx.fillStyle='#9a98b0'; ctx.fillText('DIST '+t.dist,336,24); ctx.fillText('ARROWS '+G.arrowsLeft,336,42);
+  ctx.font='bold 17px Segoe UI, sans-serif'; ctx.textAlign='right'; ctx.fillStyle='#7a7890'; ctx.fillText('BEST '+curBest(),CW-12,30);
+  if(G.mode==='daily'){ ctx.font='13px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#7a7890'; ctx.fillText('DAILY RUN',120,44); }
   // charge meter (bottom center)
   if(G.charging){ const pw=Math.min(1,G.chargeT/CHARGE_TIME); ctx.fillStyle='#1a1a2c'; ctx.fillRect(CW/2-90,CH-20,180,10); ctx.fillStyle=pw>0.85?'#39ff88':'#ffd24d'; ctx.fillRect(CW/2-90,CH-20,180*pw,10); ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#9a98b0'; ctx.fillText('POWER',CW/2,CH-24); }
   // flash message
-  if(G.flashT>0){ ctx.globalAlpha=Math.min(1,G.flashT); ctx.font='bold 26px Segoe UI, sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#39ff88'; ctx.fillText(G.flashMsg,CW/2,CH-52); ctx.globalAlpha=1; }
+  if(G.flashT>0){ ctx.globalAlpha=Math.min(1,G.flashT); ctx.font='bold '+Math.round(26*cvS)+'px Segoe UI, sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#39ff88'; ctx.fillText(G.flashMsg,CW/2,CH-52); ctx.globalAlpha=1; } // m1: flash scales up on phones
 }
 /* ===== LOOP (dt clamped — tab-return safe) ===== */
 function loop(now){
@@ -383,12 +398,12 @@ function onKey(e){
   else if(e.code==='ArrowDown'||e.code==='KeyS') G.aim=Math.min(AIM_MAX,G.aim+0.05);
   else if(e.code==='ArrowLeft'||e.code==='KeyA') G.aim=Math.max(AIM_MIN,G.aim-0.03);
   else if(e.code==='ArrowRight'||e.code==='KeyD') G.aim=Math.min(AIM_MAX,G.aim+0.03);
-  else if(e.code==='Space'&&!e.repeat){ if(!G.arrow&&!G.charging){ G.charging=true; G.chargeT=0; } }
+  else if(e.code==='Space'&&!e.repeat){ if(!G.arrow&&!G.charging){ G.charging=true; G.chargeT=0; buzz(8); } } // m1
 }
 document.addEventListener('keydown',onKey);
 document.addEventListener('keyup',function(e){ if(e.code==='Space') shoot(); });
 canvas.addEventListener('pointermove',function(e){ if(G.screen!=='play') return; const r=canvas.getBoundingClientRect(); aimAt((e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height); });
-canvas.addEventListener('pointerdown',function(e){ if(G.screen!=='play') return; const r=canvas.getBoundingClientRect(); aimAt((e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height); if(!G.arrow&&!G.charging){ G.charging=true; G.chargeT=0; } });
+canvas.addEventListener('pointerdown',function(e){ if(G.screen!=='play') return; const r=canvas.getBoundingClientRect(); aimAt((e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height); if(!G.arrow&&!G.charging){ G.charging=true; G.chargeT=0; buzz(8); } }); // m1 charge-start cue
 window.addEventListener('pointerup',function(){ shoot(); });
 // a cancelled touch (call, system gesture) must discard the charge — otherwise the next
 // stray pointerup fires an unintended arrow with a stuck charge meter

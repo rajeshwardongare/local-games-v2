@@ -20,3 +20,9 @@ with domed sheen and catch-light caps (32-darts style), domed rollover lenses,
 bevel-shaded flippers with metal pivot domes, shaded plunger rod with lane depth cues,
 radial-shaded ball with a soft moving shadow, and a table-surface gradient + vignette.
 No physics, geometry, scoring, RNG or input changes.
+
+## Mobile-first pass (m1, 2026-12-29)
+- Already natively portrait: 420×600 canvas + a bottom FLIP / LAUNCH / FLIP pad row — no rotate hint needed.
+- **Deny cue parity:** the keyboard flipper path already said "Plunge first…"; the pad path now shows the same message in the event strip (touch-first kids were flipping with nothing explaining why the ball wouldn't move).
+- **Haptics (guarded `buzz`, brief):** buzz(8) flipper press, buzz(12) plunge/rollover, buzz(10) bumper/slingshot, buzz([20,40,60]) top-arch bonus, buzz(40) ball drained, buzz(90) game over / buzz([25,45,25]) new best.
+- Render/audio-only: SEG/BUMP/ROLL geometry, physics, scoring, input routing and storage keys untouched.

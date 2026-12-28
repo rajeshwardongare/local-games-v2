@@ -94,6 +94,7 @@ const SFX=(()=>{
   isMuted(){return muted}
  };
 })();
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m1 — brief, sparing haptics
 
 const cv=$("#cv"),c2=cv.getContext("2d");
 const R=9,GRAV=950;
@@ -134,7 +135,7 @@ function collideSeg(bx){
   nx/=d;ny/=d;ball.x=px+nx*R;ball.y=py+ny*R;
   const vn=ball.vx*nx+ball.vy*ny;
   if(vn<0){
-   if(s[4]==="sling"){ball.vx-=vn*nx*2.3;ball.vy-=vn*ny*2.3;score+=25;SFX.sling();ev("Slingshot +25")}
+   if(s[4]==="sling"){ball.vx-=vn*nx*2.3;ball.vy-=vn*ny*2.3;score+=25;SFX.sling();buzz(10);ev("Slingshot +25")}
    else{ball.vx-=vn*nx*1.5;ball.vy-=vn*ny*1.5}
   }
  }
@@ -142,12 +143,12 @@ function collideSeg(bx){
   let nx=ball.x-bx2,ny=ball.y-by2;const d=Math.hypot(nx,ny);
   if(d<r+R&&d>0){nx/=d;ny/=d;ball.x=bx2+nx*(r+R);ball.y=by2+ny*(r+R);
    const sp=Math.max(380,Math.hypot(ball.vx,ball.vy));ball.vx=nx*sp;ball.vy=ny*sp;
-   score+=100;bumpFlash[i]=.3;SFX.bump();ev("Bumper +100")}}
+   score+=100;bumpFlash[i]=.3;SFX.bump();buzz(10);ev("Bumper +100")}}
  for(let i=0;i<ROLL.length;i++){
   if(rollCool[i]>0)continue;
   const d=Math.hypot(ball.x-ROLL[i][0],ball.y-ROLL[i][1]);
-  if(d<R+10){rollCool[i]=.8;if(!lit[i]){lit[i]=1;score+=50;SFX.roll();ev("Rollover +50");
-   if(lit[0]&&lit[1]&&lit[2]){score+=300;lit=[0,0,0];SFX.bonus();ev("Top arch +300!")}}}}
+  if(d<R+10){rollCool[i]=.8;if(!lit[i]){lit[i]=1;score+=50;SFX.roll();buzz(12);ev("Rollover +50");
+   if(lit[0]&&lit[1]&&lit[2]){score+=300;lit=[0,0,0];SFX.bonus();buzz([20,40,60]);ev("Top arch +300!")}}}}
 }
 function collideFlipper(bx,f){
  const tip=fTip(f);
@@ -186,17 +187,18 @@ function physics(dt){
  }
 }
 function drain(){
- balls--;SFX.drain();
+ balls--;SFX.drain();buzz(40);
  if(balls<=0){state="over";
+  const nb=score>best; // m1 — captured before best updates, for the haptic celebration
   if(score>best){best=score;try{localStorage.setItem("tp_best",String(best))}catch(e){}}
-  SFX.over();showOverlay("Game over","Score "+score+" · Best "+best);hud();
+  SFX.over();buzz(nb?[25,45,25]:90);showOverlay("Game over","Score "+score+" · Best "+best);hud();
  }else{newBall();hud()}
 }
 function launch(){
  if(state!=="ready")return;
  // min speed 1050 is what it takes to climb the ~415px lane against GRAV=950,
  // so even a light tap now reaches the playfield (charge controls the entry punch)
- ball.vy=-(1050+400*charge);ball.vx=-8;charge=0;state="play";SFX.launch();ev("")}
+ ball.vy=-(1050+400*charge);ball.vx=-8;charge=0;state="play";SFX.launch();buzz(12);ev("")}
 
 /* ===== pseudo-3D render helpers — RENDER-ONLY: SEG/BUMP/ROLL/FL geometry,
    physics, scoring and input are untouched; these only change how things look ===== */
@@ -389,7 +391,8 @@ padP.addEventListener("pointerup",plEnd);padP.addEventListener("pointerleave",pl
 cv.addEventListener("pointerdown",plStart);
 window.addEventListener("pointerup",plEnd);
 window.addEventListener("pointercancel",plEnd);
-function fDown(side){return e=>{e.preventDefault();if(curScreen!=="sPlay")return;const f=FL[side];if(!f.down){f.down=true;SFX.flipper()}}}
+function fDown(side){return e=>{e.preventDefault();if(curScreen!=="sPlay")return;const f=FL[side];if(!f.down){f.down=true;SFX.flipper();buzz(8)}
+ if(state==="ready")ev("Plunge first: hold the LAUNCH pad, then release")}} // m1 — pad path gets the same cue the keyboard has
 function fUp(side){return()=>{FL[side].down=false}}
 padL.addEventListener("pointerdown",fDown("L"));padL.addEventListener("pointerup",fUp("L"));padL.addEventListener("pointerleave",fUp("L"));padL.addEventListener("pointercancel",fUp("L"));
 padR.addEventListener("pointerdown",fDown("R"));padR.addEventListener("pointerup",fUp("R"));padR.addEventListener("pointerleave",fUp("R"));padR.addEventListener("pointercancel",fUp("R"));

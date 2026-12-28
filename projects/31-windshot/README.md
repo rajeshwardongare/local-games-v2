@@ -36,3 +36,10 @@ Archery range shooter — charge the bow, read the wind, ring the target.
 - **Target:** stands on a pole with base plate + ground shadow; extruded dark rim disc, domed radial face gradient with upper-left catch-light sheen (darts-style), and distance haze scaled from the rolled `dist` — farther targets sit deeper in the atmosphere.
 - **Arrow:** two-pass glow trail (wide soft pass + bright core), soft ground shadow that tightens as the arrow descends, plus head/fletching detail. Archer and stand get grounding shadow ellipses.
 - All decor randomness (`initDecor`) uses `Math.random` only; hit-testing, physics, wind, scoring, RNG draw order, and the daily seed are untouched. Wind streaks, charge-preview dots, and the aim guide are unchanged for gameplay readability.
+
+## Mobile-first pass (m1, 2026-12-29)
+- Aiming/charging was already touch-solid (rect-scaled aim, pointerdown charge, window `pointerup`/`pointercancel` release, wrap-tap to start).
+- **Readable HUD on phones:** modest fixed +2px bumps on the packed HUD fonts (15→17, 13→15, 12→14, 11→13 — fixed rather than `cvS`-scaled because the HUD columns are packed at 640px and would collide at 2×), and the centered flash message scales with a cached `cvS` (≤1.6×).
+- **Haptics (guarded `buzz`, brief):** buzz(8) charge start, buzz(12) release, buzz(10) hit, buzz([20,40,20]) bullseye, buzz(40) miss, buzz([15,30,15]) level up, buzz(90) game over / buzz([25,45,25]) new best (`nb` captured before `maybeSave`).
+- **Rotate hint:** portrait-only footer line for the 640×600 range.
+- Render/audio-only: physics, wind, scoring, seeded-RNG order (dailies deterministic) and storage keys untouched.
