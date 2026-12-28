@@ -39,9 +39,9 @@ inspects lines through the freshly played cell.
   winning line; canvas banner for win/draw with restart prompt.
 
 ## Technical
-- Single HTML file, canvas 640×720, ~600 lines, zero dependencies
+- Single HTML file, canvas 640×960, ~600 lines, zero dependencies
 - Shared guarded AudioContext (place/win/draw tones)
-- No persistence needed (hot-seat sessions)
+- No game-state persistence (hot-seat sessions); the only stored key is the `ct_sound` mute preference (c4)
 - `window.__ttt` debug hook exposes board/lines/moves for headless testing
 
 ## Status

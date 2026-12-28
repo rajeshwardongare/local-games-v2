@@ -29,7 +29,7 @@ states. Children learn by doing, not by being told.
 ## Technical
 - Single-file HTML, DOM/CSS (no canvas), zero dependencies
 - Soft synthesized chimes via one shared guarded AudioContext
-- No localStorage — pure exploration, nothing to persist
+- No game-state localStorage — pure exploration, nothing to persist; the only stored key is the `mm_sound` mute preference (c4)
 - `#home-btn` launcher pill still present (usable if opened directly)
 
 ## Status
@@ -50,7 +50,7 @@ gentle values throughout):
   `[15,30,15]` / wrong 25 (joins "You can try once more!").
 - Audit strengths confirmed unchanged: the deny layer was already exemplary (wobble
   animation + gentle messages, nothing lost), rect-mapped bar taps, keyboard bonus path,
-  zero timers/scores/persistence by design.
+  zero timers/scores/game-state persistence by design (the only stored key is the c4 `mm_sound` mute preference).
 - L (unchanged): edge nudges silent (bar ends are visually obvious); the 420 ms tile-replace
   timeout can fire while another panel is open (harmless state update, grid rebuilds on return).
 
