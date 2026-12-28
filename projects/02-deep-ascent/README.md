@@ -53,3 +53,16 @@ and the dt clamp are untouched; all new decorative randomness is
   grade; a vignette deepens with depth for tunnel vision.
 - **UI chrome (CSS only):** meter fills get gradients + glow; canvas and
   title get a soft cyan glow.
+
+## Juice round — batch 6 (2026-12-28)
+Render/audio-only feedback pass; trench generation, collision, scoring,
+seeded RNG order (dailies stay deterministic) and the dt clamp untouched;
+new decorative randomness is `Math.random`-only.
+- **Resource warnings:** O₂/lamp meters pulse below threshold; one-shot warn
+  toast + throttled (1.5 s) two-tone alarm under 25% O₂, hysteresis-reset.
+- **Milestones:** every 100 m toasts with a chime and pops the depth readout.
+- **Impact feedback:** rock hits add a trauma-squared screen shake (8 px
+  overdraw on full-screen fills) + brief red flash.
+- **Death beat:** 700 ms fade-to-black before the overlay, so the loss reads
+  instead of snapping; overlay show is guarded (`G.dead` still true).
+- All motion gated behind `prefers-reduced-motion`.

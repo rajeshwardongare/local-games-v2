@@ -42,3 +42,14 @@ energy/tick state and the save keys are unchanged.
 ## Ideas if extended
 Shared-energy mode, pattern unlocks per difficulty, a "quiescence" bonus
 when your region stops changing.
+
+## Juice round — batch 6 (2026-12-28)
+Render/audio-only feedback pass; Life rules, pattern/AI logic, hit-testing,
+energy/tick state and save keys unchanged.
+- **Birth/death fx:** per-tick grid diff spawns capped (300) particles —
+  expanding rings on births, fading squares on deaths, 300 ms life.
+- **Deny cue:** clicking with too little energy or an illegal spot shakes the
+  ⚡ readout red + soft blip (350 ms throttle) instead of failing silently.
+- **AI energy is visible:** `⚡ foe` HUD span mirrors the AI budget, so the
+  enemy's economy is readable instead of magic.
+- Shake gated behind `prefers-reduced-motion`.

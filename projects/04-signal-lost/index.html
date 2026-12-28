@@ -68,6 +68,17 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </style>
+<style data-uip-b6="1">/* b6 — reveal pop, emitter found flash, win star ceremony (render-only) */
+#grid{touch-action:manipulation}
+.cell{-webkit-touch-callout:none}
+@keyframes b6Pop{40%{transform:scale(1.3)}}
+.cell.pop{animation:b6Pop .4s ease}
+@keyframes b6Found{0%{box-shadow:0 0 0 rgba(226,89,63,0)}30%{box-shadow:0 0 26px rgba(226,89,63,.9),inset 0 0 14px rgba(226,89,63,.5)}100%{box-shadow:0 0 12px rgba(226,89,63,.35),inset 0 1px 0 rgba(255,200,180,.12)}}
+.cell.found{animation:b6Found .9s ease}
+@keyframes b6StarPop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.4)}100%{transform:scale(1);opacity:1}}
+#ovInfo .b6star{color:var(--amber);display:inline-block;font-size:1.1rem;animation:b6StarPop .5s cubic-bezier(.2,1.5,.4,1) both}
+@media(prefers-reduced-motion:reduce){.cell.pop,.cell.found{animation:none}#ovInfo .b6star{animation:none}}
+</style>
 </head>
 <body>
 <h1>Signal Lost</h1>
@@ -249,6 +260,23 @@ let markMode=false,armed=-1;
 // Touch confirm step (coarse pointers only): first tap arms the cell (amber outline), second tap probes —
 // a mis-tap can no longer spend a scored probe on the wrong cell. Desktop/mouse probing is unchanged.
 const COARSE=!!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches);
+// b6 long-press = mark — the legend promised it, but only click + contextmenu existed.
+// Coarse pointers only; 400ms hold; ~12px move cancels; lpFiredAt swallows the click /
+// Android contextmenu that follows so the mark never double-fires.
+let lpTimer=0,lpStart=null,lpFiredAt=0;
+document.getElementById("grid").addEventListener("pointerdown",e=>{
+  if(!COARSE||e.target.dataset.i===undefined)return;
+  clearTimeout(lpTimer);
+  lpStart={x:e.clientX,y:e.clientY,i:+e.target.dataset.i};
+  lpTimer=setTimeout(()=>{lpFiredAt=performance.now();cellAction(lpStart.i,true);
+    if(navigator.vibrate)try{navigator.vibrate(15);}catch(e2){}},400);
+});
+window.addEventListener("pointermove",e=>{
+  if(!lpStart)return;const dx=e.clientX-lpStart.x,dy=e.clientY-lpStart.y;
+  if(dx*dx+dy*dy>144){clearTimeout(lpTimer);lpStart=null;} // 12px client-px cancel
+});
+window.addEventListener("pointerup",()=>{clearTimeout(lpTimer);lpStart=null;});
+window.addEventListener("pointercancel",()=>{clearTimeout(lpTimer);lpStart=null;});
 function cellAction(i,rightOrMark){
   if(solved)return; // post-game input guard: ignore all clicks once the puzzle is won
   if(rightOrMark||markMode){
@@ -265,6 +293,10 @@ function cellAction(i,rightOrMark){
   if(isEm){SFX.hot();msg("Emitter located.");}
   else{SFX.ping();msg("Distance "+puzzle.clue[i]+".");}
   renderGrid(); updateBar();
+  // b6 one-shot reveal pop; the found flash is removed after so the emitter pulse resumes
+  const rc=document.getElementById("grid").children[i];
+  rc.classList.add("pop");setTimeout(()=>rc.classList.remove("pop"),420);
+  if(isEm){rc.classList.add("found");setTimeout(()=>rc.classList.remove("found"),920);}
   const found=puzzle.ems.filter(e=>revealed.has(e.r*n+e.c)).length;
   if(found===k)win();
 }
@@ -280,10 +312,11 @@ function win(){
     saveJSON("sl_streak",streak);
   }
   SFX.win();
-  document.getElementById("ovInfo").textContent=
-    probes+" probes · par "+par+" · "+"★".repeat(stars)+"☆".repeat(3-stars)+
+  document.getElementById("ovInfo").innerHTML= // b6 star spans (staggered pop)
+    probes+" probes · par "+par+" · "+[0,1,2].map(i=>'<span class="b6star" style="animation-delay:'+(i*.18)+'s">'+(i<stars?"★":"☆")+"</span>").join("")+
     (bests[tier]!==null?(" · best "+bests[tier]):"")+(dailyTag?(" · daily streak "+streak.count):"");
-  document.getElementById("overlay").classList.remove("hidden");
+  const pWin=puzzle; // b6: let the last reveal pop read before the overlay covers it
+  setTimeout(()=>{if(solved&&puzzle===pWin)document.getElementById("overlay").classList.remove("hidden");},600);
 }
 
 // ---------- sound ----------
@@ -310,10 +343,14 @@ function refreshMenu(){
 }
 
 document.getElementById("grid").addEventListener("click",e=>{
+  if(performance.now()-lpFiredAt<700)return; // b6: swallow the click that follows a long-press mark
   if(e.target.dataset.i!==undefined)cellAction(+e.target.dataset.i,markMode&&"mark"||false);
 });
 document.getElementById("grid").addEventListener("contextmenu",e=>{
-  if(e.target.dataset.i!==undefined){e.preventDefault();cellAction(+e.target.dataset.i,true);}
+  if(e.target.dataset.i===undefined)return;
+  e.preventDefault();
+  if(performance.now()-lpFiredAt<700)return; // b6: Android may fire contextmenu right after the long-press
+  cellAction(+e.target.dataset.i,true);
 });
 document.querySelectorAll(".tierBtn").forEach(b=>b.addEventListener("click",()=>startPuzzle(+b.dataset.t)));
 document.getElementById("btnNew").addEventListener("click",()=>startPuzzle(tier));
