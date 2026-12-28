@@ -29,6 +29,16 @@
   #overlay .row{display:flex;gap:8px;justify-content:center;margin-top:12px;}
   .howto{max-width:640px;font-size:.88rem;line-height:1.6;}
   footer{margin-top:auto;padding-top:10px;font-size:.72rem;color:#8b8574;}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≤900px vh: tighten toolbar/hud/footer gaps, canvas cap 660→800 (1.2×) + vh term, reserve
+   110 ≈ measured chrome (~105px). Mobile unchanged (96vw binds).
+   Desktop 1440×900: 660×363 → 800×440 (+47%). */
+@media(max-height:900px){
+  .toolbar{margin-bottom:4px;}
+  #hud{margin-bottom:2px;}
+  footer{padding-top:6px;}
+  canvas{width:min(800px,96vw,calc((100vh - 110px)*1.818));}
+}
 </style>
 <style data-uip="1">/* ui-juice-pass v1 — standard mobile UI polish (render-only) */
 *{-webkit-tap-highlight-color:transparent}

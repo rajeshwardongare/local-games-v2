@@ -14,6 +14,13 @@ canvas{display:block;width:100%;height:auto;background:#0e0e18;border-radius:12p
   /*mh-b*/ #home-btn{font-size:15px;padding:8px 14px}
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
   @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≤900px vh: smaller title + tighter margin, #wrap cap 640×680 → 760×808 (+40%) + vh term, reserve
+   80 ≈ title+chrome. Desktop 1440×900: . */
+@media(max-height:900px){
+  h1{font-size:min(34px,8vw);margin-bottom:6px;}
+  #wrap{width:min(760px,96vw,calc((100vh - 80px)*0.941));}
+}
 #home-btn:hover{color:#e0455a;border-color:#e0455a}
 /* c3 — mute pill (house pattern), bottom-right inside #stage: the board frame ends at y=604 of 680 and the bottom strip is text-free (hint is x12 left, flash centered); z-index 5 sits over the z-4 overlay */
 #mute-btn{position:absolute;bottom:8px;right:8px;z-index:5;min-height:44px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;color:#9a98b0;border:1px solid #2a2a44;border-radius:8px;background:rgba(14,14,24,0.7)}

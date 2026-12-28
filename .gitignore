@@ -15,3 +15,5 @@ tools/obd_bossprobe.js
 tools/obd_driver.js
 tools/obd_harness.js
 reviews/*
+tools/cleanup-worktrees.sh
+.claude/worktrees/

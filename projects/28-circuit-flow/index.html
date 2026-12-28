@@ -24,6 +24,13 @@
   /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
   @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≤900px vh: smaller title + tighter margin, #wrap cap 560×600 → 660×707 (+38%) + vh term, reserve
+   120 ≈ title+chrome. Desktop 1440×900: . */
+@media(max-height:900px){
+  h1{font-size:min(34px,8vw);margin-bottom:6px;}
+  #wrap{width:min(660px,96vw,calc((100vh - 120px)*0.933));}
+}
   #home-btn:hover { background:#7d6ff0; color:#fff; }
   #playtools { display:none; gap:10px; justify-content:center; margin-top:10px; }
   #playtools.show { display:flex; }

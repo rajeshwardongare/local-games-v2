@@ -96,6 +96,12 @@
   #msg{min-height:22px; font-weight:700; font-size:.95rem; margin:4px 0; text-align:center;}
   /* keyboard */
   #kb{display:flex; flex-direction:column; gap:6px; margin-top:6px; width:100%; max-width:500px;}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≥760px wide: tile cap 64→76px (+ letter 38→44px). Board ~345→400px on desktop;
+   phones unchanged (13vw binds). */
+@media(min-width:760px){
+  .tile{width:min(13vw,76px);height:min(13vw,76px);font-size:min(8vw,44px);}
+}
   .kbrow{display:flex; gap:5px; justify-content:center;}
   .key{
     flex:1; max-width:42px; min-width:0; padding:12px 0; min-height:44px; border-radius:6px; /* m5 — house 44px touch minimum */

@@ -23,6 +23,13 @@
   /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
   @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≤900px vh: smaller title + tighter margin, #wrap cap 420×580 → 500×690 (+42%) + vh term, reserve
+   130 ≈ title+chrome. Desktop 1440×900: . */
+@media(max-height:900px){
+  h1{font-size:min(34px,8vw);margin-bottom:6px;}
+  #wrap{width:min(500px,96vw,calc((100vh - 130px)*0.724));}
+}
   #home-btn:hover { background:#39ff88; color:#0b0b14; }
   /* c2 — mute pill (house pattern), stacked under the home pill; top-right carries the canvas BEST readout */
   #mute-btn { position:absolute; top:60px; left:8px; z-index:5; min-height:44px; padding:0 12px; display:flex; align-items:center; gap:6px; font-size:14px; color:#9a98b0; background:#1a1a2c; border:1px solid #2a2a44; border-radius:8px; }

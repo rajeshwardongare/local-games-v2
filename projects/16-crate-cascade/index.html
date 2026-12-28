@@ -27,7 +27,12 @@ kbd{background:#2c2318;border:1px solid #57462f;border-radius:4px;padding:1px 6p
 #hud b{color:var(--fg)}
 /* Warehouse cellar: warm backdrop gradient + vignette above; grid geometry untouched —
    overflow:hidden only clips stray extrusions at the border, box-shadow adds floor depth. */
-#grid{display:grid;grid-template-columns:repeat(10,min(44px,9.2vw));grid-auto-rows:min(44px,9.2vw);border:2px solid #57462f;border-radius:6px;user-select:none;touch-action:none;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 0 26px rgba(0,0,0,.45)}
+#grid{display:grid;grid-template-columns:repeat(10,min(54px,9.2vw));grid-auto-rows:min(54px,9.2vw);border:2px solid #57462f;border-radius:6px;user-select:none;touch-action:none;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 0 26px rgba(0,0,0,.45)}
+/* campaign H1 — grid box was section-wide (612px on desktop) while the 10×54px tracks
+   filled only 540 — a dead strip inside the border (pre-existing, worse at the old 44px
+   cells). fit-content hugs the tracks; max-width:100% keeps the mobile clamp identical;
+   margin:auto centers. Also makes the JS drag threshold (rect.width/W) match real cells. */
+#grid{width:fit-content;max-width:100%;margin:0 auto}
 .cell{position:relative}
 .ta{background:#1a1611}
 .tb{background:#151110}

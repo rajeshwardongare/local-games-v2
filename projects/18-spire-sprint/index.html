@@ -22,6 +22,15 @@ kbd{background:#2a1d12;border:1px solid #5c4228;border-radius:4px;padding:1px 6p
 #hud{display:flex;gap:16px;margin:8px 0;color:var(--dim)}
 #hud b{color:var(--fg);font-size:16px}
 canvas{background:#0e0a06;border:1px solid #4a3620;border-radius:6px;width:min(96vw,400px);height:auto;touch-action:none}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≤900px vh: tighten toolbar/hud/section gaps, raise cap 400→500 + vh term, reserve 110
+   (measured chrome ~100). 360×640 unchanged (96vw binds); 1440×900: 400×540 → 500×675 (+51%). */
+@media(max-height:900px){
+  #toolbar{padding:6px 14px;gap:8px}
+  #hud{margin:4px 0}
+  section{padding:0 14px 12px}
+  canvas{width:min(500px,96vw,calc((100vh - 110px)*0.741))}
+}
 ul.keys{list-style:none;padding:0;line-height:2.1}
 @media(max-width:640px){#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}
 </style>
