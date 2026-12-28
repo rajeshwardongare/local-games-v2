@@ -48,3 +48,9 @@ See [`ideas/38-counting-garden.md`](../../ideas/38-counting-garden.md) for compl
 - **Skills**: Counting, addition, subtraction, number recognition
 - **Scope**: Small-Medium
 - **Verification**: headless-tested (1200 generated questions across all 4 levels — unique options, valid subtraction, non-negative answers); browser playtest pending
+
+## Hybrid audit pass (m9, 2026-12-29)
+
+Experience-engine workflow-2 audit + haptics pass. Render-only changes (kids tier — encouragement only, never punishing):
+- **Haptics** (guarded): correct answer `[15,30,15]`, wrong answer 25 (gentler than the house 30), level-select tap 8, results screen `[30,50,30]` for 3 stars else `[15,30,15]`.
+- Audit strengths confirmed unchanged: timers cleared on reset/advance/menu (no stale-answer leaks), double-tap guard on `pendingCheck`, `SFX.unlock` inside a user gesture, `speechSynthesis.cancel()` before speak, no persistence by design (learning game — nothing to lose).

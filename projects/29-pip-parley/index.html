@@ -86,6 +86,7 @@ const sfx={
   end(){ tone(440,0.12,'triangle',0.13); setTimeout(function(){ tone(550,0.12,'triangle',0.13); },130); setTimeout(function(){ tone(660,0.20,'triangle',0.14); },260); },
   chirp(){ tone(880,0.05,'square',0.08); }
 };
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m9
 
 /* ===== STORAGE (guarded) ===== */
 function loadNum(key,dflt){ try{ const raw=localStorage.getItem(key); if(raw===null) return dflt; const v=JSON.parse(raw); return (typeof v==='number'&&isFinite(v)&&v>=0)?v:dflt; }catch(e){ return dflt; } }
@@ -138,22 +139,24 @@ function rollDice(){
   const c=faceCounts(G.dice);
   for(let f=1;f<=6;f++){
     if(c[f]===5){
-      if(G.scored[11]!==null&&!G.bonusAwarded){ G.bonusAwarded=true; G.bonus+=100; flash('YAHTZEE BONUS +100'); sfx.yahtzee(); }
+      if(G.scored[11]!==null&&!G.bonusAwarded){ G.bonusAwarded=true; G.bonus+=100; flash('YAHTZEE BONUS +100'); sfx.yahtzee(); buzz([25,45,25]); }// m9
       break;
     }
   }
 }
 function toggleHold(i){
   if(G.screen!=='play') return;
-  if(!G.rolledOnce||G.rollsLeft<=0) return;
+  if(!G.rolledOnce){flash('ROLL FIRST — THEN HOLD');buzz(30);return}// m9 was a silent dead tap
+  if(G.rollsLeft<=0){flash('NO ROLLS LEFT — BANK A CATEGORY');buzz(30);return}// m9
   G.held[i]=!G.held[i];
-  sfx.hold();
+  sfx.hold(); buzz(8);
 }
 function applyScore(cat){
-  if(G.screen!=='play'||G.scored[cat]!==null||!G.rolledOnce) return; // can't bank the pre-roll placeholder dice
+  if(G.screen!=='play'||G.scored[cat]!==null) return;
+  if(!G.rolledOnce){flash('ROLL FIRST');buzz(30);return}// m9 can't bank the pre-roll placeholder dice — was silent
   const s=catScore(cat,G.dice);
   G.scored[cat]=s; G.total+=s;
-  sfx.score(s);
+  sfx.score(s); buzz([15,30,15]); // m9
   if(G.turn>=13){ endGame(); return; }
   G.turn++;
   G.rollsLeft=3; G.rolledOnce=false;
@@ -163,14 +166,15 @@ function applyScore(cat){
 function endGame(){
   G.screen='over';
   const t=G.total+G.bonus;
+  const nb=t>(G.mode==='daily'?G.dailyBest:G.best);// m9 capture before best updates
   if(G.mode==='daily'){
     if(t>G.dailyBest){ G.dailyBest=t; saveNum('pp_daily_'+todayKey(),G.dailyBest); }
-    showOver('GAME OVER',starsForTotal(t),'Daily run · total '+t+' · bonus +'+G.bonus,'Tap or press any key for menu');
+    showOver('GAME OVER',starsForTotal(t),'Daily run · total '+t+' · bonus +'+G.bonus+(nb?' · NEW BEST!':''),'Tap or press any key for menu');
   }else{
     if(t>G.best){ G.best=t; saveNum('pp_best',G.best); }
-    showOver('GAME OVER',starsForTotal(t),'Total '+t+' · bonus +'+G.bonus+' · best '+G.best,'Tap or press any key for menu');
+    showOver('GAME OVER',starsForTotal(t),'Total '+t+' · bonus +'+G.bonus+' · '+(nb?'NEW BEST!':'best '+G.best),'Tap or press any key for menu');
   }
-  sfx.end();
+  sfx.end(); buzz(nb?[30,50,30]:[15,30,15]);
 }
 function setupGame(mode){
   G.mode=mode; G.started=true;
@@ -411,7 +415,7 @@ canvas.addEventListener('click',function(e){
     if(mx>=x-HP&&mx<=x+DICE+HP&&my>=DICE_Y-HP&&my<=DICE_Y+DICE+HP){ toggleHold(i); return; }
   }
   if(mx>=BTN.x-HP&&mx<=BTN.x+BTN.w+HP&&my>=BTN.y-8&&my<=BTN.y+BTN.h+8){
-    if(G.rollsLeft>0) rollDice(); else flash('MUST SCORE A CATEGORY');
+    if(G.rollsLeft>0) rollDice(); else {flash('MUST SCORE A CATEGORY');buzz(30);}// m9
     return;
   }
   // table rows are contiguous — floor() already snaps to the row under the finger;
@@ -428,8 +432,8 @@ document.addEventListener('keydown',function(e){
   }else if(G.screen==='over'){
     if(!e.repeat){ e.preventDefault(); showMenu(); }
   }else if(G.screen==='play'){
-    if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); if(G.rollsLeft>0) rollDice(); else flash('MUST SCORE A CATEGORY'); }
-    else if(e.code==='KeyR'){ if(!e.repeat){ if(G.rollsLeft>0) rollDice(); else flash('MUST SCORE A CATEGORY'); } }
+    if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); if(G.rollsLeft>0) rollDice(); else {flash('MUST SCORE A CATEGORY');buzz(30);} }// m9
+    else if(e.code==='KeyR'){ if(!e.repeat){ if(G.rollsLeft>0) rollDice(); else {flash('MUST SCORE A CATEGORY');buzz(30);} } }// m9
     else if(e.code==='Escape'){ e.preventDefault(); showMenu(); }
     else{
       const m=/^(?:Digit|Numpad)([1-5])$/.exec(e.code);

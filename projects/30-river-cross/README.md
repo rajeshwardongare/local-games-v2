@@ -46,3 +46,12 @@ hop/collision/ride rules, RNG order and storage are unchanged. Mobile: canvas CS
 to `min(96vw,420px)` with `touch-action:none`, 44px buttons, wrapping button row, and
 swipe steering (24 client-px threshold, chained swipes without lifting, window-level
 release).
+
+## Hybrid audit pass (m9, 2026-12-29)
+
+Experience-engine workflow-2 audit + haptics/persistence pass. Render-only changes:
+- **NEW BEST** now announced on game over (both modes) — `nb` captured before best updates; daily line gains " · NEW BEST!", normal line swaps "best N" for "NEW BEST!"; `buzz(nb?[25,45,25]:60)`.
+- **ESC mid-run save:** leaving to the menu mid-game now folds the running score into the daily/normal best (guarded compares; `gameOver()` remains the primary save path) — the score is no longer silently lost.
+- **Menu best readout** is mode-aware: daily runs were showing the normal-mode best (always 0 after a daily start).
+- **Haptics** (guarded, sparing): goal `[15,30,15]`, all-across `[25,45,25]`, life lost 40 (hit + drown), game over as above. **No per-hop buzz** — real-time hopping is too frequent (fatigue exclusion precedent).
+- L (unchanged): hop into an occupied goal slot stays silently blocked (the slot ring already reads as occupied).

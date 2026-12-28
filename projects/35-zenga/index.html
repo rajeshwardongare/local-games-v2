@@ -73,6 +73,7 @@ const sfx={
   fall(){tone(320,0.9,'sawtooth',0.28,50);},
   win(){tone(440,0.12,'triangle',0.2);setTimeout(()=>tone(550,0.12,'triangle',0.2),120);setTimeout(()=>tone(660,0.22,'triangle',0.2),240);}
 };
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m9
 /* ===== GUARDED STORAGE ===== */
 function loadNum(k,d){try{const v=localStorage.getItem(k);const n=Number(v);return typeof n==='number'&&isFinite(n)&&n>=0?n:d;}catch(e){return d;}}
 function saveNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
@@ -145,14 +146,14 @@ function startGame(mode){
 /* ===== GAME LOGIC ===== */
 function doPull(l,c){
   if(G.screen!=='play'||G.phase!=='idle')return;
-  if(!G.blocks[l][c]){flash('EMPTY — PICK ANOTHER','#ffd24d');return;} // F-006: visible feedback instead of a silent no-op (Space or tap on a pulled-out cell)
+  if(!G.blocks[l][c]){flash('EMPTY — PICK ANOTHER','#ffd24d');buzz(30);return;}// m9 F-006 flash now joins a deny buzz // F-006: visible feedback instead of a silent no-op (Space or tap on a pulled-out cell)
   const from=blockRect(l,c);
   const top=Math.max(topLvl(),l+1); // always stack above everything — never a no-op swap
   const to=blockRect(top,c);
   G.anim={from:from,to:to,lvl:l,col:c,t:0};
   G.blocks[l][c]=false;
   G.phase='pull';
-  sfx.pull();
+  sfx.pull(); buzz(8); // m9 slow turn-based game — per-pull buzz is fine
 }
 function commitPull(){
   const a=G.anim,l=a.lvl,c=a.col;
@@ -173,11 +174,11 @@ function commitPull(){
   G.blocks[top][c]=true;
   G.pulls++;
   G.wobble+=risk;
-  sfx.place();
+  sfx.place(); buzz(10); // m9
   if(G.wobble>=WOBBLE_MAX){collapse();return;}
   let msg=null,col=null;
-  if(G.wobble>=30){msg='CRITICAL!';col='#e0455a';sfx.warn();}
-  else if(G.wobble>=24){msg='WOBBLY!';col='#ffd24d';sfx.warn();}
+  if(G.wobble>=30){msg='CRITICAL!';col='#e0455a';sfx.warn();buzz(40);}// m9 danger escalation
+  else if(G.wobble>=24){msg='WOBBLY!';col='#ffd24d';sfx.warn();buzz(30);}// m9
   else if(G.wobble>=12){msg='STEADY…';col='#7d6ff0';}
   if(msg)flash(msg,col);
   else if(G.mode==='2p'){G.turn=1-G.turn;flash(NAMES[G.turn]+' — PICK','#44d7ff');}
@@ -199,18 +200,18 @@ function collapse(){
   }
   // the animating block (if any) is already committed/removed; nothing else to add
   G.phase='fall';G.fallT=0;
-  sfx.fall();
+  sfx.fall(); buzz(60); // m9
   flash('THE TOWER FELL','#e0455a');
 }
 function endGame(){
   G.fallBlocks=null;G.anim=null;G.phase='idle';G.blocks=[]; // tower is gone — results screen shows empty floor
   if(G.mode==='1p'){
-    if(G.pulls>G.best){G.best=G.pulls;saveNum('zenga_best',G.best);flash('NEW BEST: '+G.pulls+' PULLS','#ffd24d');sfx.win();}
+    if(G.pulls>G.best){G.best=G.pulls;saveNum('zenga_best',G.best);flash('NEW BEST: '+G.pulls+' PULLS','#ffd24d');sfx.win();buzz([30,50,30]);}// m9 non-record ends get no extra buzz — collapse() already fired 60
     showOver();
   }else{
     const w=1-G.turn; // the puller caused the collapse — opponent wins
     G.wins[w]++;saveNum('zenga_w'+(w+1),G.wins[w]);
-    sfx.win();
+    sfx.win(); buzz([25,45,25]); // m9
     showOver();
   }
 }
