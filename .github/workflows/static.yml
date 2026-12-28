@@ -31,6 +31,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # f1 — audit gate: audit.js exits 1 on any FAIL (syntax, unbalanced script tags,
+      # broken launcher links), which stops the job before the Pages artifact upload.
+      # No npm install needed: audit.js uses only node built-ins (fs/path/vm).
+      - name: Static audit (gate — deploy blocked on failure)
+        run: node tools/audit.js
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
