@@ -53,3 +53,8 @@ gentle values throughout):
   zero timers/scores/persistence by design.
 - L (unchanged): edge nudges silent (bar ends are visually obvious); the 420 ms tile-replace
   timeout can fire while another panel is open (harmless state update, grid rebuilds on return).
+
+## Reduced-motion pass (p7, 2026-12-29)
+- CSS-only: every transition (home pill, tabs, meadow buttons, flower, tiles, pattern choices, number-bar halves + divider) snaps under `prefers-reduced-motion:reduce`, and the three effect animations (flower `bloom`, tile `wobble`, trail `pop`) are disabled.
+- The deny cue still reads without the wobble: gentle message + soft tone + buzz 25 remain (the wobble was paired with them, not load-bearing alone); bloom/pop are celebration-only — the equation and messages carry the result.
+- No JS changes: bar math, pair checking, pattern generation and panel flow untouched.

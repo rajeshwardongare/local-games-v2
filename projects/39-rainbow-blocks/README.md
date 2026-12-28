@@ -64,3 +64,7 @@ This is a simplified version designed specifically for young children:
 ## Mobile-first pass (m4, 2026-12-29)
 - **Haptics** (`navigator.vibrate`, guarded `buzz()`): lock-in `10`; line clear `15`, tetris-scale (4+) clear `[25,45,25]`; results screen `[25,45,25]` on a new best vs flat `60` otherwise.
 - Render/controls-only: board geometry, piece RNG, gravity and swipe/pad controls untouched. Already mobile-first (portrait board, fixed `#touch-controls` pad, canvas CSS scaling) — no rotate hint needed.
+
+## Reduced-motion pass (p7, 2026-12-29)
+- CSS-only: `#home-btn` and `.btn` transitions snap under `prefers-reduced-motion:reduce`.
+- The brief line-clear flash (0.2s single fade) stays — localized feedback, house call from 13. Block fall/rotation and swipe controls are gameplay — untouched.
