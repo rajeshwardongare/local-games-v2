@@ -199,7 +199,7 @@ const starLayers=(()=>{ // depth layers: parallax factor, size, alpha, color
   return{f:d[0],sz:d[1],col:d[2],a:d[3],stars}});
 })();
 let parX=0,parY=0; // parallax offset accumulator
-let nebG=null,vgG=null; // cached backdrop gradients
+let nebG=null,vgG=null,bulletSpr=null; // cached backdrop gradients + bullet glow sprite (b1 — mobile perf)
 function draw(dt){
  const g=c2;g.fillStyle="#0a0a14";g.fillRect(0,0,S,S);
  // nebula glows
@@ -240,12 +240,15 @@ function draw(dt){
   g.strokeStyle="#9a9ab8";g.lineWidth=1.5;g.stroke();
  }
  // bullets: glowing bolts with short trails opposite travel
+ // b1 — mobile perf: bolt glow pre-rendered once (same ops); per-bolt shadowBlur → drawImage
+ if(!bulletSpr){const bc=document.createElement('canvas');bc.width=bc.height=40;
+  const bx2=bc.getContext('2d');bx2.shadowColor="rgba(255,216,96,.9)";bx2.shadowBlur=8;
+  bx2.fillStyle="#ffd860";bx2.beginPath();bx2.arc(20,20,2.5,0,7);bx2.fill();bulletSpr=bc;}
  for(const b of bullets){
   const m=Math.hypot(b.vx,b.vy)||1;
   g.strokeStyle="rgba(255,216,96,.35)";g.lineWidth=2;
   g.beginPath();g.moveTo(b.x-b.vx/m*10,b.y-b.vy/m*10);g.lineTo(b.x,b.y);g.stroke();
-  g.save();g.shadowColor="rgba(255,216,96,.9)";g.shadowBlur=8;
-  g.fillStyle="#ffd860";g.beginPath();g.arc(b.x,b.y,2.5,0,7);g.fill();g.restore();
+  g.drawImage(bulletSpr,b.x-20,b.y-20);
  }
  // pieces
  for(const p of pieces){g.fillStyle="rgba(255,"+(120+Math.floor(p.t*200))+",60,"+Math.min(1,p.t*2)+")";

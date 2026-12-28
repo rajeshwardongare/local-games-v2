@@ -66,3 +66,12 @@ hit line holds a steady glow; lane-press flash dims and the colored
 edge-lighting is skipped; score pops fade in place instead of rising; the loot
 bar snaps without its width transition. Note fall, judgment windows, scoring,
 the daily seed and all AudioContext scheduling are untouched.
+
+## Mobile-perf pass (b1, 2026-12-29)
+Render-only, visually equivalent: the per-note glow (`shadowBlur=14`) and the
+per-note-per-frame trail gradient are pre-rendered once per lane colour into
+offscreen sprite canvases and blitted with `drawImage` — the heaviest glow
+user in the collection (up to ~8 blurred draws/frame) drops to zero per-frame
+blurs for notes. Kept as-is (single calls, small regions): the beat-pulsing
+hit line, pop glows and the get-ready label. Note positions, judgment windows,
+scoring, daily seed and AudioContext scheduling untouched.

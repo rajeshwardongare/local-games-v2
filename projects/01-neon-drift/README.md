@@ -70,3 +70,14 @@ grid, the road rendered as a slab with an offset drop-shadow under-layer and
 gradient asphalt, and a drop-shadow copy under the car for volume.
 Render-only — physics, spline geometry, lap/ghost logic and touch steering
 are unchanged.
+
+## Mobile-perf pass (b1, 2026-12-29)
+Render-only, visually equivalent: the road layer — slab drop-shadow stroke,
+gradient surface stroke and the two full-perimeter glowing edge strokes — is
+static in screen space per run (tracks are built once at load and never
+mutated), so those four full-perimeter strokes (two shadow-blurred over the
+whole track bounding box) are now drawn once into an offscreen canvas keyed on
+the track object and blitted with a single `drawImage` per frame. Track
+switching rebuilds the cache. Kept as-is (≤2 calls/frame): car glow and the
+lap-toast text shadow. Physics, spline geometry, lap/ghost logic, checkpoints
+and touch steering untouched.

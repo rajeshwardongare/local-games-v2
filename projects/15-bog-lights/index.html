@@ -163,6 +163,28 @@ function hexRim(x,y,s){ // catch-light along the two top edges (lit from above)
 function hexFloorRim(x,y,s){ // faint bounce light along the two bottom edges (sunken cells)
  const a0=Math.PI/180*30,a4=Math.PI/180*150;
  c2.beginPath();c2.moveTo(x+s*Math.cos(a0),y+s*Math.sin(a0));c2.lineTo(x,y+s);c2.lineTo(x+s*Math.cos(a4),y+s*Math.sin(a4));c2.stroke()}
+/* --- b1 mobile perf: cell-decor glows pre-rendered once (same draw ops baked in),
+   replacing per-frame radial gradients + shadowBlur text draws with drawImage --- */
+const DECOR_SPR={};
+function flagSpr(){let s=DECOR_SPR.flag;if(!s){const fc=document.createElement('canvas');fc.width=fc.height=48;
+ const fx2=fc.getContext('2d');const fg=fx2.createRadialGradient(24,24,1,24,24,12);
+ fg.addColorStop(0,"rgba(255,180,90,.35)");fg.addColorStop(1,"rgba(255,180,90,0)");
+ fx2.fillStyle=fg;fx2.beginPath();fx2.arc(24,24,12,0,7);fx2.fill();
+ fx2.shadowColor="rgba(255,170,70,.95)";fx2.shadowBlur=9;
+ fx2.fillStyle="#ffc878";fx2.font="16px sans-serif";fx2.textAlign="center";fx2.fillText("⚑",24,29);
+ s=DECOR_SPR.flag=fc;}return s;}
+function mineSpr(){let s=DECOR_SPR.mine;if(!s){const fc=document.createElement('canvas');fc.width=fc.height=52;
+ const fx2=fc.getContext('2d');const mg=fx2.createRadialGradient(26,26,1,26,26,13);
+ mg.addColorStop(0,"rgba(255,210,110,.4)");mg.addColorStop(1,"rgba(255,210,110,0)");
+ fx2.fillStyle=mg;fx2.beginPath();fx2.arc(26,26,13,0,7);fx2.fill();
+ fx2.shadowColor="rgba(255,200,90,.95)";fx2.shadowBlur=11;
+ fx2.fillStyle="#f0c860";fx2.font="17px sans-serif";fx2.textAlign="center";fx2.fillText("✦",26,32);
+ s=DECOR_SPR.mine=fc;}return s;}
+function numSpr(adj,fs){const k=adj+"_"+fs;let s=DECOR_SPR[k];if(!s){const fc=document.createElement('canvas');fc.width=fc.height=40;
+ const fx2=fc.getContext('2d');
+ fx2.shadowColor="rgba(0,0,0,.7)";fx2.shadowBlur=3; // number contrast; colors unchanged
+ fx2.fillStyle=NUMCOL[adj];fx2.font="bold "+fs+"px sans-serif";fx2.textAlign="center";fx2.fillText(String(adj),20,25);
+ s=DECOR_SPR[k]=fc;}return s;}
 function draw(){const tNow=performance.now(),W=cv.width,H=cv.height;
  const bg=c2.createLinearGradient(0,0,0,H); // night bog gradient backdrop
  bg.addColorStop(0,"#0a1116");bg.addColorStop(.55,"#0d141c");bg.addColorStop(1,"#111d1a");
@@ -193,24 +215,15 @@ function draw(){const tNow=performance.now(),W=cv.width,H=cv.height;
    c2.fillStyle=g;hexPath(x,y,S-1);c2.fill();
    c2.strokeStyle="rgba(110,145,175,.3)";c2.lineWidth=1;hexPath(x,y,S-1);c2.stroke();
    c2.strokeStyle=c.flag?"rgba(255,190,110,.35)":"rgba(185,215,235,.25)";hexRim(x,y,S-1);
-   if(c.flag){const fg=c2.createRadialGradient(x,y,1,x,y,12); // lantern glow under the flag
-    fg.addColorStop(0,"rgba(255,180,90,.35)");fg.addColorStop(1,"rgba(255,180,90,0)");
-    c2.fillStyle=fg;c2.beginPath();c2.arc(x,y,12,0,7);c2.fill();
-    c2.save();c2.shadowColor="rgba(255,170,70,.95)";c2.shadowBlur=9;
-    c2.fillStyle="#ffc878";c2.font="16px sans-serif";c2.textAlign="center";c2.fillText("⚑",x,y+5);c2.restore()}}
+   if(c.flag){c2.drawImage(flagSpr(),x-24,y-24)}} // b1 — pre-rendered lantern glow + flag glyph
   else{const base=c.mine?"#5c2a20":"#141c24";
    const g=c2.createLinearGradient(0,y-S,0,y+S); // revealed = sunken, top edge in shadow
    g.addColorStop(0,shade(base,-.35));g.addColorStop(1,shade(base,.06));
    c2.fillStyle=g;hexPath(x,y,S-1);c2.fill();
    c2.strokeStyle="rgba(0,0,0,.5)";c2.lineWidth=1;hexPath(x,y,S-1);c2.stroke();
    c2.strokeStyle="rgba(150,180,200,.1)";hexFloorRim(x,y,S-1);
-   if(c.mine){const mg=c2.createRadialGradient(x,y,1,x,y,13); // wisp glow
-    mg.addColorStop(0,"rgba(255,210,110,.4)");mg.addColorStop(1,"rgba(255,210,110,0)");
-    c2.fillStyle=mg;c2.beginPath();c2.arc(x,y,13,0,7);c2.fill();
-    c2.save();c2.shadowColor="rgba(255,200,90,.95)";c2.shadowBlur=11;
-    c2.fillStyle="#f0c860";c2.font="17px sans-serif";c2.textAlign="center";c2.fillText("✦",x,y+6);c2.restore()}
-   else if(c.adj){c2.save();c2.shadowColor="rgba(0,0,0,.7)";c2.shadowBlur=3; // number contrast; colors unchanged
-    c2.fillStyle=NUMCOL[c.adj];c2.font="bold "+(S>22?16:13)+"px sans-serif";c2.textAlign="center";c2.fillText(String(c.adj),x,y+5);c2.restore()}}}
+   if(c.mine){c2.drawImage(mineSpr(),x-26,y-26)} // b1 — pre-rendered wisp glow + mine glyph
+   else if(c.adj){c2.drawImage(numSpr(c.adj,S>22?16:13),x-20,y-20)}}} // b1 — memoized per (number,size); contrast shadow baked in
  for(const m of mist){if(!m.fg)continue; // near mist band over the grid (kept faint for readability)
   const L=W+2*m.r,dx=((m.x+tNow*.001*m.sp)%L+L)%L-m.r;
   c2.save();c2.translate(dx,m.y);c2.scale(1,.3);

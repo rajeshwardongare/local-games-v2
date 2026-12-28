@@ -36,3 +36,13 @@ expanding ring and the win flash + rising spark lights are skipped — the
 overlay and SFX still carry the outcome — and the overlay fade-in snaps.
 Hex geometry, picking, mine placement, flood fill, daily seeding and storage
 untouched.
+
+## Mobile-perf pass (b1, 2026-12-29)
+Render-only, visually equivalent: the per-frame cell-decor glows become
+pre-rendered sprites with the same draw ops baked in — flag cells (radial
+lantern gradient + blurred ⚑) and mine cells (radial wisp gradient + blurred
+✦) each get one cached sprite, and number glows (the most numerous blurred
+draws, one per revealed adjacency) are memoized per (number, font size).
+Kept as-is: the 8 tiny wisp blurs (animated fill alpha) and mist/reed/spark
+fills (no shadow). Hex geometry, picking, mine placement, flood fill, daily
+seeding and storage untouched.
