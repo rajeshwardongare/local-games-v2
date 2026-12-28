@@ -23,6 +23,9 @@
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
   @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
   #home-btn:hover { background:#e0455a; color:#fff; }
+  /* c2 — mute pill (house pattern), bottom-left: menu-btn owns top-right and hold-btn bottom-right during play; the canvas bottom strip is text-free */
+  #mute-btn { position:absolute; bottom:8px; left:8px; z-index:5; min-height:44px; padding:0 12px; display:flex; align-items:center; gap:6px; font-size:14px; color:#9a98b0; background:#1a1a2c; border:1px solid #2a2a44; border-radius:8px; }
+  #mute-btn:hover { background:#e0455a; color:#fff; }
   /* touch controls: HOLD-to-charge button (bottom-right) + ✕ menu exit (top-right), both >=44px */
   #hold-btn { position:absolute; right:10px; bottom:10px; z-index:5; display:none; touch-action:none; min-width:104px; min-height:52px; font-weight:bold; letter-spacing:1px; }
   #menu-btn { position:absolute; right:8px; top:8px; z-index:5; display:none; min-width:44px; min-height:44px; padding:6px 12px; font-size:18px; line-height:1; }
@@ -38,6 +41,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <body>
 <div id="wrap">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
+  <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
   <canvas id="game" width="640" height="600"></canvas>
   <div id="overlay">
     <h1 id="ov-title">DARTS</h1>
@@ -70,8 +74,13 @@ function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.im
 function todayKey(){ return new Date().toISOString().slice(0,10); }
 /* ===== AUDIO (synthesized, lazy) ===== */
 let actx=null;
+let muted=false;try{muted=localStorage.getItem("dt_sound")==="off";}catch(e){} // c2 — persisted mute (house pattern); gates every tone() call
+function syncSoundUI(){var b=document.getElementById("mute-btn");if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=muted?"off":"on";}
+function toggleSound(){muted=!muted;try{localStorage.setItem("dt_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
+document.getElementById("mute-btn").addEventListener("click",toggleSound);
+syncSoundUI();
 function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } return actx; }
-function tone(freq,dur,type,vol,slideTo){ const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; const k=(0.95+Math.random()*0.10);o.frequency.setValueAtTime(freq*k,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo)*k,t0+dur);/*uip-pitch*/ g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
+function tone(freq,dur,type,vol,slideTo){ if(muted)return; const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; const k=(0.95+Math.random()*0.10);o.frequency.setValueAtTime(freq*k,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo)*k,t0+dur);/*uip-pitch*/ g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
 const sfx={
   throw(){ tone(240,0.10,'sine',0.08,520); },
   hit(v){ tone(300+v*6,0.10,'square',0.12); },
