@@ -33,6 +33,7 @@ canvas{display:block;width:min(96vw,640px,90vh);height:auto;touch-action:manipul
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
+@media(prefers-reduced-motion:reduce){#overlay:not(.hide){animation:none}button:active,a:active{transition:none}}
 </style>
 </head>
 <body>
@@ -51,6 +52,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
   </div>
 </div>
 <script>
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 /* ===== CONSTANTS ===== */
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const CW=640,CH=680,HUD=48,CELL=54,BX=50,BY=56,BS=CELL*10;
@@ -120,7 +122,7 @@ function update(dt){
   if(G.screen!=='play')return;
   if(G.phase==='roll'){
     G.rollT+=dt;G.flick+=dt;
-    if(G.flick>=0.08){G.flick-=0.08;G.dieFace=1+Math.floor(Math.random()*6);}
+    if(!RM&&G.flick>=0.08){G.flick-=0.08;G.dieFace=1+Math.floor(Math.random()*6);}
     if(G.rollT>=0.55){G.dieFace=G.pendingFace;resolve(G.pendingFace);}
   } else if(G.phase==='move'){
     G.stepT+=dt;
@@ -140,7 +142,7 @@ function update(dt){
 function doRoll(){
   if(G.phase!=='idle'||G.screen!=='play')return;
   G.pendingFace=1+Math.floor(Math.random()*6);
-  G.phase='roll';G.rollT=0;G.flick=0;
+  G.phase='roll';G.rollT=0;G.flick=0;if(RM)G.dieFace=G.pendingFace;
   sfx.roll();buzz(10); // m4
 }
 function resolve(face){

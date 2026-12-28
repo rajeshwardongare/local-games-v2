@@ -37,3 +37,8 @@ Experience-engine workflow-2 audit + haptics pass. Render-only changes:
 - **Empty-cell deny** keeps its F-006 flash and now joins `buzz(30)`.
 - Audit strengths confirmed unchanged: NEW BEST already compared before save and flashed; stability bar + synced wobble flashes; 12 client-px SNAP tolerance; documented F-001…F-006 input/readability history.
 - L (by design, unchanged): ESC mid-run discards the tower — 1P pulls only count at collapse, so a discarded run has no best to save.
+
+## Reduced-motion pass (p6, 2026-12-29)
+- Tower sway frozen under `prefers-reduced-motion:reduce` (`swayBase=0`; `G.sway` follows, so cellAt()'s hit area stays aligned with the drawn offset) — the HUD stability bar and wobble flashes carry the instability signal alone.
+- CSS media block: button press-scale transition snaps. Collapse tumble kept as end-of-run staging (it's what ends the game); pull-arc animation untouched (brief, single-block).
+- Render-only: grid geometry, hit-testing, stability model, phase machine and storage untouched.

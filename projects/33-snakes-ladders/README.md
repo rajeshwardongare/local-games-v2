@@ -27,3 +27,8 @@ Classic board race. Roll one die, hop up to 6 squares, climb ladders, dodge snak
 ## Mobile-first pass (m4, 2026-12-29)
 - **Haptics** (`navigator.vibrate`, guarded `buzz()`): roll `10`; ladder lift `[15,30,15]` vs snake bite `40`; win `[30,50,30]` for humans — a CPU win in 1P mode gets the flat `60` cue instead.
 - Render/controls-only: board geometry, link resolution, RNG order and phases untouched. Tap-only game already mobile-ready (canvas `pointerdown` → `doRoll`); near-square 640×680 board so no rotate hint.
+
+## Reduced-motion pass (p6, 2026-12-29)
+- CSS media block: overlay fade-in (`uipFadeIn`) and button press-scale transition snap under `prefers-reduced-motion:reduce`.
+- Dice flicker skipped — the committed face shows immediately at roll start (flicker was presentation-only; the 0.55s roll timing and resolve order are unchanged).
+- Render-only: board geometry, link resolution, pawn step queue, snake body curves (spatial sine, not time-based), RNG order, phases and storage untouched.
