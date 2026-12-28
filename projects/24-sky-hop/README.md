@@ -43,3 +43,8 @@ updates). Haptics: crumble 30, mile `[15,30,15]`, fall `[25,45,25]` new-best
 vs 60; no per-bounce buzz (the ember bounces ~1×/s — metronome fatigue).
 Physics, spawning (incl. the daily seed) and touch steering untouched. L
 noted: any-finger pointerup clears steering (same multi-touch class as 18).
+
+## Reduced-motion pass (p3, 2026-12-29)
+CSS-only gating: the overlay fade-in and press-scale snap under
+`prefers-reduced-motion:reduce`. The cloud/star parallax is climb-camera-linked
+and stays (house call from 18); platform drift/crumble and physics untouched.
