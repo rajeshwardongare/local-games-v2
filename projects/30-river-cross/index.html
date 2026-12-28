@@ -197,10 +197,10 @@ function gameOver(){
   G.screen='over';
   const nb=G.score>(G.mode==='daily'?G.dailyBest:G.best);// m9 capture before best updates
   if(G.mode==='daily'){
-    if(G.score>G.dailyBest){ G.dailyBest=G.score; saveNum('rc_daily_'+todayKey(),G.dailyBest); }
+    if(G.score>G.dailyBest){ G.dailyBest=G.score; saveNum('rvc_daily_'+todayKey(),G.dailyBest); } // d1 — rvc_ rename: 06-rhythm-cache owns rc_best/rc_daily_* on the shared file:// origin (bests used to cross-contaminate)
     showOver('GAME OVER','Daily run · score '+G.score+' · level '+G.level+(nb?' · NEW BEST!':''),'Tap or press any key for menu');
   }else{
-    if(G.score>G.best){ G.best=G.score; saveNum('rc_best',G.best); }
+    if(G.score>G.best){ G.best=G.score; saveNum('rvc_best',G.best); }
     showOver('GAME OVER','Score '+G.score+' · level '+G.level+' · '+(nb?'NEW BEST!':'best '+G.best),'Tap or press any key to try again');
   }
   sfx.over(); buzz(nb?[25,45,25]:60);
@@ -234,11 +234,11 @@ function update(dt){
 function startGame(mode){
   G.mode=mode; G.started=true;
   if(mode==='daily'){
-    G.rng=mulberry32(fnv1a('rc_'+todayKey()));
-    G.dailyBest=loadNum('rc_daily_'+todayKey(),0); G.best=0;
+    G.rng=mulberry32(fnv1a('rc_'+todayKey())); // d1 — RNG seed prefix intentionally kept (renaming would re-seed every daily board)
+    G.dailyBest=loadNum('rvc_daily_'+todayKey(),0); G.best=0;
   }else{
     G.rng=Math.random;
-    G.best=loadNum('rc_best',0); G.dailyBest=0;
+    G.best=loadNum('rvc_best',0); G.dailyBest=0;
   }
   setupRun();
   G.screen='play';
@@ -522,7 +522,7 @@ document.addEventListener('keydown',function(e){
       else startGame('normal');
     }
   }else if(G.screen==='play'){
-    if(e.code==='Escape'){ e.preventDefault(); if(G.mode==='daily'){if(G.score>G.dailyBest){G.dailyBest=G.score;saveNum('rc_daily_'+todayKey(),G.dailyBest);}}else if(G.score>G.best){G.best=G.score;saveNum('rc_best',G.best);}showMenu();}// m9 save best on mid-run menu leave (gameOver is the other save path)
+    if(e.code==='Escape'){ e.preventDefault(); if(G.mode==='daily'){if(G.score>G.dailyBest){G.dailyBest=G.score;saveNum('rvc_daily_'+todayKey(),G.dailyBest);}}else if(G.score>G.best){G.best=G.score;saveNum('rvc_best',G.best);}showMenu();}// m9 save best on mid-run menu leave (gameOver is the other save path)
     else{
       const m=KEYMAP[e.code];
       if(m) tryHop(m[0],m[1]);

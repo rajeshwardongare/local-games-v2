@@ -16,8 +16,8 @@ Frogger-style crossing arcade (game 30). Hop across 4 traffic lanes and 3 log ri
 
 ## Storage keys
 
-- `rc_best` — best score (normal).
-- `rc_daily_<date>` — today's seeded board score.
+- `rvc_best` — best score (normal).
+- `rvc_daily_<date>` — today's seeded board score.
 - `rvc_sound` — mute preference (`"off"` when muted).
 
 ## Implementation notes
@@ -73,3 +73,14 @@ pattern). Every sound routes through the single `tone()` choke point, so one
 fanfare. Haptics (`buzz`) stay independent of mute, per house precedent. The
 wrap `pointerdown` already guards BUTTON targets, so the pill can't be
 swallowed by tap-to-start (the canvas is the swipe surface).
+
+## Docs-alignment pass (d1, 2026-12-29) — key rename
+The persisted score keys renamed `rc_best` → `rvc_best` and
+`rc_daily_<date>` → `rvc_daily_<date>`: 06-rhythm-cache owns `rc_best` on the
+shared file:// localStorage origin (Chrome gives every file:// page one
+origin), so the two games' bests overwrote each other — the same collision
+class as 36's `bl2_sound` fix (c4), with 16's `cs2_sound` as the earlier
+precedent. The daily RNG seed prefix `'rc_'` in `startGame` is intentionally
+unchanged: renaming it would re-seed every daily board. Side effect: a
+previous river-cross best/daily score resets to 0 once; rhythm-cache is
+unaffected. Storage-keys section above updated to match.
