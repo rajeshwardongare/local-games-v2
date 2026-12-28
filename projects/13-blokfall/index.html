@@ -70,6 +70,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=" Sound: "+(muted?"off":"on");}
 
 "use strict";
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m6 — action game: no move/rot buzz (fatigue); lock/hold/clear/over only
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
  let ctx=null,muted=false;try{muted=localStorage.getItem("bf_sound")==="off"}catch(e){}
@@ -123,23 +124,25 @@ function rot(d){if(over||paused)return;const m=cur.m,N=m.length;const nm=Array.f
  for(const dx of[0,-1,1,-2,2])if(!collide(nm,cur.x+dx,cur.y)){cur.m=nm;cur.x+=dx;SFX.rot();return}}
 function soft(){if(over||paused)return;if(collide(cur.m,cur.x,cur.y+1)){lockPiece();return}cur.y++;score++;acc=0;hud()}
 function hard(){if(over||paused)return;let d=0;while(!collide(cur.m,cur.x,cur.y+1)){cur.y++;d++}score+=2*d;lockPiece()}
-function doHold(){if(over||paused||holdUsed)return;const k=cur.k;
+function doHold(){if(over||paused)return;if(holdUsed){buzz(30);return}const k=cur.k; // m6 — hold-used deny cue (was a silent dead press)
  if(hold){cur=makePiece(hold);hold=k}else{hold=k;fillQueue();cur=makePiece(queue.shift())}
- holdUsed=true;SFX.hold();if(collide(cur.m,cur.x,cur.y)){flash=.5;endGame()}}
+ holdUsed=true;SFX.hold();buzz(8);if(collide(cur.m,cur.x,cur.y)){flash=.5;endGame()}}
 
 function lockPiece(){
  let top=false;
  for(let r=0;r<cur.m.length;r++)for(let cc=0;cc<cur.m[r].length;cc++)if(cur.m[r][cc]){const Y=cur.y+r,X=cur.x+cc;if(Y<0){top=true;continue}board[Y][X]=SHAPES[cur.k].c}
  if(top){flash=.5;endGame();return}
- SFX.lock();
+ SFX.lock();buzz(10); // m6
  let n=0;
  for(let y=H-1;y>=0;y--){if(board[y].every(v=>v)){fxClear(y,board[y]);board.splice(y,1);board.unshift(Array(W).fill(null));n++;y++}}
- if(n){combo++;score+=[0,40,100,300,1200][n]*level+(combo>1?50*combo*level:0);lines+=n;level=1+Math.floor(lines/10);SFX.clear(n)}else combo=0;
+ if(n){combo++;score+=[0,40,100,300,1200][n]*level+(combo>1?50*combo*level:0);lines+=n;level=1+Math.floor(lines/10);SFX.clear(n);buzz(n>=4?[25,45,25]:[15,30,15])}else combo=0; // m6 — tetris-scale clear celebrates
  nextPiece();hud()}
 function nextPiece(){fillQueue();cur=makePiece(queue.shift());holdUsed=false;acc=0;if(collide(cur.m,cur.x,cur.y)){flash=.5;endGame()}}
 function endGame(){if(over)return;over=true;started=false;
+ const nb=score>best; // m6 — capture before best updates (was overwritten silently)
  if(score>best){best=score;try{localStorage.setItem("bf_best",String(best))}catch(e){}}
- SFX.over();showOverlay("Top out!","Score "+score+" · Level "+level+" · Best "+best);hud()}
+ SFX.over();buzz(nb?[25,45,25]:60);
+ showOverlay("Top out!","Score "+score+" · Level "+level+" · Best "+best+(nb?" — NEW BEST!":""));hud()}
 function startGame(){board=Array.from({length:H},()=>Array(W).fill(null));bag=[];queue=[];hold=null;holdUsed=false;
  score=0;level=1;lines=0;combo=0;acc=0;over=false;paused=false;flash=0;fx=[];parts=[];started=true;
  hideOverlay();nextPiece();show("sPlay");hud()}
