@@ -50,3 +50,7 @@ exact coords); a soft team-colour halo plus pulsing hint mark the roll affordanc
 active player's HUD chip pulses in team colour. Render-only: dice/move/capture/turn logic,
 RNG order and input semantics untouched. Mobile: viewport meta added, canvas CSS-scales to
 `min(96vw,640px)` with `touch-action:none`, 44px wrapping buttons, min() title.
+
+## Mobile-first pass (m4, 2026-12-29)
+- **Haptics** (`navigator.vibrate`, guarded `buzz()`): roll `10`; capture `40`; token release `12`; token home `[15,30,15]`; win `[30,50,30]`.
+- Render/controls-only: 56-cell ring, auto-move chooser, RNG order and phase machine untouched. Already fully tap-driven (board tap = roll); near-square board so no rotate hint.

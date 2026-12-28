@@ -464,7 +464,7 @@ function placePiece() {
     }
   }
 
-  playSound('drop');
+  playSound('drop');buzz(10);
 
   // Check for line clears
   checkLines();
@@ -503,6 +503,7 @@ function checkLines() {
 
     linesCleared += linesToDelete.length;
     playSound('clear', linesToDelete.length); /*uip-ladder*/
+    buzz(linesToDelete.length >= 4 ? [25,45,25] : 15); // m4 — tetris-scale clear gets the celebration pattern
     updateHUD();
   }
 }
@@ -601,6 +602,7 @@ function audio() {
   if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
   return AC;
 }
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m4 — brief, sparing haptics
 function playSound(type, lines) {
   const audioCtx = audio();
   if (!audioCtx) return;
@@ -776,6 +778,7 @@ function endGame() {
   const prevBest = loadNum('rb_best_lines', 0);
   const newBest = linesCleared > prevBest;
   if (newBest) putNum('rb_best_lines', linesCleared);
+  buzz(newBest ? [25,45,25] : 60); // m4 — celebration vs. flat game-over cue
 
   const statsHTML = `
     <p>Lines Cleared: ${linesCleared}</p>

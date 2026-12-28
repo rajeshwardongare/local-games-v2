@@ -71,6 +71,7 @@ const sfx={
   win(){tone(523,0.14,'square',0.22);setTimeout(()=>tone(659,0.14,'square',0.22),130);setTimeout(()=>tone(784,0.28,'square',0.26),260);},
   chirp(){tone(660,0.09,'triangle',0.18,990);}
 };
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m4 — brief, sparing haptics
 /* ===== GUARDED STORAGE ===== */
 function loadNum(k,d){try{const v=localStorage.getItem(k);if(v===null||v==='')return d;const n=Number(v);return typeof n==='number'&&isFinite(n)&&n>=0?n:d;}catch(e){return d;}}
 function saveNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
@@ -140,7 +141,7 @@ function doRoll(){
   if(G.phase!=='idle'||G.screen!=='play')return;
   G.pendingFace=1+Math.floor(Math.random()*6);
   G.phase='roll';G.rollT=0;G.flick=0;
-  sfx.roll();
+  sfx.roll();buzz(10); // m4
 }
 function resolve(face){
   const p=G.pos[G.turn];
@@ -160,7 +161,7 @@ function checkLink(){
     G.chain++;
     const up=t>G.pos[G.turn];
     flash(up?'LADDER +'+(t-G.pos[G.turn]):'SNAKE −'+(G.pos[G.turn]-t),up?'#39ff88':'#e0455a');
-    if(up)sfx.up();else sfx.down();
+    if(up){sfx.up();buzz([15,30,15]);}else{sfx.down();buzz(40);} // m4 ladder lift / snake bite
     G.linkTarget=t;G.linkT=0;G.phase='link';
   } else afterTurn();
 }
@@ -175,7 +176,7 @@ function afterTurn(){
 function winGame(){
   const w=G.turn;
   if(w===0){G.w1++;saveNum('slr_p1wins',G.w1);}else{G.w2++;saveNum('slr_p2wins',G.w2);}
-  sfx.win();
+  sfx.win();buzz(G.mode==='1p'?(w===0?[30,50,30]:60):[30,50,30]); // m4 — CPU loss gets the flat cue, humans celebrate
   showOver(G.mode==='1p'?(w===0?'YOU WIN!':'CPU WINS'):'PLAYER '+(w+1)+' WINS');
 }
 /* ===== DRAW — themed 3D visuals ===== */

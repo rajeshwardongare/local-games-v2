@@ -60,3 +60,7 @@ This is a simplified version designed specifically for young children:
 - Simpler scoring (just count lines)
 - More encouraging feedback
 - Tutorial-first approach
+
+## Mobile-first pass (m4, 2026-12-29)
+- **Haptics** (`navigator.vibrate`, guarded `buzz()`): lock-in `10`; line clear `15`, tetris-scale (4+) clear `[25,45,25]`; results screen `[25,45,25]` on a new best vs flat `60` otherwise.
+- Render/controls-only: board geometry, piece RNG, gravity and swipe/pad controls untouched. Already mobile-first (portrait board, fixed `#touch-controls` pad, canvas CSS scaling) — no rotate hint needed.

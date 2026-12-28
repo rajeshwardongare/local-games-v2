@@ -78,6 +78,7 @@ const sfx={
   win(){tone(523,0.14,'square',0.22);setTimeout(()=>tone(659,0.14,'square',0.22),130);setTimeout(()=>tone(784,0.28,'square',0.26),260);},
   chirp(){tone(660,0.09,'triangle',0.18,990);}
 };
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m4 — brief, sparing haptics
 /* ===== GUARDED STORAGE ===== */
 function loadNum(k,d){try{const v=localStorage.getItem(k);const n=Number(v);return typeof n==='number'&&isFinite(n)&&n>=0?n:d;}catch(e){return d;}}
 function saveNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
@@ -161,7 +162,7 @@ function doRoll(){
   if(G.phase!=='idle'||G.screen!=='play')return;
   G.pendingFace=1+Math.floor(Math.random()*6);
   G.phase='roll';G.rollT=0;G.flick=0;
-  sfx.roll();
+  sfx.roll();buzz(10); // m4
 }
 function resolve(roll){
   const p=G.players[G.turn];
@@ -213,7 +214,7 @@ function pickMove(p,roll,list){
 function applyMove(p,m){
   G.prog[p][m.ti]=m.to;
   sfx.hop();
-  if(m.to===0){flash(NAMES[p]+' RELEASED',COLORS[p]);return;}
+  if(m.to===0){flash(NAMES[p]+' RELEASED',COLORS[p]);buzz(12);return;} // m4
   if(m.to<=55){
     const cell=TRACK[(START[p]+m.to)%56];
     if(!isSafeCell(cell)){
@@ -224,10 +225,10 @@ function applyMove(p,m){
           if(G.prog[q][i]>=0&&G.prog[q][i]<=55&&sameCell(tokenCell(q,i),cell)){G.prog[q][i]=-1;capped=true;}
         }
       }
-      if(capped){flash('CAPTURE!','#e0455a');sfx.cap();}
+      if(capped){flash('CAPTURE!','#e0455a');sfx.cap();buzz(40);} // m4
     }
   }
-  if(m.to===62){flash(NAMES[p]+' TOKEN HOME!',COLORS[p]);sfx.home();}
+  if(m.to===62){flash(NAMES[p]+' TOKEN HOME!',COLORS[p]);sfx.home();buzz([15,30,15]);} // m4
 }
 function afterMove(){
   const p=G.players[G.turn];
@@ -250,7 +251,7 @@ function afterTurn(){
 }
 function winGame(p){
   G.wins[p]++;saveNum('ludo_w'+p,G.wins[p]);
-  sfx.win();
+  sfx.win();buzz([30,50,30]); // m4
   showOver(NAMES[p]+' WINS');
 }
 /* ===== DRAW (pseudo-3D pass — render-only: board geometry, token coords, dice/move/capture/turn logic, RNG order and input semantics untouched) ===== */
