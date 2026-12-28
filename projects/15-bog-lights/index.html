@@ -69,7 +69,7 @@ const $=s=>document.querySelector(s);
 const SFX=(()=>{
  let ctx=null,muted=false;try{muted=localStorage.getItem("bl_sound")==="off"}catch(e){} // guarded: a throwing storage read must not kill the script before listeners wire
  function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
- function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
+ function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
  return{
   reveal(){b(430,.05,"sine",.06)},
   flag(){b(600,.05,"triangle",.08)},

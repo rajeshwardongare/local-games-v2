@@ -77,7 +77,7 @@ function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.im
 /* ===== AUDIO (synthesized, lazy) ===== */
 let actx=null;
 function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } return actx; }
-function tone(freq,dur,type,vol,slideTo){ const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; o.frequency.setValueAtTime(freq,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t0+dur); g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
+function tone(freq,dur,type,vol,slideTo){ const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; const k=(0.95+Math.random()*0.10);o.frequency.setValueAtTime(freq*k,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo)*k,t0+dur);/*uip-pitch*/ g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
 const sfx={
   roll(){ tone(240,0.09,'square',0.10,120); setTimeout(function(){ tone(180,0.07,'square',0.08,90); },60); },
   hold(){ tone(880,0.04,'square',0.07); },

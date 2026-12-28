@@ -257,7 +257,7 @@ function tone(freq,dur,type,vol,when){
   var ac = audio(); if(!ac) return;
   try{
     var o=ac.createOscillator(), g=ac.createGain();
-    o.type=type||'sine'; o.frequency.value=freq;
+    o.type=type||'sine'; o.frequency.value=freq*(0.95+Math.random()*0.10);/*uip-pitch*/
     var t0 = ac.currentTime + (when||0);
     g.gain.setValueAtTime(vol||0.08,t0);
     g.gain.exponentialRampToValueAtTime(0.001,t0+dur);

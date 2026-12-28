@@ -17,13 +17,21 @@ games (Agent/Bash tooling was blocked this session, so the sweep is pattern-base
   - button/anchor press feedback `:active{scale(.96)}` — **only in the 30 games
     lacking any `:active` rule**; the 12 that have one (03,06,07,10,11,22,25,37,38,39,40,41) keep theirs.
 
-## Batch 1 — user-run (agent Bash blocked)
+## Batch 1 — user-run (agent Bash blocked) — DONE (applied 42/42, merged via PR #22, `0868ca0`)
 
 1. `! node tools/ui-juice-pass.js` → expect "changed 42" first run, "changed 0" re-run.
 2. `! node tools/audit.js` → expect 0 broken / 0 warnings / 42 OK.
 3. Commit the batch (branch `worktree-ui-standardization-pass`), then merge decision.
 
-## Batch 2 — sound pitch variation (P-09), ~40 games
+## Batch 2 — sound pitch variation (P-09) — DONE (applied 2026-12-28)
+
+Applied via `tools/ui-pitch-pass.js` (idempotent, marker-guarded): **39 games
+changed** — 1 site each, except 37 Whack-a-Mole (5) and 39 Rainbow Blocks (4);
+±5% per play at each game's tone() chokepoint; slide/sweep sounds share one
+factor per play so the pitch ratio survives; `Math.random` only (seeded-daily
+RNG untouched). **Intentional skips:** 06 (already varies percussion; its
+midi-melody must stay in tune), 26 (no audio by design), 40 (speechSynthesis).
+Audit after apply: 0 broken / 0 warnings / 42 OK. Original survey evidence:
 
 Only **06 Rhythm Cache** and **20 Hook & Line** show any pitch randomization
 (`detune` appears in 0/42 files). Repeated identical oscillator sounds read as

@@ -291,7 +291,7 @@ const SFX=(()=>{let ctx=null;
   function soundOn(){try{const v=localStorage.getItem("sl_sound");return v===null||v!=="off";}catch(e){return true;}}
   let on=soundOn();
   function b(f,d,ty,v){if(!on)return;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume();
-    const o=ctx.createOscillator(),g=ctx.createGain();o.type=ty||"sine";o.frequency.value=f;
+    const o=ctx.createOscillator(),g=ctx.createGain();o.type=ty||"sine";o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/
     g.gain.setValueAtTime(v||.1,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+d);
     o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+d);}catch(e){}}
   return {toggle(){on=!on;try{localStorage.setItem("sl_sound",on?"on":"off");}catch(e){}return on;},isOn:()=>on,
