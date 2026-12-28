@@ -20,3 +20,12 @@ walls get depth shading and scrolling masonry seams; stone bands are extruded
 slabs with drop shadows, lit top lips and slit glow spill; the ember is a
 radial-gradient sphere with drop shadow; vignette for focus. Render-only —
 hold-to-rise physics, band collision/scoring, camera and input are unchanged.
+
+## Hybrid audit pass (m7, 2026-12-29)
+Experience-engine audit (Workflow 2) + haptics pass. Best altitude is now also
+persisted when you leave mid-run via the toolbar Menu (previously only `die()`
+saved `ss_best`, so a menu exit lost a record run). The crash overlay announces
+NEW BEST when the run beats the record, and discrete events buzz: band pass 8,
+spark 12, crash `[25,45,25]` on a new best else 60. No buzz on the continuous
+hold-to-rise input (fatigue). Render/gesture changes only — physics, collision
+order, RNG and storage keys untouched.

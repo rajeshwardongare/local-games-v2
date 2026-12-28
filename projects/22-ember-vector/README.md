@@ -26,3 +26,14 @@ splitting and scoring are unchanged; all decor randomness uses `Math.random`.
 ## Saved
 - `ev_best` — best score
 - `ev_sound` — sound preference
+
+## Hybrid audit pass (m7, 2026-12-29)
+Experience-engine audit (Workflow 2) + haptics pass. The best score is now also
+persisted when you leave mid-run via the toolbar Menu (previously only the
+final ship death saved, so a menu exit lost a record run). The game-over
+overlay's "new best!" text no longer fires on a tie (it compared `>=` after
+overwriting the best). Discrete events buzz: ship lost 40, wave cleared
+`[15,30,15]`, game over `[25,45,25]` on a new best else 60. Deliberately no
+per-shot or per-rock buzz — real-time action; those are fatigue noise (same
+call as Blokfall). Feedback changes only — wrap, collision, splitting, scoring
+and the virtual pad are untouched.
