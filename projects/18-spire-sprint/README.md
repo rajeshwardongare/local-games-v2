@@ -36,3 +36,11 @@ steady values under `prefers-reduced-motion:reduce`; the climb camera and its
 parallax stay (that is the game's motion, not decor). Overlay fade +
 press-scale snap. Hold-to-rise physics, band collision/scoring and input
 untouched.
+
+## Mobile-perf pass (b4, 2026-12-29) — no change (audited)
+Full glow audit: exactly one live `shadowBlur` site — the player ember's glow
+(blur 14, one blurred gradient fill per frame, single entity). The trail loop
+draws plain alpha arcs (no shadows); sky/mist gradients are per-frame but
+few and cheap relative to the blur. Sprite-baking a single moving entity
+would add cache machinery for one 14px-radius draw — kept as-is per house
+convention. Physics, collision order, camera and input untouched.

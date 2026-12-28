@@ -180,6 +180,19 @@ const TILE_FACES={
   h:{lip:"#6e685e",top:["#4c4740","#181613"],side:"#0d0c0a"}, // home
   _:{lip:"#ffffff",top:["#fdfbf6","#eee9db"],side:"#d8d4c8"}  // empty fallback
 };
+// b4 — enclosure-preview cell sprite: teal wash + blurred rim stroke, same ops baked once per cell size
+const PREVIEW_SPR={};
+function previewSpr(w,rad){
+  const key=w+'|'+rad;let s=PREVIEW_SPR[key];if(s)return s;
+  const P=26,cv=document.createElement("canvas");cv.width=cv.height=Math.ceil(w)+P*2;
+  const g=cv.getContext("2d");g.translate(P,P);
+  g.fillStyle="rgba(61,139,123,.45)";
+  g.beginPath();g.roundRect(0,0,w,w,rad);g.fill();
+  g.shadowColor="rgba(61,139,123,.85)";g.shadowBlur=12;
+  g.strokeStyle="rgba(61,139,123,.75)";g.lineWidth=1.5;
+  g.beginPath();g.roundRect(1,1,w-2,w-2,rad-1);g.stroke();
+  PREVIEW_SPR[key]={cv:cv,pad:P};return PREVIEW_SPR[key];
+}
 function render(){
   const n=def.n, size=Math.min(cv.width,cv.height), s=size/n;
   // board backdrop: soft vertical gradient + warm center light
@@ -214,14 +227,9 @@ function render(){
     ctx.fillStyle="rgba(0,0,0,.14)";
     ctx.fillRect(x+6,y+w-2,w-12,2);
     if(pop!==1)ctx.restore(); // b6
-    if(preview.has(k)){ // live enclosure preview: teal wash + glow
-      ctx.save();
-      ctx.fillStyle="rgba(61,139,123,.45)";
-      ctx.beginPath();ctx.roundRect(x,y,w,w,rad);ctx.fill();
-      ctx.shadowColor="rgba(61,139,123,.85)";ctx.shadowBlur=12;
-      ctx.strokeStyle="rgba(61,139,123,.75)";ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.roundRect(x+1,y+1,w-2,w-2,rad-1);ctx.stroke();
-      ctx.restore();
+    if(preview.has(k)){ // live enclosure preview: teal wash + glow — b4 baked sprite blit
+      const ps=previewSpr(w,rad);
+      ctx.drawImage(ps.cv,x-ps.pad,y-ps.pad);
     }
     if(v==="h"){ // home ring (soft glow + ring)
       ctx.strokeStyle="rgba(255,255,255,.28)";ctx.lineWidth=6;
