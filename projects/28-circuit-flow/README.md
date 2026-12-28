@@ -58,3 +58,16 @@ noise) and the 13px canvas HUD text gets tight at high move counts on phones
 Render-only gating: the energized-circuit pulse-glow holds a steady value
 under `prefers-reduced-motion:reduce`; press-scale snaps. Rotation, hit-testing,
 power flood, par scoring and the daily RNG order untouched.
+
+## Mobile-perf pass (b2, 2026-12-29)
+Render-only, pixel-equivalent except one quantization noted below: a pipe arm
+is a deterministic function of (direction, on, glow colour, pulse step), so
+the whole arm — casing + gradient tube + glow + lit lip + dark underside, four
+strokes plus a gradient plus a blur — is baked once into an offscreen sprite
+and blitted. Up to ~100 powered arms/frame previously blurred live. Glow blur
+is quantized to 3 pulse steps (8/11/14 vs 8–14 continuous — ≤1.5px on a soft
+halo, imperceptible); every other op is identical, in the same order.
+Junction-hub gradients are cached per variant (were created per cell per
+frame). Kept live: endpoint halos + ring glows (≤3 endpoints) and ambient
+motes. Rotation, hit-testing, power flood, par scoring and daily RNG order
+untouched.
