@@ -82,6 +82,7 @@ const SFX=(()=>{
   isMuted(){return muted}
  };
 })();
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m8
 
 const cv=$("#cv"),c2=cv.getContext("2d");
 const W=420,H=600,PR=11,GRAV=1300,JUMP=640,SPEED=330,CAM=240;
@@ -136,7 +137,7 @@ function physics(dt){
    if(p.dead)continue;
    if(p.type==="move"){p.x+=p.vx*h;if(p.x>W)p.x=-p.w;if(p.x<-p.w)p.x=W}
    if(player.vy>0&&player.x+PR>p.x&&player.x-PR<p.x+p.w&&prevBottom<=p.y+4&&player.y+PR>=p.y-2){
-    if(p.type==="frag"){p.dead=true;broke=true;SFX.crumble();ev("Platform crumbled!")}
+    if(p.type==="frag"){p.dead=true;broke=true;SFX.crumble();ev("Platform crumbled!");buzz(30)}// m8
     else{player.vy=-JUMP;player.y=p.y-PR;SFX.bounce()}}
   }
   if(broke)plats=plats.filter(p=>!p.dead);
@@ -146,7 +147,7 @@ function physics(dt){
    for(const p of plats)p.y+=dy;
    topY+=dy;alt+=dy;
    const m=Math.floor(alt/10);
-   if(m>lastMile){lastMile=m-m%100;SFX.mile();ev(lastMile+" m!")}
+   if(m-lastMile>=100){lastMile+=100;SFX.mile();ev(lastMile+" m!");buzz([15,30,15])}// m8 fire on 100m milestone crossing — old m>lastMile re-fired every meter past a hundred
    while(topY>player.y-720)addPlat();
    plats=plats.filter(p=>p.y<H+60);
   }
@@ -154,11 +155,13 @@ function physics(dt){
   if(player.y>H+40){
    state="over";SFX.fall();
    const m=Math.floor(alt/10);
+   const nb=m>(daily?bestD:bestF);// m8 capture before best updates
    try{
     if(daily){if(m>bestD){bestD=m;localStorage.setItem("sh_daily",String(bestD))}}
     else if(m>bestF){bestF=m;localStorage.setItem("sh_best",String(bestF))}
    }catch(e){}
-   showOverlay("You fell",Math.floor(alt/10)+" m · Best "+(daily?bestD:bestF)+" m");hud()}
+   buzz(nb?[25,45,25]:60);
+   showOverlay("You fell",(nb?"NEW BEST! · ":"")+m+" m · Best "+(daily?bestD:bestF)+" m");hud()}
  }
 }
 
@@ -272,7 +275,7 @@ $("#btnPlay").addEventListener("click",()=>startGame(false));
 $("#btnDaily").addEventListener("click",()=>startGame(true));
 $("#btnAgain").addEventListener("click",()=>startGame(daily));
 $("#btnOverMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
-$("#btnMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
+$("#btnMenu").addEventListener("click",()=>{if(state==="play"){const m=Math.floor(alt/10);try{if(daily){if(m>bestD){bestD=m;localStorage.setItem("sh_daily",String(bestD))}}else if(m>bestF){bestF=m;localStorage.setItem("sh_best",String(bestF))}}catch(e){}}state="menu";show("sMenu")}); // m8 save best on mid-run menu leave (fall handler is the other save path)
 $("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
 syncSoundUI("btnSound",SFX.isMuted());
 </script>

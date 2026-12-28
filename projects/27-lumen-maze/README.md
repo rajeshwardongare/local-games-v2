@@ -41,3 +41,18 @@ and shaded bodies. Drifting lumen motes, a vignette and glossy CSS chrome
 finish the mood — decor uses `Math.random` only. Render-only: maze geometry,
 hit-testing, BFS wraith AI, scoring and the daily seed's RNG order are
 unchanged.
+
+## Hybrid audit pass (m8, 2026-12-29)
+Experience-engine audit (Workflow 2) + haptics pass. Persistence was already
+exemplary — `maybeSave()` runs live on every dot/flare/wraith, so a mid-run
+menu leave loses nothing (no fix needed). Two feedback gaps fixed: the
+game-over line could never announce a record because live-saving had already
+raised `best` → run-start `startBest` snapshot (house 06 Rhythm Cache pattern)
++ "NEW BEST!" in the overlay; and lost lives were invisible (the orb row just
+shrank) → hollow placeholder rings at the same positions. Haptics: flare
+`[15,30,15]`, wraith eaten `[15,30,15]`, hit 40, level clear `[30,50,30]`,
+game over `[25,45,25]` new-best vs 60; deliberately NO per-dot buzz (dots are
+eaten several times per second while moving — metronome fatigue). Maze
+geometry, hit-testing, BFS AI, scoring and the daily seed untouched. Swipe
+steering audited exemplary (24 client-px threshold, pointerId tracking,
+chained swipes, window-level release, BUTTON guard).

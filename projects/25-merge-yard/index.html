@@ -80,6 +80,7 @@ const SFX=(()=>{
   isMuted(){return muted}
  };
 })();
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m8
 
 const cv=$("#cv"),c2=cv.getContext("2d");
 const W=420,N=4,CELL=90,GAP=10,PAD=(W-(N*CELL+(N-1)*GAP))/2;
@@ -142,7 +143,7 @@ function doMove(dir){
   sum+=res.sum;
   for(let k=0;k<N;k++){nb[cells[k]]=res.out[k];if(nb[cells[k]]!==vals[k])changed=true}
  }
- if(!changed){ev("Nothing moves that way");return}
+ if(!changed){ev("Nothing moves that way");buzz(30);return}// m8 deny cue joins the text
  history.push(snap);if(history.length>64)history.shift();
  // animation: pop every tile whose value differs from before at same board index is noisy;
  // instead pop spawned + merged values by matching: simplest — pop all non-zero changed cells
@@ -152,19 +153,23 @@ function doMove(dir){
  // pop animations for merged sums
  for(let i=0;i<16;i++){if(snap.board[i]!==0&&board[i]===snap.board[i]*2&&snap.board[i]!==0)anims.push({i:i,t:0})}
  SFX.slide();
- if(sum>0){SFX.merge(sum);ev("Merged +"+sum)}
- else ev("Slid");
+ if(sum>0){SFX.merge(sum);ev("Merged +"+sum);buzz([15,30,15])}
+ else{ev("Slid");buzz(8)}// m8 turn-based puzzle — per-move buzz is fine (16 Sokoban precedent)
  // win check
  if(!won&&board.some(v=>v>=2048)){won=true;SFX.win();
+  const nb=score>(daily?bestD:bestF);// m8 capture before best updates
   if(daily){if(score>bestD){bestD=score;try{localStorage.setItem("my_daily",String(bestD))}catch(e){}}}
   else if(score>bestF){bestF=score;try{localStorage.setItem("my_best",String(bestF))}catch(e){}}
-  showOverlay("2048!","You made it — score "+score+". Keep going?",true);hud()}
+  buzz([30,50,30]);
+  showOverlay("2048!","You made it — score "+score+(nb?" · NEW BEST!":"")+". Keep going?",true);hud()}
  // game over check
  else if(!canMove()){
   state="over";SFX.over();
+  const nb=score>(daily?bestD:bestF);// m8 capture before best updates
   if(daily){if(score>bestD){bestD=score;try{localStorage.setItem("my_daily",String(bestD))}catch(e){}}}
   else if(score>bestF){bestF=score;try{localStorage.setItem("my_best",String(bestF))}catch(e){}}
-  showOverlay("Yard is full","Score "+score+" · Best "+(daily?bestD:bestF));hud()}
+  buzz(nb?[25,45,25]:60);
+  showOverlay("Yard is full","Score "+score+" · "+(nb?"NEW BEST!":"Best "+(daily?bestD:bestF)));hud()}
  hud()}
 function canMove(){
  for(let i=0;i<16;i++){
@@ -174,7 +179,7 @@ function canMove(){
   if(r+1<N&&board[i]===board[i+N])return true}
  return false}
 function undo(){
- if(state!=="play"||!history.length){ev("Nothing to undo");return}
+ if(state!=="play"||!history.length){ev("Nothing to undo");buzz(30);return}// m8 deny cue joins the text
  const s=history.pop();board=s.board;score=s.score;won=s.won;anims=[];
  $("#overlay").classList.add("hidden");$("#btnCont").classList.add("hidden");
  SFX.slide();ev("Undone");hud()}
@@ -273,7 +278,7 @@ $("#btnDaily").addEventListener("click",()=>startGame(true));
 $("#btnAgain").addEventListener("click",()=>startGame(daily));
 $("#btnCont").addEventListener("click",()=>{won=true;$("#overlay").classList.add("hidden");ev("Keep merging!")});
 $("#btnOverMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
-$("#btnMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
+$("#btnMenu").addEventListener("click",()=>{if(state==="play"&&score>(daily?bestD:bestF)){try{if(daily){bestD=score;localStorage.setItem("my_daily",String(bestD))}else{bestF=score;localStorage.setItem("my_best",String(bestF))}}catch(e){}}state="menu";show("sMenu")}); // m8 save best on mid-run menu leave (win/game-over are the other save paths)
 $("#btnUndo").addEventListener("click",undo);
 $("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
 syncSoundUI("btnSound",SFX.isMuted());

@@ -31,3 +31,16 @@ order are unchanged.
 - `my_best` — best score (free play)
 - `my_daily` — best score (daily)
 - `my_sound` — sound preference
+
+## Hybrid audit pass (m8, 2026-12-29)
+Experience-engine audit (Workflow 2) + haptics pass. The best score is now
+also persisted when you leave mid-run via the toolbar Menu (previously only
+the 2048-win and game-over paths saved). Both overlays announce NEW BEST
+(captured before the best updates — the game-over line used to always read
+"Best N"). Haptics: slide-only move 8, merge `[15,30,15]`, win `[30,50,30]`,
+game over `[25,45,25]` new-best vs 60, plus 30 on the two deny paths ("Nothing
+moves that way" / "Nothing to undo" — the text cues already existed; the buzz
+supplements). Turn-based puzzle, so per-move buzz is fine (16 Sokoban
+precedent). Board logic, undo depth, swipe input and the daily RNG order
+untouched. L noted: swipe threshold is 28 canvas-px ≈ 24 client-px at full
+size — inside house range.

@@ -82,6 +82,7 @@ const sfx={
   win(){ tone(520,0.10,'triangle',0.13); setTimeout(function(){ tone(660,0.10,'triangle',0.13); },110); setTimeout(function(){ tone(880,0.10,'triangle',0.13); },220); setTimeout(function(){ tone(1320,0.18,'triangle',0.14); },330); },
   chirp(){ tone(880,0.05,'square',0.08); }
 };
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m8
 
 /* ===== STORAGE (guarded) ===== */
 function loadNum(key,dflt){ try{ const raw=localStorage.getItem(key); if(raw===null) return dflt; const v=JSON.parse(raw); return (typeof v==='number'&&isFinite(v)&&v>=0)?v:dflt; }catch(e){ return dflt; } }
@@ -224,16 +225,18 @@ function winLevel(){
   const st=starsFor(G.moves,G.par);
   G.screen='over';
   if(G.mode==='daily'){
-    if(st>G.dailyStars){ G.dailyStars=st; saveNum('cf_daily_'+todayKey(),G.dailyStars); }
-    showOver('CIRCUIT COMPLETE',st,'Daily run · '+G.moves+' moves · par '+G.par,'Tap or press any key for menu');
-    sfx.win();
+    const imp=st>G.dailyStars;// m8 capture before update — star improvement was silent
+    if(imp){ G.dailyStars=st; saveNum('cf_daily_'+todayKey(),G.dailyStars); }
+    showOver('CIRCUIT COMPLETE',st,'Daily run · '+G.moves+' moves · par '+G.par+(imp?' · NEW BEST ★'+st:''),'Tap or press any key for menu');
+    sfx.win(); buzz([30,50,30]);
   }else{
     const idx=G.level-1;
     const prev=G.stars.length>idx?G.stars[idx]:0;
-    if(st>prev){ G.stars[idx]=st; saveStars(); }
+    const imp=st>prev;// m8 capture before update
+    if(imp){ G.stars[idx]=st; saveStars(); }
     saveNum('cf_level',G.level+1);
-    showOver('CIRCUIT COMPLETE',st,'Level '+G.level+' solved · '+G.moves+' moves · par '+G.par,'Tap or press any key for next level');
-    sfx.win();
+    showOver('CIRCUIT COMPLETE',st,'Level '+G.level+' solved · '+G.moves+' moves · par '+G.par+(imp?' · NEW BEST ★'+st:''),'Tap or press any key for next level');
+    sfx.win(); buzz([30,50,30]);
   }
 }
 function startGame(mode){
@@ -286,9 +289,9 @@ function rotateTile(idx,dir){
   G.rot[idx]=(G.rot[idx]+dir+4)%4;
   G.moves++;
   computePower();
-  sfx.rotate();
+  sfx.rotate();buzz(8);// m8 turn-based puzzle — per-tap buzz is fine
   if(G.sinksReached===G.sinks.length){ winLevel(); return; }
-  if(G.sinksReached>before){const n=G.sinksReached-before;for(let i=0;i<n;i++)setTimeout(()=>sfx.link(),i*110);}/*uip-cascade: multi-sink link chimes stagger ~110ms apart (audio-only presentation)*/
+  if(G.sinksReached>before){const n=G.sinksReached-before;for(let i=0;i<n;i++)setTimeout(()=>sfx.link(),i*110);buzz([15,30,15]);}// uip-cascade: multi-sink link chimes stagger ~110ms apart (audio-only presentation); one buzz per link event, not per staggered chime (m8)
 }
 function hitTile(e){
   const r=canvas.getBoundingClientRect();
