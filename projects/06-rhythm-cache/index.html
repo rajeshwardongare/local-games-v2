@@ -98,6 +98,7 @@ function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt
 
 function loadNum(k,d){try{const v=+(localStorage.getItem(k)||0);return Number.isFinite(v)&&v>=0?v:d;}catch(e){return d;}}
 function saveNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m5 — sparing: NO per-note buzz (rhythm fatigue); miss/cache/bust only
 let best=loadNum("rc_best",0);
 let G=null;
 
@@ -105,7 +106,8 @@ function newRun(daily){
   const seed=daily?("rc-"+new Date().toISOString().slice(0,10)):("rc-"+Math.floor(Math.random()*1e9));
   const rng=mulberry(hashStr(seed));
   G={rng,daily,seed,score:0,combo:0,mult:1,caught:0,cache:0,lives:3,
-     notes:[],stepIdx:0,nextT:0,started:false,bust:false,flash:[0,0,0,0],pops:[]};
+     notes:[],stepIdx:0,nextT:0,started:false,bust:false,flash:[0,0,0,0],pops:[],
+     startBest:best}; // m5 — frame() live-raises `best`, so bust() compares against the run-start value
   // song params
   G.root=45+Math.floor(rng()*7); // A2..A2+6
   G.kick=[0,4,8,12].concat(rng()<0.6?[11]:[]).concat(rng()<0.5?[14]:[]);
@@ -177,21 +179,28 @@ function press(lane){
   const perfect=Math.abs(pick.t-now)<0.06;
   pluck(AC.currentTime,pick.midi,perfect?0.32:0.24);
   G.combo++;G.caught++;G.cache++;
+  const pm=G.mult;
   G.mult=Math.min(5,1+Math.floor(G.combo/10));
   G.score+=(perfect?100:50)*G.mult;
   G.pops.push({y:HZ-16,txt:perfect?"PERFECT":"good",age:0,lane});
+  if(G.mult>pm)G.pops.push({y:HZ-44,txt:"×"+G.mult,age:0,lane}); // m5 — multiplier-up cue (HUD alone was silent)
   if(G.cache>=25){G.cache=0;G.score+=500;cacheJingle(AC.currentTime);
-    G.pops.push({y:HZ-60,txt:"CACHE +500",age:0,lane:1});}
+    G.pops.push({y:HZ-60,txt:"CACHE +500",age:0,lane:1});
+    buzz([15,30,15]);} // m5
 }
 function missNote(n){
   n.judged=true;G.combo=0;G.mult=1;G.lives--;
   if(AC)clank(AC.currentTime);
+  G.pops.push({y:HZ-16,txt:"MISS",age:0,lane:n.lane,miss:true}); // m5 — H1: per-lane miss cue (was a faint gray fade)
+  buzz(40);
   if(G.lives<=0)bust();
 }
 function bust(){
   G.bust=true;
+  const nb=G.score>G.startBest; // m5 — M4: compare against run-start best (frame() already raised `best`)
   if(G.score>best){best=G.score;saveNum("rc_best",best);}
-  document.getElementById("ovInfo").textContent="score "+G.score+" · "+G.caught+" notes caught · best "+best;
+  document.getElementById("ovInfo").textContent=(nb?"NEW BEST! ":"")+"score "+G.score+" · "+G.caught+" notes caught · best "+best;
+  buzz(nb?[25,45,25]:60); // m5
   document.getElementById("overlay").classList.remove("hidden");
 }
 
@@ -283,8 +292,8 @@ function render(){
   // pops
   for(const p of G.pops){
     ctx.globalAlpha=Math.max(0,1-p.age/40);
-    ctx.shadowColor="#e2b64c";ctx.shadowBlur=8;
-    ctx.fillStyle="#e8e6df";ctx.font="700 14px system-ui";ctx.textAlign="center";
+    ctx.shadowColor=p.miss?"#e05a5a":"#e2b64c";ctx.shadowBlur=8; // m5 — MISS pops glow red
+    ctx.fillStyle=p.miss?"#ff8080":"#e8e6df";ctx.font="700 14px system-ui";ctx.textAlign="center";
     ctx.fillText(p.txt,p.lane*laneW+laneW/2,p.y-p.age);
     ctx.shadowBlur=0;
     ctx.globalAlpha=1;p.age++;

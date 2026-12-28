@@ -62,3 +62,12 @@ flip-in for drawn hand cards.
 Concept card explaining the trail logic after a win; per-mode daily leaderboard
 via shared seed strings; a fourth "colorblind" mode using suit symbols instead
 of colors.
+
+## Hybrid audit pass (m5, 2026-12-29)
+Experience-engine Workflow 2 audit + fixes. **Deny cues:** an invalid trail tap
+was fully silent — now flashes "CAN'T PLACE THERE — NEXT RANK IS n" + soft
+buzz; drawing with a full hand now flashes "HAND IS FULL — PLAY IT FIRST"
+(an empty reserve already shows its count, so it stays silent). **Haptics**
+(turn-based, per-action safe): trail placement 15, column move 8, draw 8, win
+[30,50,30]. Known oddity noted, NOT touched (state): undo history resets on
+mid-run resume (`hist=[]` on reload) — the deal resumes, undos don't.

@@ -44,7 +44,7 @@
     background:linear-gradient(180deg,#3d6b52,#28543e); -webkit-background-clip:text; background-clip:text; color:transparent;
     filter:drop-shadow(0 1px 0 rgba(255,255,255,.9)) drop-shadow(0 2px 3px rgba(40,84,62,.25));}
   .sub{font-size:.8rem; color:#6b6a64; margin-top:2px;}
-  .toolbar{display:flex;flex-wrap:wrap; gap:10px; justify-content:center; padding:8px;
+  .toolbar{display:flex;flex-wrap:wrap; gap:10px; justify-content:center; padding:8px;} /* m5 — was missing its closing brace (modern CSS nesting masked it) */
   .toolbar button{min-height:44px;font-size:.85rem;}
   button{
     font-family:inherit; background:linear-gradient(180deg,#ffffff,#f2f0e8); color:var(--ink);
@@ -98,7 +98,7 @@
   #kb{display:flex; flex-direction:column; gap:6px; margin-top:6px; width:100%; max-width:500px;}
   .kbrow{display:flex; gap:5px; justify-content:center;}
   .key{
-    flex:1; max-width:42px; min-width:0; padding:12px 0; border-radius:6px;
+    flex:1; max-width:42px; min-width:0; padding:12px 0; min-height:44px; border-radius:6px; /* m5 — house 44px touch minimum */
     border:1px solid var(--line); background:linear-gradient(180deg,#ffffff,#f1efe6);
     font-weight:700; font-size:.9rem; cursor:pointer; text-transform:uppercase;
     box-shadow:var(--bev-hi), var(--bev-drop);
@@ -238,6 +238,7 @@ function evaluateGuess(guess, answer){
 if (typeof module !== "undefined") module.exports = { WORDS, hashStr, dailyWord, evaluateGuess };
 
 // ---------- sound (Web Audio, synthesized) ----------
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m5 — brief, sparing haptics
 const SFX = (() => {
   let ctx = null, on = true;
   try { on = localStorage.getItem("seedwords_sound") !== "off"; } catch (e) {}
@@ -347,8 +348,8 @@ if (typeof document !== "undefined") (() => {
 
   function submit(){
     const r = guesses.length;
-    if (cur.length < 5){ setMsg("need 5 letters"); SFX.bad(); shake(); return; }
-    if (!WORDS.includes(cur)){ setMsg("not in word list"); SFX.bad(); shake(); return; }
+    if (cur.length < 5){ setMsg("need 5 letters"); SFX.bad(); shake(); buzz(40); return; } // m5
+    if (!WORDS.includes(cur)){ setMsg("not in word list"); SFX.bad(); shake(); buzz(40); return; } // m5
     setMsg("");
     SFX.submit();
     const col = evaluateGuess(cur, answer);
@@ -370,7 +371,7 @@ if (typeof document !== "undefined") (() => {
 
   function endGame(won){
     over = true;
-    if (won) SFX.win(mode === "streak" && streakActive ? streakRound : 0); /*uip-ladder*/
+    if (won){ SFX.win(mode === "streak" && streakActive ? streakRound : 0); buzz([15,30,15]); } /*uip-ladder*/ // m5 — round-win cue (fires per streak round too)
     const finishedMode = mode;
     if (finishedMode !== "practice"){
       stats.played++;
@@ -402,12 +403,12 @@ if (typeof document !== "undefined") (() => {
     const head = (mode === "daily" ? "Seedwords " + today() + " " + guesses.length + "/6" : "Seedwords practice " + (won ? guesses.length + "/6" : "X/6"));
     $("#cardtext").value = head + "\n" + guesses.map(g => emojiRow(g.col)).join("\n");
     show("results");
-    if (!won) SFX.lose();
+    if (!won){ SFX.lose(); buzz(60); } // m5 — flat loss cue on the results screen
   }
 
   function tapKey(ch){
     if (over) return;
-    if (cur.length < 5){ cur += ch; renderCurrent(); SFX.key(); }
+    if (cur.length < 5){ cur += ch; renderCurrent(); SFX.key(); buzz(8); } // m5 — per-key tick (short, matches flipper-pad idiom)
   }
   function tapDel(){ if (!over && cur.length){ cur = cur.slice(0,-1); renderCurrent(); SFX.del(); } }
   function tapEnter(){ if (!over && cur.length) submit(); }
