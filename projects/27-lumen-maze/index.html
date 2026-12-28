@@ -31,6 +31,7 @@
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
+@media(prefers-reduced-motion:reduce){button:active,a:active{transform:none}}
 </style>
 </head>
 <body>
@@ -51,6 +52,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </div>
 <script>
 'use strict';
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 /* ===== CONSTANTS ===== */
 const COLS=19, ROWS=15, CELL=32, HUD=64;
 const CW=COLS*CELL, CH=HUD+ROWS*CELL;
@@ -379,7 +381,7 @@ function draw(now){
     }
   }
   // --- pellets: REMAINING sets only (set.has), glowing spheres, time-based pulse ---
-  const pulse=0.5+0.5*Math.sin(now*0.005);
+  const pulse=RM?0.5:0.5+0.5*Math.sin(now*0.005); // p1 — pellet/flare pulse steady under reduced motion
   const dw=12+2*pulse;
   for(const d of G.dotCells){ if(G.dotSet.has(d.x+','+d.y)){ ctx.drawImage(dotSprite,d.x*CELL+CELL/2-dw/2,oy+d.y*CELL+CELL/2-dw/2,dw,dw); } }
   const fw=40+6*pulse;
@@ -401,7 +403,7 @@ function draw(now){
     ctx.globalAlpha=1;
   }
   const pp=entXY(G.player); const pcx=pp.px, pcy=pp.py; const pr=13;
-  const gap=0.5+0.25*Math.sin(now*0.012);
+  const gap=RM?0.5:0.5+0.25*Math.sin(now*0.012); // p1 — mouth flap holds steady under reduced motion
   const ang=Math.atan2(G.player.dir.y,G.player.dir.x);
   ctx.drawImage(glowSprite('#ffd24d'),pcx-30,pcy-30); // gold glow halo
   const pg=ctx.createRadialGradient(pcx-4,pcy-5,2,pcx,pcy,pr+2);
@@ -430,9 +432,11 @@ function draw(now){
   if(!decorT) decorT=now;
   const dts=Math.min(0.05,Math.max(0,(now-decorT)/1000)); decorT=now;
   for(const m of motes){
+    if(!RM){ // p1 — decor motes hold still under reduced motion
     m.x+=m.vx*dts; m.y+=m.vy*dts; m.tw+=dts*2;
     if(m.y<HUD-4){ m.y=CH+4; m.x=Math.random()*CW; }
     if(m.x<-4) m.x=CW+4; else if(m.x>CW+4) m.x=-4;
+    }
     ctx.fillStyle='rgba(255,224,150,'+(m.a*(0.6+0.4*Math.sin(m.tw))).toFixed(3)+')';
     ctx.beginPath(); ctx.arc(m.x,m.y,m.r,0,Math.PI*2); ctx.fill();
   }

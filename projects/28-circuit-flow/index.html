@@ -34,6 +34,7 @@
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
+@media(prefers-reduced-motion:reduce){button:active,a:active{transform:none}}
 </style>
 </head>
 <body>
@@ -58,6 +59,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </div>
 <script>
 'use strict';
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 /* ===== CONSTANTS ===== */
 const CW=560, CH=600, CELL=72, HUD=60; // CELL=72: 7×7 board (504px) still fits; tiles render ≥44px on a 360px phone — hitTile derives from CELL, so hit-testing scales with it
 const BIT_U=1, BIT_R=2, BIT_D=4, BIT_L=8;
@@ -370,7 +372,7 @@ function draw(now){
   for(let gx=CELL;gx<bw;gx+=CELL){ ctx.moveTo(ox+gx+0.5,oy-6); ctx.lineTo(ox+gx+0.5,oy+bh+6); }
   for(let gy=CELL;gy<bh;gy+=CELL){ ctx.moveTo(ox-6,oy+gy+0.5); ctx.lineTo(ox+bw+6,oy+gy+0.5); }
   ctx.stroke();
-  const pulse=0.5+0.5*Math.sin(now*0.004);
+  const pulse=RM?0.5:0.5+0.5*Math.sin(now*0.004); // p1 — link glow steady under reduced motion
   const n=G.cols*G.rows;
   for(let i=0;i<n;i++){
     const t=G.type[i];

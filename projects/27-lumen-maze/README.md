@@ -56,3 +56,9 @@ eaten several times per second while moving — metronome fatigue). Maze
 geometry, hit-testing, BFS AI, scoring and the daily seed untouched. Swipe
 steering audited exemplary (24 client-px threshold, pointerId tracking,
 chained swipes, window-level release, BUTTON guard).
+
+## Reduced-motion pass (p4, 2026-12-29)
+Render-only gating: pellet/flare pulse and the player's mouth flap hold steady
+values, and decor motes stop drifting under `prefers-reduced-motion:reduce`;
+press-scale snaps. Maze geometry, hit-testing, BFS AI, scoring and the daily
+seed untouched.
