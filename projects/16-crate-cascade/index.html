@@ -102,6 +102,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=" Sound: "+(muted?"off":"on");}
 
 "use strict";
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m6 — brief, sparing haptics
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
  let ctx=null,muted=false;
@@ -169,21 +170,22 @@ function move(dx,dy){if(curScreen!=="sPlay"||won)return;
  if(crates.has(k)){const bk=(nx+dx)+","+(ny+dy);
   if(walls.has(bk)||crates.has(bk)){refused();return}
   snapshot();crates.delete(k);crates.add(bk);player={x:nx,y:ny};moves++;pushes++;
-  SFX.push();if(plates.has(bk))SFX.place();
- }else{snapshot();player={x:nx,y:ny};moves++;SFX.step()}
+  SFX.push();buzz(12);if(plates.has(bk)){SFX.place();buzz([15,30,15]);} // m6 — crate-on-plate is the good moment
+ }else{snapshot();player={x:nx,y:ny};moves++;SFX.step();buzz(8)} // m6
  render();hud();checkWin()}
 function refused(){/*uip-refuse: blocked move gets a cue — never silence. Render-only: no state mutated, no render()/hud() call.*/
- SFX.bump();
+ SFX.bump();buzz(40); // m6 — deny joins the existing thud + cell shake
  const g=$("#grid"),el=g&&g.children[player.y*W+player.x];
  if(el){el.classList.remove("uip-bump");void el.offsetWidth;el.classList.add("uip-bump");
   setTimeout(()=>el.classList.remove("uip-bump"),240)}}
 function checkWin(){for(const k of plates)if(!crates.has(k))return;
  won=true;
  const n=lvl+1;
- if(!best[n]||moves+pushes<best[n][0]+best[n][1])best[n]=[moves,pushes];
+ const nb=!best[n]||moves+pushes<best[n][0]+best[n][1]; // m6 — capture before best updates
+ if(nb)best[n]=[moves,pushes];
  try{localStorage.setItem("cc2_best",JSON.stringify(best))}catch(e){}
  if(done<lvl+1){done=lvl+1;try{localStorage.setItem("cc2_done",String(done))}catch(e){}}
- SFX.win();
+ SFX.win();buzz(nb?[30,50,30]:[25,45,25]); // m6 — new best run gets the bigger celebration
  const extra=lvl+1<LEVELS.length?"Next cellar unlocked.":"";
  showOverlay("Cellar "+n+" cleared!",moves+" moves · "+pushes+" pushes (par "+LEVELS[lvl].par+") "+extra)}
 function nextLevel(){if(lvl+1<LEVELS.length)startLevel(lvl+1);else show("sMenu")}

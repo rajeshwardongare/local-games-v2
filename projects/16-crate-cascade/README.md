@@ -22,3 +22,11 @@ records are unchanged.
 
 **Saved:** best per level in `cc2_best` (JSON `{level:[moves,pushes]}`), unlock count
 in `cc2_done`, sound `cs2_sound`.
+
+## Hybrid audit pass (m6, 2026-12-29)
+Experience-engine Workflow 2 audit + fixes. **Haptics:** step 8, push 12, crate-on-plate
+`[15,30,15]` (the good moment), refused move 40 (joins the existing thud + cell-shake
+deny from batch 5c), level clear `[25,45,25]` — a new best run gets `[30,50,30]`.
+**Best-run capture:** `checkWin` overwrote `best` before comparing — now captured up
+front so the celebration can distinguish. Known oddity noted, NOT touched (state):
+`doUndo` decrements `moves` but not `pushes` (stats-only counter quirk).

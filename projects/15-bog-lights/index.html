@@ -69,6 +69,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=" Sound: "+(muted?"off":"on");}
 
 "use strict";
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m6 — brief, sparing haptics
 const $=s=>document.querySelector(s);
 const SFX=(()=>{
  let ctx=null,muted=false;try{muted=localStorage.getItem("bl_sound")==="off"}catch(e){} // guarded: a throwing storage read must not kill the script before listeners wire
@@ -127,14 +128,16 @@ function flood(c){const st=[c];
   if(k.adj===0)for(const n of neighbors(k))if(!n.rev&&!n.mine)st.push(n)}}
 function reveal(c){if(c.flag||c.rev)return;
  if(!placed)placeMines(c);
- if(c.mine){c.rev=true;dead=true;ended=true;stopTimer();SFX.boom();for(const k of cells)if(k.mine)k.rev=true;draw();
+ if(c.mine){c.rev=true;dead=true;ended=true;stopTimer();SFX.boom();buzz(60);for(const k of cells)if(k.mine)k.rev=true;draw(); // m6 — flat death cue
   showOverlay("The bog took you.","A wisp glimmers where you stepped. Try again?");return}
- flood(c);SFX.flood();draw();checkWin()}
-function toggleFlag(c){if(c.rev)return;c.flag=!c.flag;flagged+=c.flag?1:-1;SFX.flag();updateHud();draw()}
+ flood(c);SFX.flood();buzz(8);draw();checkWin()} // m6 — one tick per reveal gesture, not per flooded cell
+function toggleFlag(c){if(c.rev)return;c.flag=!c.flag;flagged+=c.flag?1:-1;SFX.flag();buzz(10);updateHud();draw()} // m6
 function checkWin(){if(revealed===cells.length-SIZES[R].mines){ended=true;stopTimer();
  const t=Math.round((performance.now()-t0)/1000);
- if(best[R]==null||t<best[R]){best[R]=t;localStorage.setItem("bl_best",JSON.stringify(best))}
- SFX.win();draw();showOverlay("Crossed in "+t+"s","Best for this size: "+best[R]+"s")}}
+ const nb=best[R]==null||t<best[R]; // m6 — capture before best updates
+ if(nb){best[R]=t;localStorage.setItem("bl_best",JSON.stringify(best))}
+ SFX.win();buzz(nb?[30,50,30]:[25,45,25]); // m6 — new best time gets the bigger celebration
+ draw();showOverlay("Crossed in "+t+"s","Best for this size: "+best[R]+"s"+(nb?" — NEW BEST!":""))}}
 
 function hexPath(x,y,s){c2.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);
  const px=x+s*Math.cos(a),py=y+s*Math.sin(a);if(i)c2.lineTo(px,py);else c2.moveTo(px,py)}c2.closePath()}
