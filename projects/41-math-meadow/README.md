@@ -38,3 +38,18 @@ states. Children learn by doing, not by being told.
 - **Skills**: number sense, part-whole decomposition, addition, patterns
 - **Scope**: Medium
 - **Visibility**: hidden from launcher by request
+
+## Hybrid audit pass (m10, 2026-12-29)
+
+Experience-engine workflow-2 audit + haptics pass. Render-only changes (calm kids tier —
+gentle values throughout):
+- **Haptics:** bar split / ◀ ▶ nudge / new-number 8 (one tick per interaction; when a split
+  triggers the first bloom, `nfMaybeBloom` now returns whether it bloomed so the celebration
+  `[25,45,25]` wins over the plain tick), tile select 8, Make-Ten pair found `[15,30,15]`,
+  wrong pair 25 (joins the existing wobble + "Try another friend!"), Pattern-Trial correct
+  `[15,30,15]` / wrong 25 (joins "You can try once more!").
+- Audit strengths confirmed unchanged: the deny layer was already exemplary (wobble
+  animation + gentle messages, nothing lost), rect-mapped bar taps, keyboard bonus path,
+  zero timers/scores/persistence by design.
+- L (unchanged): edge nudges silent (bar ends are visually obvious); the 420 ms tile-replace
+  timeout can fire while another panel is open (harmless state update, grid rebuilds on return).

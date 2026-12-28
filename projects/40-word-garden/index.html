@@ -492,6 +492,7 @@ let gardenState = [];
 let pendingCheck = false;   // input ignored while an answer check is pending (double-tap guard)
 let resetTimer = null;      // first-wrong hint reset timeout id (cleared on load/menu)
 let advanceTimer = null;    // nextQuestion timeout id (cleared on load/menu)
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m10 kids tier — encouragement only, never punishing
 
 // ========== GAME LOGIC ==========
 function startGame() {
@@ -623,14 +624,13 @@ function renderGarden() {
   });
 }
 
-function updateFlower(index) {
-  const stages = ['seed', 'sprout', 'bud', 'mature'];
-  const currentIndex = stages.indexOf(gardenState[index]);
-  if (currentIndex < stages.length - 1) {
-    gardenState[index] = stages[currentIndex + 1];
-    renderGarden();
-  }
-}
+// m10 was updateFlower(): +1 stage per correct — but each question gets ONE chance, so
+// flowers topped out at 'sprout' and 'bud'/'mature' (plus the menu's "Complete all flowers
+// to win!") were unreachable. A correct answer now blooms the flower outright; two wrongs
+// still sprout it (effort rewarded, zero punishment — a hinted-then-correct still blooms).
+// gardenState is purely visual; scoring/flow untouched.
+function bloomFlower(index) { gardenState[index] = 'mature'; renderGarden(); }
+function sproutFlower(index) { if (gardenState[index] === 'seed') { gardenState[index] = 'sprout'; renderGarden(); } }
 
 function selectAnswer(index, value) {
   // pendingCheck blocks a fast double-tap from consuming both attempts
@@ -663,15 +663,17 @@ function checkAnswer(index, value) {
     correctCount++;
     streak++;
     score += 10;
+    buzz([15,30,15]); // m10
 
     // Streak bonus
     if (streak === 5) {
       score += 20;
       feedback.textContent += ' +20 streak bonus!';
+      buzz([25,45,25]); // m10
     }
 
     // Update garden
-    updateFlower(currentQuestion);
+    bloomFlower(currentQuestion); // m10 was updateFlower (one stage — could never bloom)
 
     // Move to next question after delay
     advanceTimer = setTimeout(nextQuestion, 1500);
@@ -684,6 +686,7 @@ function checkAnswer(index, value) {
       feedback.textContent = `💡 Hint: ${currentWord.hint}`;
       feedback.className = 'wrong';
       streak = 0;
+      buzz(25); // m10 gentler than the house 30 — kids tier
 
       // Reset after delay (cancelled by loadQuestion/showMenu so it cannot wipe fresh feedback)
       resetTimer = setTimeout(() => {
@@ -702,6 +705,8 @@ function checkAnswer(index, value) {
       feedback.className = 'wrong';
       wrongCount++;
       streak = 0;
+      sproutFlower(currentQuestion); // m10 consolation sprout — the garden still grows
+      buzz(25); // m10
 
       // Move to next question after delay
       advanceTimer = setTimeout(nextQuestion, 2500);
@@ -742,6 +747,7 @@ function endGame() {
   `;
   document.getElementById('result-stats').innerHTML = statsHTML;
   document.getElementById('result-screen').style.display = 'flex';
+  buzz(stars===3?[30,50,30]:[15,30,15]); // m10 encouragement-only — 0 stars still gets a gentle buzz
 }
 
 function updateProgress() {
@@ -785,7 +791,7 @@ document.querySelectorAll('.level-btn').forEach(btn => {
   btn.addEventListener('click', (e) => {
     document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('selected'));
     e.target.classList.add('selected');
-    currentLevel = e.target.dataset.level;
+    currentLevel = e.target.dataset.level; buzz(8); // m10
   });
 });
 
