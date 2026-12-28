@@ -32,3 +32,8 @@ unchanged.
 - Already the most mobile-ready of the batch: portrait 420×560 canvas, drag steering that keeps tracking outside the canvas (window `pointermove` while dragging, window-level release — the round-1 fix), tap-to-launch, and a toolbar Pause button for the keyboard-only `P` key.
 - **Haptics (guarded `buzz`, brief):** buzz(10) launch/brick break, buzz(8) paddle save, buzz([15,30,15]) boost catch, buzz(40) beam drained, buzz([20,40,60]) tier cleared, buzz(90) game over / buzz([25,45,25]) new best (`nb` captured before `best` updates).
 - Render/audio-only: physics, collision, tier scaling, scoring, drop RNG and storage keys untouched.
+
+## Reduced-motion pass (p3, 2026-12-29)
+CSS-only gating: the overlay fade-in and press-scale snap under
+`prefers-reduced-motion:reduce`. Ball/paddle physics, bricks, boosts and
+scoring untouched — everything else in this game is gameplay motion.

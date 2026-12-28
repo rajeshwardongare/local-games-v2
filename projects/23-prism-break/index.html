@@ -33,6 +33,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
+@media(prefers-reduced-motion:reduce){#overlay:not(.hidden){animation:none}button:active,a:active{transform:none}}
 </style>
 </head>
 <body>

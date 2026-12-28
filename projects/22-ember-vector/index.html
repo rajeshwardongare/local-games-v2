@@ -34,6 +34,7 @@ button{touch-action:manipulation}
 <style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
+@media(prefers-reduced-motion:reduce){#overlay:not(.hidden){animation:none}}
 </style>
 </head>
 <body>
@@ -64,6 +65,7 @@ button{touch-action:manipulation}
 </div></div>
 
 <script>
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
 function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent="Sound: "+(muted?"off":"on");}
 
@@ -124,7 +126,8 @@ function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.
  if(n==="sMenu"){$("#overlay").classList.add("hidden");$("#mBest").textContent=best}}
 function togglePause(){if(curScreen!=="sPlay"||over)return;paused=!paused;$("#btnPause").textContent=paused?"▶":"⏸"}
 
-function explode(x,y,n){for(let i=0;i<n;i++){const a=Math.random()*7,sp=60+Math.random()*180;
+function explode(x,y,n){if(RM)return; // p1 — no debris burst under reduced motion; SFX/HUD still fire
+ for(let i=0;i<n;i++){const a=Math.random()*7,sp=60+Math.random()*180;
  pieces.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,t:.5+Math.random()*.5})}}
 function addScore(p){score+=p;hud()}
 
@@ -215,7 +218,7 @@ function draw(dt){
   const ox=((parX*L.f)%S+S)%S,oy=((parY*L.f)%S+S)%S;
   g.fillStyle=L.col;
   for(const st of L.stars){
-   g.globalAlpha=L.a*(.65+.35*Math.sin(tw+st.tw));
+   g.globalAlpha=L.a*(RM?.82:(.65+.35*Math.sin(tw+st.tw))); // p1 — twinkle holds steady under reduced motion
    g.fillRect((st.x+ox)%S,(st.y+oy)%S,L.sz,L.sz);
   }
  }

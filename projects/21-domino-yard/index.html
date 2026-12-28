@@ -36,6 +36,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
+@media(prefers-reduced-motion:reduce){#overlay:not(.hidden){animation:none}button:active,a:active{transform:none}}
 </style>
 <style data-uip-m1="1">/* mobile-first pass m1 — rotate hint (render-only) */
 #rotate-hint{display:none}
@@ -73,6 +74,7 @@ text-align:center;font-size:.75rem;color:var(--dim);pointer-events:none;z-index:
 <div id="rotate-hint">↻ Turn sideways for a bigger yard</div>
 
 <script>
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
 function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent="Sound: "+(muted?"off":"on");}
 
@@ -252,7 +254,7 @@ function draw(){
   const rg=g.createRadialGradient(px+pw/2,py+pw/2,2,px+pw/2,py+pw/2,pw*0.7);
   rg.addColorStop(0,"rgba(140,190,230,0.16)");rg.addColorStop(1,"rgba(0,0,0,0.28)");
   g.fillStyle=rg;g.fillRect(px,py,pw,pw);
-  const shim=0.5+0.5*Math.sin(tSec*1.6+p[0]*1.7+p[1]*2.3);
+  const shim=RM?.5:0.5+0.5*Math.sin(tSec*1.6+p[0]*1.7+p[1]*2.3); // p1 — tile shimmer holds steady under reduced motion
   g.fillStyle="rgba(255,255,255,"+(0.07+0.09*shim)+")";
   g.beginPath();g.ellipse(px+pw*0.38,py+pw*0.34,pw*0.22,pw*0.09,-0.5,0,7);g.fill();
   g.fillStyle="rgba(255,255,255,0.06)";g.fillRect(px,py,pw,1.5);
@@ -284,7 +286,7 @@ function draw(){
  g.fillStyle="#9adc9a";g.font="11px sans-serif";g.fillText("start",s[0]*CS+8,s[1]*CS+38);
  // goal: pulsing gold ring with depth shadow and catch-light
  const gl=LEVELS[cur].g,gx=gl[0]*CS+20,gy=gl[1]*CS+20;
- const pulse=0.5+0.5*Math.sin(tSec*2.4);
+ const pulse=RM?.5:0.5+0.5*Math.sin(tSec*2.4); // p1 — goal ring holds steady under reduced motion
  const ggol=g.createRadialGradient(gx,gy,3,gx,gy,22);
  ggol.addColorStop(0,"rgba(216,176,64,"+(0.20+0.14*pulse)+")");ggol.addColorStop(1,"rgba(216,176,64,0)");
  g.fillStyle=ggol;g.beginPath();g.arc(gx,gy,22,0,7);g.fill();

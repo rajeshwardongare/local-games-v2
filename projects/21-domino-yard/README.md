@@ -39,3 +39,9 @@ sites are unchanged.
 - **Haptics (guarded `buzz`, brief):** buzz(8) place, buzz(15) cut/undo, buzz(10) topple start, buzz([20,40,60]) win, buzz(60) chain stopped.
 - **Rotate hint:** portrait-only footer line nudging sideways (tiles get small in portrait).
 - Render-only: grid geometry, reach/angle rules, topple timing, unlock/star logic and storage keys untouched.
+
+## Reduced-motion pass (p3, 2026-12-29)
+Render-only gating: the puddle shimmer and the goal ring's pulse hold steady
+values under `prefers-reduced-motion:reduce`; the overlay fade-in and
+press-scale snap. Domino topple, reach/angle rules, unlock/star logic and
+storage keys untouched.

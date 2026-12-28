@@ -37,3 +37,9 @@ overwriting the best). Discrete events buzz: ship lost 40, wave cleared
 per-shot or per-rock buzz — real-time action; those are fatigue noise (same
 call as Blokfall). Feedback changes only — wrap, collision, splitting, scoring
 and the virtual pad are untouched.
+
+## Reduced-motion pass (p3, 2026-12-29)
+Render-only gating: under `prefers-reduced-motion:reduce` explosion debris
+bursts are skipped (`explode()` returns early — SFX and HUD still fire) and the
+star twinkle holds steady; the camera-linked starfield drift stays. Wrap,
+collision, splitting, waves, scoring and input untouched.
