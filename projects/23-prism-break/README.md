@@ -37,3 +37,10 @@ unchanged.
 CSS-only gating: the overlay fade-in and press-scale snap under
 `prefers-reduced-motion:reduce`. Ball/paddle physics, bricks, boosts and
 scoring untouched — everything else in this game is gameplay motion.
+
+## Mobile-perf pass (b2, 2026-12-29)
+Render-only, visually equivalent: drops are static per type (colour, shaded
+orb gradient, blur 10), so the orb + glow bake once per colour into a 64×64
+sprite and blit (the type letter stays live — plain fill). Kept live: paddle
+edge glow and ball glow (1 call/frame each). Physics, bricks, boosts,
+scoring and storage untouched.

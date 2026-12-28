@@ -73,3 +73,12 @@ new decorative randomness is `Math.random`-only.
 - **Haptics (guarded `buzz`, brief):** buzz(10) pickup, buzz(20) wall scrape (0.25 s cooldown throttles), buzz(30) rock hit, buzz(15) 100 m milestone, buzz(8) lamp toggle, buzz(90) death / buzz([25,45,25]) new best (`nb` captured before `best` updates).
 - **Rotate hint:** portrait-only footer line for the 720×480 trench view.
 - Render/audio-only: trench generation, collision, scoring, seeded-RNG order (dailies deterministic) and storage keys untouched.
+
+## Mobile-perf pass (b2, 2026-12-29) — no change (audited)
+Audited all three `shadowBlur` sites and kept them live: pickup glows are
+≤6/frame (only visible bands draw) and each halo carries a per-item animated
+alpha — splitting orb and halo into sprites would shift the rim compositing,
+not worth it at that entity count; motes are 14 tiny blurs (r ≤ 2.2, blur 8);
+the message text shadow is transient (1 call). Snow (64) and drift specks
+carry no shadow. Trench generation, collision, scoring, seeded-RNG order and
+storage untouched.

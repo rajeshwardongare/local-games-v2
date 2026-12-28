@@ -59,3 +59,6 @@ RNG order and input semantics untouched. Mobile: viewport meta added, canvas CSS
 - CSS media block: overlay fade-in (`uipFadeIn`) and button press-scale transition snap under `prefers-reduced-motion:reduce`.
 - Dice flicker skipped — the committed face shows immediately at roll start (0.55s timing and resolve order unchanged); the centre-diamond decor pulse holds steady (0.75) instead of oscillating.
 - Render-only: 56-cell ring, auto-move chooser, capture rules, token lerps, RNG order, phase machine and storage untouched.
+
+## Mobile-perf pass (b2, 2026-12-29)
+Render-only, visually equivalent: the safe-cell star glyph + glow (4 cells/frame, blurred ★ text) is memoized per player colour into a 40×40 sprite and blitted. Kept live: the HUD player-name glow and the turn-flash text shadow (1 transient call each). 56-cell ring, auto-move chooser, capture rules, token lerps, RNG order and phase machine untouched.

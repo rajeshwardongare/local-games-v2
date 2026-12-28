@@ -97,6 +97,14 @@ let state="menu",paused=false,wideT=0,slowT=0;
 let best=0;try{best=+(localStorage.getItem("pb_best")||0)||0}catch(e){}
 let curScreen="sMenu";
 const COLORS=["#e06060","#e0a050","#e0d050","#60c060","#50a0e0","#9070e0","#c060d0","#d06080"];
+// b2 — mobile perf: drop orb + glow baked once per colour (same ops; drops are static per type)
+const DROP_SPR={};
+function dropSpr(col){let s=DROP_SPR[col];if(!s){const dc=document.createElement("canvas");dc.width=dc.height=64;
+ const d2=dc.getContext("2d");d2.shadowColor=col;d2.shadowBlur=10;
+ const g=d2.createRadialGradient(29,29,1,32,32,9);
+ g.addColorStop(0,shade(col,.55));g.addColorStop(1,shade(col,-.25));
+ d2.fillStyle=g;d2.beginPath();d2.arc(32,32,9,0,7);d2.fill();
+ s=DROP_SPR[col]=dc;}return s;}
 
 function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);$("#overlay").classList.add("hidden");
  if(n==="sMenu")$("#mBest").textContent=best}
@@ -221,11 +229,7 @@ function draw(){
  // drops: glowing shaded orbs
  for(const d of drops){
   const col=d.type==="W"?"#50a0e0":d.type==="S"?"#9070e0":"#60c060";
-  c2.save();c2.shadowColor=col;c2.shadowBlur=10;
-  const g=c2.createRadialGradient(d.x-3,d.y-3,1,d.x,d.y,9);
-  g.addColorStop(0,shade(col,.55));g.addColorStop(1,shade(col,-.25));
-  c2.fillStyle=g;c2.beginPath();c2.arc(d.x,d.y,9,0,7);c2.fill();
-  c2.restore();
+  c2.drawImage(dropSpr(col),d.x-32,d.y-32); // b2 — orb + glow baked once per type; type letter stays live (plain fill)
   c2.fillStyle="#0d1220";c2.font="700 10px sans-serif";c2.textAlign="center";
   c2.fillText(d.type,d.x,d.y+3.5);c2.textAlign="start"}
  // paddle: extruded slab, lit top lip, soft glow

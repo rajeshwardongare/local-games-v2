@@ -62,6 +62,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 /* ===== CONSTANTS ===== */
 const CW=560, CH=600, CELL=72, HUD=60; // CELL=72: 7×7 board (504px) still fits; tiles render ≥44px on a 360px phone — hitTile derives from CELL, so hit-testing scales with it
+const ARM_SPR={},HUB_GRAD={}; // b2 — mobile perf: baked pipe-arm sprites (key: dir|on|colour|pulse-step) + cached junction-hub gradients
 const BIT_U=1, BIT_R=2, BIT_D=4, BIT_L=8;
 const DIRS=[{dx:0,dy:-1,bit:BIT_U,opp:BIT_D},{dx:1,dy:0,bit:BIT_R,opp:BIT_L},{dx:0,dy:1,bit:BIT_D,opp:BIT_U},{dx:-1,dy:0,bit:BIT_L,opp:BIT_R}];
 function rotMask(m,k){ for(let i=0;i<k;i++){ m=((m<<1)|(m>>3))&15; } return m; }
@@ -394,34 +395,56 @@ function draw(now){
     ctx.translate(cx,cy);
     const pal=on?TUBE.on:TUBE.off;
     // arms as 3D conduits: casing + gradient tube + lit lip + dark underside
+    // b2 — mobile perf: an arm is a deterministic function of (direction, on, glow colour,
+    // pulse step), so all four strokes + its glow are baked once into an offscreen sprite
+    // and blitted — up to ~100 powered arms/frame previously each blurred live. Glow blur
+    // quantized to 3 pulse steps (8/11/14 vs 8–14 continuous — ≤1.5px on a soft halo,
+    // imperceptible); every other op is identical, in the same order.
+    const pstep=Math.round(pulse*2);
     for(let b=0;b<4;b++){
       if(!(mask&DIRS[b].bit)) continue;
       const d=DIRS[b];
-      const vert=d.dx===0;
       const ex=d.dx*(CELL/2), ey=d.dy*(CELL/2);
       ctx.lineCap='round';
-      ctx.strokeStyle='rgba(4,4,10,0.85)'; ctx.lineWidth=16;
-      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(ex,ey); ctx.stroke();
-      const g=vert?ctx.createLinearGradient(-7,0,7,0):ctx.createLinearGradient(0,-7,0,7);
-      g.addColorStop(0,pal[0]); g.addColorStop(0.28,pal[1]); g.addColorStop(0.62,pal[2]); g.addColorStop(1,pal[3]);
-      ctx.strokeStyle=g; ctx.lineWidth=12;
-      if(on){ ctx.shadowColor=col; ctx.shadowBlur=8+6*pulse; }
-      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(ex,ey); ctx.stroke();
-      ctx.shadowBlur=0;
-      const lx=vert?-4.5:0, ly=vert?0:-4.5;   // light-side offset (left / top)
-      const sx=vert?4.5:0, sy=vert?0:4.5;     // shadow-side offset (right / bottom)
-      ctx.strokeStyle=on?'rgba(230,255,255,0.60)':'rgba(255,255,255,0.16)'; ctx.lineWidth=2;
-      ctx.beginPath(); ctx.moveTo(d.dx*5+lx,d.dy*5+ly); ctx.lineTo(ex*0.92+lx,ey*0.92+ly); ctx.stroke();
-      ctx.strokeStyle='rgba(0,0,0,0.45)'; ctx.lineWidth=2.5;
-      ctx.beginPath(); ctx.moveTo(d.dx*5+sx,d.dy*5+sy); ctx.lineTo(ex*0.94+sx,ey*0.94+sy); ctx.stroke();
+      const key=b+'|'+(on?1:0)+'|'+(on?col:'')+'|'+(on?pstep:0);
+      let spr=ARM_SPR[key];
+      if(!spr){
+        const PAD=40, ox=Math.min(0,ex), oy=Math.min(0,ey);
+        const ac=document.createElement('canvas');
+        ac.width=Math.max(0,ex)-ox+PAD*2; ac.height=Math.max(0,ey)-oy+PAD*2;
+        const a2=ac.getContext('2d');
+        a2.translate(PAD-ox, PAD-oy);
+        const vert=d.dx===0;
+        a2.lineCap='round';
+        a2.strokeStyle='rgba(4,4,10,0.85)'; a2.lineWidth=16;
+        a2.beginPath(); a2.moveTo(0,0); a2.lineTo(ex,ey); a2.stroke();
+        const g=vert?a2.createLinearGradient(-7,0,7,0):a2.createLinearGradient(0,-7,0,7);
+        g.addColorStop(0,pal[0]); g.addColorStop(0.28,pal[1]); g.addColorStop(0.62,pal[2]); g.addColorStop(1,pal[3]);
+        a2.strokeStyle=g; a2.lineWidth=12;
+        if(on){ a2.shadowColor=col; a2.shadowBlur=8+3*pstep; }
+        a2.beginPath(); a2.moveTo(0,0); a2.lineTo(ex,ey); a2.stroke();
+        a2.shadowBlur=0;
+        const lx=vert?-4.5:0, ly=vert?0:-4.5;   // light-side offset (left / top)
+        const sx=vert?4.5:0, sy=vert?0:4.5;   // shadow-side offset (right / bottom)
+        a2.strokeStyle=on?'rgba(230,255,255,0.60)':'rgba(255,255,255,0.16)'; a2.lineWidth=2;
+        a2.beginPath(); a2.moveTo(d.dx*5+lx,d.dy*5+ly); a2.lineTo(ex*0.92+lx,ey*0.92+ly); a2.stroke();
+        a2.strokeStyle='rgba(0,0,0,0.45)'; a2.lineWidth=2.5;
+        a2.beginPath(); a2.moveTo(d.dx*5+sx,d.dy*5+sy); a2.lineTo(ex*0.94+sx,ey*0.94+sy); a2.stroke();
+        spr=ARM_SPR[key]={cv:ac,dx:ox-PAD,dy:oy-PAD};
+      }
+      ctx.drawImage(spr.cv, spr.dx, spr.dy);
     }
     // junction hub — rounded shaded knob
-    const hg=ctx.createRadialGradient(-3,-3,1,0,0,11);
-    if(t==='source'){ hg.addColorStop(0,'#fff8d8'); hg.addColorStop(0.55,'#ffd24d'); hg.addColorStop(1,'#7a5c10'); }
-    else if(t==='sink'&&on){ hg.addColorStop(0,'#e2ffef'); hg.addColorStop(0.55,'#39ff88'); hg.addColorStop(1,'#0c5c33'); }
-    else if(t==='sink'){ hg.addColorStop(0,'#6a6a86'); hg.addColorStop(0.55,'#3c3c54'); hg.addColorStop(1,'#1c1c2a'); }
-    else if(on){ hg.addColorStop(0,'#d9fbff'); hg.addColorStop(0.55,'#00d9ff'); hg.addColorStop(1,'#04586c'); }
-    else { hg.addColorStop(0,'#8f8fb2'); hg.addColorStop(0.55,'#4a4a66'); hg.addColorStop(1,'#20202f'); }
+    // b2 — hub gradient cached per variant (identical local coords on every cell; was
+    // created per cell per frame)
+    const hkey=t==='source'?'source':t+'|'+(on?1:0);
+    let hg=HUB_GRAD[hkey];
+    if(!hg){hg=HUB_GRAD[hkey]=ctx.createRadialGradient(-3,-3,1,0,0,11);
+      if(t==='source'){ hg.addColorStop(0,'#fff8d8'); hg.addColorStop(0.55,'#ffd24d'); hg.addColorStop(1,'#7a5c10'); }
+      else if(t==='sink'&&on){ hg.addColorStop(0,'#e2ffef'); hg.addColorStop(0.55,'#39ff88'); hg.addColorStop(1,'#0c5c33'); }
+      else if(t==='sink'){ hg.addColorStop(0,'#6a6a86'); hg.addColorStop(0.55,'#3c3c54'); hg.addColorStop(1,'#1c1c2a'); }
+      else if(on){ hg.addColorStop(0,'#d9fbff'); hg.addColorStop(0.55,'#00d9ff'); hg.addColorStop(1,'#04586c'); }
+      else { hg.addColorStop(0,'#8f8fb2'); hg.addColorStop(0.55,'#4a4a66'); hg.addColorStop(1,'#20202f'); }}
     ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='rgba(0,0,0,0.5)'; ctx.lineWidth=1; ctx.stroke();
     // endpoints: radial-gradient sockets + rings (+ pulsing halo when energized)
