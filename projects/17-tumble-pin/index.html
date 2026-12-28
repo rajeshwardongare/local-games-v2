@@ -37,6 +37,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
+@media(prefers-reduced-motion:reduce){#overlay:not(.hidden){animation:none}button:active,a:active{transform:none}}
 </style>
 </head>
 <body>
@@ -109,6 +110,7 @@ const SEG=[
 const BUMP=[[120,200,24],[250,150,24],[320,240,20]];
 const ROLL=[[180,64],[210,64],[240,64]];
 let ball=null,balls=0,score=0,state="menu",lit=[0,0,0],rollCool=[0,0,0],bumpFlash=[0,0,0];
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 let charge=0,charging=false,lDown=false,rDown=false;
 let best=0;try{best=+(localStorage.getItem("tp_best")||0)||0}catch(e){}
 let curScreen="sMenu";
@@ -217,7 +219,7 @@ function railSeg(x1,y1,x2,y2,base,light,dark){
 // bumper: extruded glowing cylinder — side peeking below, domed cap sheen, catch-light cap
 function drawBumper(x,y,r,fl,now,i){
  const glow=fl>0?Math.min(1,fl/.3):0;
- const idle=.5+.5*Math.sin(now*.0018+i*2.4); // gentle idle shimmer (time-based, no rng)
+ const idle=.5+.5*(RM?0:Math.sin(now*.0018+i*2.4)); // gentle idle shimmer (time-based, no rng); p1 — holds still under reduced motion
  if(glow>0){
   const gg=c2.createRadialGradient(x,y,r*.4,x,y,r+16);
   gg.addColorStop(0,"rgba(255,216,96,"+(.5*glow).toFixed(3)+")");

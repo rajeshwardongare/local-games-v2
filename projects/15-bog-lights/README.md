@@ -29,3 +29,10 @@ not per flooded cell), flag 10, death flat 60, win `[25,45,25]` — a new best t
 "Best for this size", hiding the achievement). Audit confirmed the touch story is
 complete: first-click safety, Flag-mode toggle, right-click flag, rect-mapped hex
 picking.
+
+## Reduced-motion pass (p2, 2026-12-29)
+Render-only gating: under `prefers-reduced-motion:reduce` the lose flash +
+expanding ring and the win flash + rising spark lights are skipped — the
+overlay and SFX still carry the outcome — and the overlay fade-in snaps.
+Hex geometry, picking, mine placement, flood fill, daily seeding and storage
+untouched.

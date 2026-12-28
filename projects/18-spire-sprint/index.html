@@ -34,6 +34,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
+@media(prefers-reduced-motion:reduce){#overlay:not(.hidden){animation:none}button:active,a:active{transform:none}}
 </style>
 </head>
 <body>
@@ -62,6 +63,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </div></div>
 
 <script>
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
 function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=" Sound: "+(muted?"off":"on");}
 
@@ -147,7 +149,7 @@ function draw(){
  c2.fillStyle=sky;c2.fillRect(0,0,W,H);
  // stars fade in with altitude, slow parallax, twinkle
  if(af>0){c2.fillStyle="#cdd8ff";
-  for(const st of stars){c2.globalAlpha=st.a*Math.min(1,af*1.5)*(.6+.4*Math.sin(t*2+st.tw));
+  for(const st of stars){c2.globalAlpha=st.a*Math.min(1,af*1.5)*(RM?1:(.6+.4*Math.sin(t*2+st.tw))); // p1 — twinkle holds steady under reduced motion
    c2.fillRect(st.x,(st.y+rise*st.sp*.3)%H,st.s,st.s)}c2.globalAlpha=1}
  // drifting mist bands (slower than the spire walls)
  c2.fillStyle=mix([190,160,120],[130,150,210],af);
@@ -180,12 +182,12 @@ function draw(){
    c2.fillStyle="rgba(0,0,0,.25)";
    for(let sx2=x+18;sx2<x+w;sx2+=18)c2.fillRect(sx2,ty+2,1,10); // stone seams
    c2.fillStyle="rgba(0,0,0,.3)";c2.fillRect(x,ty+12,w,2)}
-  const a=.25+.15*Math.sin(t*3+bd.gx); // arrow-slit glow — same pulse, plus light spill
+  const a=RM?.32:.25+.15*Math.sin(t*3+bd.gx); // arrow-slit glow — same pulse, plus light spill; p1 — steady under reduced motion
   c2.fillStyle="rgba(255,190,80,"+(a*.22).toFixed(3)+")";c2.fillRect(bd.gx-6,sy-12,bd.gw+12,24);
   c2.fillStyle="rgba(255,200,90,"+a.toFixed(3)+")";c2.fillRect(bd.gx,sy-7,bd.gw,14)}
  // soot-sparks — glowing orbs
  for(const s of sparks){if(s.got)continue;const sy=s.y-cy;if(sy<-20||sy>H+20)continue;
-  const rr=5+2*Math.sin(t*5+s.x);
+  const rr=5+(RM?0:2*Math.sin(t*5+s.x)); // p1 — slit dots hold still under reduced motion
   const sg=c2.createRadialGradient(s.x,sy,1,s.x,sy,rr+7);
   sg.addColorStop(0,"rgba(255,244,192,.9)");sg.addColorStop(.45,"rgba(255,216,96,.55)");sg.addColorStop(1,"rgba(255,180,60,0)");
   c2.fillStyle=sg;c2.beginPath();c2.arc(s.x,sy,rr+7,0,7);c2.fill();

@@ -29,3 +29,9 @@ same fence order.
 - **Haptics (guarded `buzz`, brief):** buzz(10) weed eaten, buzz([15,30,15]) fence-warning shimmer, buzz(40) fence closes, buzz(90) death / buzz([25,45,25]) new best (captured before `best` updates).
 - **Rotate hint:** portrait-only footer line (the 4:3 meadow gets narrow in portrait; swipe threshold shrinks with it).
 - Render/audio-only: grid, movement, shrink order, daily seed (`Math.random` never touches the seeded rng) and storage keys untouched.
+
+## Reduced-motion pass (p2, 2026-12-29)
+Render-only gating: the fence-warning shimmer pulsed at roughly 8 Hz — under
+`prefers-reduced-motion:reduce` it now holds a steady alpha, and the weed wobble
+radius stops oscillating; the overlay fade-in and press-scale snap. Grid,
+movement, shrink order, daily seed and storage keys untouched.
