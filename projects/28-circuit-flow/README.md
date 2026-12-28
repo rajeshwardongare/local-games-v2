@@ -31,6 +31,7 @@ flood, par scoring and the daily RNG order are unchanged.
 - `cf_level` — next level (normal).
 - `cf_stars` — JSON array of best stars per level.
 - `cf_daily_<date>` — best stars on today's seeded puzzle.
+- `cf_sound` — mute preference (`"off"` when muted).
 
 ## Implementation notes
 
@@ -71,3 +72,13 @@ Junction-hub gradients are cached per variant (were created per cell per
 frame). Kept live: endpoint halos + ring glows (≤3 endpoints) and ambient
 motes. Rotation, hit-testing, power flood, par scoring and daily RNG order
 untouched.
+
+## Sound-controls pass (c1, 2026-12-29)
+Sound control added (no gameplay/render change): a mute pill joins the
+Restart/Menu buttons in the `#playtools` row (so it shows during play, like
+its siblings — styled by the existing `#playtools button` rule, ≥44px); state
+persists under `cf_sound` (guarded, house pattern). Every sound routes through
+the single `tone()` choke point — one `if(muted)return;` gate covers
+rotate/link/win/chirp (verified: `audio()` has no callers besides `tone()`).
+Haptics (`buzz`) stay independent of mute. The wrap `pointerdown` BUTTON
+guard keeps the pill from double-firing a menu action.

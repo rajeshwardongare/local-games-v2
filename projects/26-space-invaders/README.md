@@ -126,3 +126,12 @@ soft glow. Kept as-is: the bullet glow (blur 10 on 4×12 rects — rate-limited
 spawns keep it to a handful per frame, the "few, tiny regions" call from 22 in
 B1) and the starfield (plain fillRects, live twinkle). Formation logic,
 collisions, scoring and the Python twin are untouched.
+
+## Sound-controls pass (c1, 2026-12-29) — no change (no audio)
+
+Full scan: the HTML5 version synthesizes no sound at all — no AudioContext, no
+oscillators, no play path; feedback is haptics-only (`buzz` on fire, wave
+clear, defeat and the FIRE button). There is nothing to mute, so no pill and
+no key are added (the Python twin is out of scope). Documented as keep-as-is;
+if audio is ever added to the HTML5 version, this entry becomes the mute-pill
+work order.

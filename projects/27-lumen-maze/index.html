@@ -25,6 +25,9 @@
   @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
   #home-btn:hover { background:#7d6ff0; color:#fff; }
   #pause-btn { position:absolute; bottom:8px; right:8px; z-index:5; width:44px; height:44px; min-height:44px; padding:0; display:flex; align-items:center; justify-content:center; font-size:16px; background:rgba(26,26,44,0.85); }
+  /* c1 — mute pill (house pattern), parked left of the pause button */
+  #mute-btn { position:absolute; bottom:8px; right:60px; z-index:5; min-height:44px; padding:0 12px; display:flex; align-items:center; gap:6px; font-size:14px; color:#9a98b0; background:rgba(26,26,44,0.85); border:1px solid #2a2a44; border-radius:8px; }
+  #mute-btn:hover { background:#7d6ff0; color:#fff; }
 </style>
 <style data-uip="1">/* ui-juice-pass v1 — standard mobile UI polish (render-only) */
 *{-webkit-tap-highlight-color:transparent}
@@ -38,6 +41,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <div id="wrap">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <button id="pause-btn" type="button" aria-label="Menu" title="Menu">&#9208;&#65038;</button>
+  <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
   <canvas id="game" width="608" height="544"></canvas>
   <div id="overlay">
     <h1 id="ov-title">LUMEN MAZE</h1>
@@ -70,8 +74,13 @@ function todayKey(){ return new Date().toISOString().slice(0,10); }
 
 /* ===== AUDIO (synthesized, lazy) ===== */
 let actx=null;
+let muted=false;try{muted=localStorage.getItem("lm_sound")==="off";}catch(e){} // c1 — persisted mute (house pattern); gates every tone() call
+function syncSoundUI(){var b=document.getElementById("mute-btn");if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=muted?"off":"on";}
+function toggleSound(){muted=!muted;try{localStorage.setItem("lm_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
+document.getElementById("mute-btn").addEventListener("click",toggleSound);
+syncSoundUI();
 function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } return actx; }
-function tone(freq,dur,type,vol,slideTo){ const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; const k=(0.95+Math.random()*0.10);o.frequency.setValueAtTime(freq*k,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo)*k,t0+dur);/*uip-pitch*/ g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
+function tone(freq,dur,type,vol,slideTo){ if(muted)return; const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; const k=(0.95+Math.random()*0.10);o.frequency.setValueAtTime(freq*k,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo)*k,t0+dur);/*uip-pitch*/ g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
 const sfx={
   dot(){ tone(560,0.05,'square',0.10); },
   flare(){ tone(300,0.25,'sawtooth',0.12,900); },

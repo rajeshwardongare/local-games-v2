@@ -44,6 +44,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
   <div id="playtools">
     <button id="btn-restart" title="Regenerate level (R)" aria-label="Regenerate level">&#10227; Restart</button>
     <button id="btn-menu" title="Menu (ESC)" aria-label="Open menu">&#9776; Menu</button>
+    <button id="muteBtn" title="Toggle sound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
   </div>
   <div id="overlay">
     <h1 id="ov-title">CIRCUIT FLOW</h1>
@@ -77,8 +78,13 @@ function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.im
 
 /* ===== AUDIO (synthesized, lazy) ===== */
 let actx=null;
+let muted=false;try{muted=localStorage.getItem("cf_sound")==="off";}catch(e){} // c1 — persisted mute (house pattern); gates every tone() call
+function syncSoundUI(){var b=document.getElementById("muteBtn");if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=muted?"off":"on";}
+function toggleSound(){muted=!muted;try{localStorage.setItem("cf_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
+document.getElementById("muteBtn").addEventListener("click",toggleSound);
+syncSoundUI();
 function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } return actx; }
-function tone(freq,dur,type,vol,slideTo){ const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; const k=(0.95+Math.random()*0.10);o.frequency.setValueAtTime(freq*k,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo)*k,t0+dur);/*uip-pitch*/ g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
+function tone(freq,dur,type,vol,slideTo){ if(muted)return; const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; const k=(0.95+Math.random()*0.10);o.frequency.setValueAtTime(freq*k,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo)*k,t0+dur);/*uip-pitch*/ g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
 const sfx={
   rotate(){ tone(420,0.04,'square',0.08); },
   link(){ tone(660,0.07,'triangle',0.12); tone(990,0.06,'triangle',0.10); },

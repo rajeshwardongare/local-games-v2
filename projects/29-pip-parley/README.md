@@ -21,6 +21,7 @@ Dice-poker game in the Yahtzee mold (game 29). Five dice, three rolls per turn, 
 
 - `pp_best` — best total (normal mode).
 - `pp_daily_<date>` — score of today's seeded run.
+- `pp_sound` — mute preference (`"off"` when muted).
 
 ## Implementation notes
 
@@ -66,3 +67,14 @@ gold rim (blur 10, ≤5 dice, one stroke each) and the ROLL button glow (blur
 (hold lift, button pulse) would complicate sprite keys for no measurable win;
 the felt table, dice faces and score sheet are already gradient/speckle bakes.
 Kept as-is per house convention.
+
+## Sound-controls pass (c1, 2026-12-29)
+Sound control added (no gameplay/render change): an icon-only mute pill (♪ /
+🔇 — the icon carries the state, no on/off text) stacks under the home pill,
+top-left. Top-right was rejected (it would cover the DAILY RUN label at
+canvas y=24) and the bottom corners hit the bank-row tap targets. State
+persists under `pp_sound` (guarded, house pattern). Every sound routes through
+the single `tone()` choke point — one `if(muted)return;` gate covers
+roll/hold/score/yahtzee/end/chirp (verified: `audio()` has no callers besides
+`tone()`). Haptics (`buzz`) stay independent of mute. The wrap `pointerdown`
+BUTTON guard keeps the pill from starting/restarting a run.
