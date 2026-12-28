@@ -43,3 +43,10 @@ Render-only gating: under `prefers-reduced-motion:reduce` explosion debris
 bursts are skipped (`explode()` returns early — SFX and HUD still fire) and the
 star twinkle holds steady; the camera-linked starfield drift stays. Wrap,
 collision, splitting, waves, scoring and input untouched.
+
+## Mobile-perf pass (b1, 2026-12-29)
+Render-only, visually equivalent: the bullet bolt glow (per-bolt
+`shadowBlur=8` on a growing entity count) is pre-rendered once into a 40×40
+offscreen sprite and blitted per bolt — trails unchanged. Kept as-is (few
+entities, tiny blur regions): rock drop-shadows, ship hull glow, thruster
+flame. Physics, collision, waves, scoring and input untouched.

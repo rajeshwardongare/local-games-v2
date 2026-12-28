@@ -219,6 +219,21 @@ document.querySelectorAll("#keys button").forEach(b=>{
 // ---------- render ----------
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
 const LCOL=["#e05a5a","#e2b64c","#5ac47a","#5a9be0"];
+// b1 — mobile perf: note glow + trail pre-rendered once per lane color (same draw ops
+// baked in); replaces a per-note shadowBlur=14 and a per-note-per-frame gradient with drawImage.
+const NOTE_SPR={};
+function noteSprites(c,w){let s=NOTE_SPR[c];
+ if(!s){const pad=30,gw=document.createElement('canvas');
+  gw.width=w+pad*2;gw.height=16+pad*2;
+  const g0=gw.getContext('2d');
+  g0.shadowColor=c;g0.shadowBlur=14;g0.fillStyle=c;g0.fillRect(pad,pad,w,16);
+  const tc=document.createElement('canvas');tc.width=w-8;tc.height=38;
+  const t0=tc.getContext('2d');
+  const tg=t0.createLinearGradient(0,0,0,38);
+  tg.addColorStop(0,c+"00");tg.addColorStop(1,c+"59");
+  t0.fillStyle=tg;t0.fillRect(0,0,w-8,38);
+  s=NOTE_SPR[c]={glow:gw,pad,trail:tc};}
+ return s;}
 // decorative only — Math.random, never the seeded rng; gameplay never reads this
 const STARS=[[],[],[]];
 for(let layer=0;layer<3;layer++)for(let i=0;i<26;i++)
@@ -281,13 +296,9 @@ function render(){
       ctx.fillStyle="rgba(120,120,130,.25)";
       ctx.fillRect(x,y-8,w,16);
     } else {
-      const c=LCOL[n.lane];
-      const tg=ctx.createLinearGradient(0,y-46,0,y-8); // fading trail above the note
-      tg.addColorStop(0,c+"00");tg.addColorStop(1,c+"59");
-      ctx.fillStyle=tg;ctx.fillRect(x+4,y-46,w-8,38);
-      ctx.shadowColor=c;ctx.shadowBlur=14;
-      ctx.fillStyle=c;ctx.fillRect(x,y-8,w,16);
-      ctx.shadowBlur=0;
+      const c=LCOL[n.lane],sp=noteSprites(c,w); // b1 — sprites replace per-note blur + gradient
+      ctx.drawImage(sp.trail,x+4,y-46); // fading trail above the note
+      ctx.drawImage(sp.glow,x-sp.pad,y-8-sp.pad);
       ctx.fillStyle="rgba(255,255,255,.35)";ctx.fillRect(x,y-8,w,3); // lit top lip
     }
   }
