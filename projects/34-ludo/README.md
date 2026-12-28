@@ -54,3 +54,8 @@ RNG order and input semantics untouched. Mobile: viewport meta added, canvas CSS
 ## Mobile-first pass (m4, 2026-12-29)
 - **Haptics** (`navigator.vibrate`, guarded `buzz()`): roll `10`; capture `40`; token release `12`; token home `[15,30,15]`; win `[30,50,30]`.
 - Render/controls-only: 56-cell ring, auto-move chooser, RNG order and phase machine untouched. Already fully tap-driven (board tap = roll); near-square board so no rotate hint.
+
+## Reduced-motion pass (p6, 2026-12-29)
+- CSS media block: overlay fade-in (`uipFadeIn`) and button press-scale transition snap under `prefers-reduced-motion:reduce`.
+- Dice flicker skipped — the committed face shows immediately at roll start (0.55s timing and resolve order unchanged); the centre-diamond decor pulse holds steady (0.75) instead of oscillating.
+- Render-only: 56-cell ring, auto-move chooser, capture rules, token lerps, RNG order, phase machine and storage untouched.

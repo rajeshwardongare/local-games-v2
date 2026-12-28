@@ -28,6 +28,7 @@
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
+@media(prefers-reduced-motion:reduce){button:active,a:active{transition:none}}
 </style>
 </head>
 <body>
@@ -39,6 +40,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </div>
 <script>
 'use strict';
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 const canvas=document.getElementById('cv'),ctx=canvas.getContext('2d');
 const btn1=document.getElementById('btn-1p'),btn2=document.getElementById('btn-2p');
 /* ===== CONSTANTS ===== */
@@ -348,7 +350,7 @@ function draw(now){
   }else{
     // standing tower with sway (G.sway stored so cellAt()'s hit area tracks the drawn offset)
     const amp=Math.min(8,G.wobble*0.25);
-    const swayBase=Math.sin(now*0.0025)*amp;
+    const swayBase=RM?0:Math.sin(now*0.0025)*amp; // RM: sway frozen — stability bar carries the wobble signal
     G.sway=swayBase;
     for(let l=0;l<G.blocks.length;l++)for(let c=0;c<COLS;c++){
       if(!G.blocks[l][c])continue;
