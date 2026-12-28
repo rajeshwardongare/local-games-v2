@@ -33,6 +33,18 @@ defences on the grass, survive 20 waves across 4 hand-built maps.
 More maps, a fifth tower (chain lightning vine), enemy speed-up waves,
 endless mode past wave 20.
 
+## Mobile-first pass (m1, 2026-12-29)
+Controls/render-only; grid, pathing, hit areas, targeting, economy and
+persistence untouched.
+- **Deny cues for silent dead ends**: tapping a path tile, an occupied tile or
+  a plant you can't afford used to do nothing — now a soft refusal thud +
+  one-line explanation in the info strip ("The blight walks there — pick
+  grass." / "Not enough sun — ferns grow it."), auto-cleared after 1.5 s.
+- **Haptics**: 10ms on planting, 50ms on a leak, [20,40,20] on wave clear,
+  win/lose stingers — guarded, never looping.
+- **Rotate hint** in portrait on touch devices (the 768×448 garden reads
+  better in landscape).
+
 ## Pseudo-3D visuals
 Render-only depth pass (house style: light from upper-left, like Zenga/Darts/
 Space Invaders pilots). Grass tiles get a subtle bevel grid; the dirt path reads
