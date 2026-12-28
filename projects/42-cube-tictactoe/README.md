@@ -69,3 +69,17 @@ Experience-engine workflow-2 audit + haptics pass. Render-only changes:
   unlock inside the start gesture.
 - L (unchanged): taps outside any cell are silent; no win-tally persistence (hot-seat
   sessions — none needed).
+
+## Mobile-perf pass (b3, 2026-12-29)
+Render-only sprite bake — same draw ops, baked once per cell size instead of
+every frame:
+- **Marker sprites** (`markSpr`): the X strokes and O ring with their colored
+  glows (blur 10, lineWidth 7) are baked into offscreen canvases keyed by
+  kind + cell size; `drawCell` blits them centered on the cell. Up to 27 cells
+  × 3 layers redraw every frame — this removes all per-frame marker
+  `shadowBlur` rasterization.
+- **Win-glow sprite** (`winSpr`): the golden winning-line rim (blur 18) baked
+  per size, pad 40 to hold the glow spread.
+- The recessed cell gradient, the faint non-win rim stroke and all hit-testing
+  stay live; the sprites are keyed on the runtime `size` argument, so any
+  future cell-size change stays correct.

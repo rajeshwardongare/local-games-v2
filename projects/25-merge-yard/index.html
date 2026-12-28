@@ -105,6 +105,27 @@ function ev(t){$("#hEvent").textContent=t}
 
 function cellXY(i){const r=Math.floor(i/N),c=i%N;return{x:PAD+c*(CELL+GAP),y:PAD+r*(CELL+GAP)}}
 function rr(x,y,w,h,rad){c2.beginPath();c2.moveTo(x+rad,y);c2.arcTo(x+w,y,x+w,y+h,rad);c2.arcTo(x+w,y+h,x,y+h,rad);c2.arcTo(x,y+h,x,y,rad);c2.arcTo(x,y,x+w,y,rad);c2.closePath()}
+// b3 — steady-state tile sprites: slab shadow (at-rest blur 8 / offsetY 3) + value label, baked once per colour/value
+const SLAB_SPR={},LABEL_SPR={};
+function rrOn(g,x,y,w,h,rad){g.beginPath();g.moveTo(x+rad,y);g.arcTo(x+w,y,x+w,y+h,rad);g.arcTo(x+w,y+h,x,y+h,rad);g.arcTo(x,y+h,x,y,rad);g.arcTo(x,y,x+w,y,rad);g.closePath()}
+function slabSpr(base){
+ let s=SLAB_SPR[base];if(s)return s;
+ const P=24,cv=document.createElement("canvas");cv.width=cv.height=CELL+P*2;
+ const g=cv.getContext("2d");g.translate(P,P);
+ g.shadowColor="rgba(0,0,0,0.5)";g.shadowBlur=8;g.shadowOffsetY=3;
+ rrOn(g,0,0,CELL,CELL,8);g.fillStyle=shade(base,-0.55);g.fill();
+ SLAB_SPR[base]={cv:cv,pad:P};return SLAB_SPR[base];
+}
+function labelSpr(v){
+ const key=String(v);let s=LABEL_SPR[key];if(s)return s;
+ const cv=document.createElement("canvas");cv.width=80;cv.height=60;
+ const g=cv.getContext("2d");
+ g.fillStyle="#e8e8f0";g.textAlign="center";
+ g.font=(key.length<=2?"700 34px":key.length===3?"700 28px":"700 22px")+" sans-serif";
+ g.shadowColor="rgba(0,0,0,0.55)";g.shadowBlur=3;g.shadowOffsetY=1.5;
+ g.fillText(key,40,41);
+ LABEL_SPR[key]={cv:cv,ax:40,ay:30};return LABEL_SPR[key];
+}
 
 function startGame(isDaily){
  daily=isDaily;
@@ -220,8 +241,9 @@ function draw(){
    const base=COLORS[v]||"#e060a0";
    const TD=Math.max(0,6*sc);                                        // slab thickness
    // drop shadow + extruded slab side (darker, offset below; shadow swells mid-pop)
-   c2.save();c2.shadowColor="rgba(0,0,0,0.5)";c2.shadowBlur=8+6*(1-tt);c2.shadowOffsetY=3+3*(1-tt);
-   rr(cx,cy+TD,cw,cw,8);c2.fillStyle=shade(base,-0.55);c2.fill();c2.restore();
+   if(tt>=1){const ss=slabSpr(base);c2.drawImage(ss.cv,cx-ss.pad,cy+TD-ss.pad)} // b3 — steady-state slab sprite; mid-pop tiles keep the live animated shadow below
+   else{c2.save();c2.shadowColor="rgba(0,0,0,0.5)";c2.shadowBlur=8+6*(1-tt);c2.shadowOffsetY=3+3*(1-tt);
+   rr(cx,cy+TD,cw,cw,8);c2.fillStyle=shade(base,-0.55);c2.fill();c2.restore();}
    // front face: vertical gradient, lit toward the top
    const g=c2.createLinearGradient(cx,cy,cx,cy+cw);
    g.addColorStop(0,shade(base,0.30));g.addColorStop(1,shade(base,-0.15));
@@ -233,11 +255,8 @@ function draw(){
    if(a&&!RM){c2.fillStyle="rgba(255,255,255,"+(0.30*(1-tt)).toFixed(3)+")";c2.fillRect(cx,cy,cw,cw)} // p1 — pop flash fades out; skipped under reduced motion
    c2.restore();
    rr(cx+0.5,cy+0.5,cw-1,cw-1,8);c2.strokeStyle="rgba(0,0,0,0.45)";c2.lineWidth=1;c2.stroke();
-   // value label — same size/position as before, now with a soft depth shadow
-   c2.fillStyle="#e8e8f0";c2.textAlign="center";
-   c2.font=(String(v).length<=2?"700 34px":String(v).length===3?"700 28px":"700 22px")+" sans-serif";
-   c2.save();c2.shadowColor="rgba(0,0,0,0.55)";c2.shadowBlur=3;c2.shadowOffsetY=1.5;
-   c2.fillText(String(v),x+CELL/2,y+CELL/2+11);c2.restore();c2.textAlign="start"}}
+   // value label — baked sprite: same glyph, size, baseline and depth shadow; sprite never touches c2 state
+   const ls=labelSpr(v);c2.drawImage(ls.cv,x+CELL/2-ls.ax,y+CELL/2+11-41)}} // b3 — label blit anchored so baseline lands at y+CELL/2+11
 }
 let last=0;
 function frame(t){requestAnimationFrame(frame);

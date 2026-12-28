@@ -88,6 +88,19 @@ function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;va
 
 "use strict";
 const W=900,H=540,GY=510;
+// b3 — conveyor arrows baked as sprites (identical fill + glow ops, drawn once per direction)
+const ARROW_SPR={};
+function arrowSpr(fwd){
+  const key=fwd?1:0;let s=ARROW_SPR[key];if(s)return s;
+  const P=16,cv=document.createElement("canvas");cv.width=9+P*2;cv.height=10+P*2;
+  const g=cv.getContext("2d");g.translate(P,P);
+  g.fillStyle="#2a6f9e";g.shadowColor="rgba(120,190,235,.9)";g.shadowBlur=7;
+  g.beginPath();
+  if(fwd){g.moveTo(0,-5);g.lineTo(9,0);g.lineTo(0,5);}
+  else{g.moveTo(9,-5);g.lineTo(0,0);g.lineTo(9,5);}
+  g.fill();
+  ARROW_SPR[key]={cv:cv,pad:P};return ARROW_SPR[key];
+}
 // ---------- levels ----------
 const ground=[[0,GY],[W,GY]];
 function cupSegs(cx){return [[[cx-24,470],[cx-24,GY]],[[cx+24,470],[cx+24,GY]]];}
@@ -274,14 +287,11 @@ function render(){
     bg.addColorStop(0,"rgba(126,186,228,.32)");bg.addColorStop(1,"rgba(42,111,158,.14)");
     ctx.fillStyle=bg;ctx.fillRect(c.x,c.y,c.w,c.h);
     ctx.strokeStyle="rgba(42,111,158,.4)";ctx.lineWidth=1;ctx.strokeRect(c.x+.5,c.y+.5,c.w-1,c.h-1);
-    ctx.fillStyle="#2a6f9e";ctx.shadowColor="rgba(120,190,235,.9)";ctx.shadowBlur=7;
+    const as=arrowSpr(c.fx>0); // b3 — arrow sprite blits replace per-arrow glow fill; shadow state reset no longer needed
     for(let ax=c.x+12;ax<c.x+c.w-8;ax+=30){
-      const ay=c.y+c.h/2;ctx.beginPath();
-      if(c.fx>0){ctx.moveTo(ax,ay-5);ctx.lineTo(ax+9,ay);ctx.lineTo(ax,ay+5);}
-      else{ctx.moveTo(ax+9,ay-5);ctx.lineTo(ax,ay);ctx.lineTo(ax+9,ay+5);}
-      ctx.fill();
+      const ay=c.y+c.h/2;
+      ctx.drawImage(as.cv,ax-as.pad,ay-as.pad);
     }
-    ctx.shadowBlur=0;
   }
   // wires: extruded rails — shadow pass, body pass, highlight pass
   ctx.lineCap="round";

@@ -58,3 +58,11 @@ Render-only gating: under `prefers-reduced-motion:reduce` the dice tumble
 flicker is skipped (committed faces show immediately — the flicker was always
 presentation-only), dust motes hold still, and press-scale snaps. Dice logic,
 hold/reroll rules, scoring, RNG order and hit boxes untouched.
+
+## Mobile-perf pass (b3, 2026-12-29) — no change (audited)
+Full glow audit: only two live `shadowBlur` call sites remain — the held-die
+gold rim (blur 10, ≤5 dice, one stroke each) and the ROLL button glow (blur
+8, one call). Both are single-digit-per-frame draws whose animated state
+(hold lift, button pulse) would complicate sprite keys for no measurable win;
+the felt table, dice faces and score sheet are already gradient/speckle bakes.
+Kept as-is per house convention.

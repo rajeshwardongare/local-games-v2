@@ -50,3 +50,16 @@ Render-only gating: under `prefers-reduced-motion:reduce` the merge pop-scale
 holds final tile size immediately and the pop flash is skipped — merges still
 read through score, SFX and haptics. Board logic, undo depth, swipe input and
 the daily RNG order untouched; no CSS motion existed to gate.
+
+## Mobile-perf pass (b3, 2026-12-29)
+Render-only steady-state split: at rest (`tt≥1`, i.e. no pop animating — the
+common case for all 16 cells every frame) the slab's drop shadow (blur 8,
+offsetY 3) + darker slab side are blitted from a per-colour `slabSpr`, and the
+value label + its depth shadow from a per-value `labelSpr` (same glyph, font,
+baseline y+CELL/2+11, anchored blit). Mid-pop tiles keep the live animated
+shadow ops (blur 8→14, offsetY 3→6 swell) — the transient is ~0.3s per merge,
+not worth quantizing. The front-face gradient, edge lights, pop flash and
+border stroke stay live draws. The sprite paths never touch `c2` state (the
+old code's `textAlign` set/reset pair is gone; nothing else in the file reads
+or writes it). Board logic, undo depth, swipe input and the daily RNG order
+untouched.
