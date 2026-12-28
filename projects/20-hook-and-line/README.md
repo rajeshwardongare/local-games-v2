@@ -27,3 +27,13 @@ decorative drift is Math.random/Date.now only.
 - `hl_fish` — your species collection (counts)
 - `hl_best` — best single catch
 - `hl_sound` — sound preference
+
+## Hybrid audit pass (m7, 2026-12-29)
+Experience-engine audit (Workflow 2) + haptics pass. The landing overlay now
+announces NEW BEST when the catch beats the record (the best was overwritten
+before any comparison). Discrete events buzz: cast 8, hooked 12, landing
+`[30,50,30]` on a new best else `[15,30,15]`, any escape (struck too soon /
+missed the dip / line snapped) 40. No buzz on the continuous reel-hold input.
+Persistence was already per-landing, so mid-run menu leaves lose nothing.
+Feedback-only changes — phase machine, cast/strike/reel timing, species logic,
+scoring and storage untouched.

@@ -80,6 +80,7 @@ const SFX=(()=>{
   isMuted(){return muted}
  };
 })();
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m7
 
 const cv=$("#cv"),c2=cv.getContext("2d"),W=400,H=540,BR=11;
 let by=0,vby=0,bands=[],sparks=[],trail=[];
@@ -104,8 +105,9 @@ function startGame(){by=0;vby=0;bands=[];sparks=[];trail=[];fl=0;sp=0;dead=false
 function hideOverlayIf(){$("#overlay").classList.add("hidden")}
 function hud(){$("#hFl").textContent=fl;$("#hSp").textContent=sp;$("#hBest").textContent=best}
 function die(){if(dead)return;dead=true;SFX.crash();
- if(fl>best){best=fl;try{localStorage.setItem("ss_best",String(fl))}catch(e){}}
- showOverlay("Out!","Reached "+fl+" courses · Best "+best);hud()}
+ const nb=fl>best;if(nb){best=fl;try{localStorage.setItem("ss_best",String(fl))}catch(e){}}// m7
+ buzz(nb?[25,45,25]:60);
+ showOverlay("Out!",(nb?"NEW BEST! · ":"")+"Reached "+fl+" courses · Best "+best);hud()}
 
 function camY(){return by-380}
 function update(dt){
@@ -117,11 +119,11 @@ function update(dt){
  genBands();
  for(const bd of bands){
   if(!bd.passed&&prevY>bd.y&&by<=bd.y){ // crossed upward
-   if(200>bd.gx+BR&&200<bd.gx+bd.gw-BR){bd.passed=true;fl++;SFX.pass();hud()}
+   if(200>bd.gx+BR&&200<bd.gx+bd.gw-BR){bd.passed=true;fl++;SFX.pass();hud();buzz(8)}// m7
    else{die();return}}
   if(!bd.passed&&prevY<bd.y&&by>=bd.y){ // smashed into a band from below
    if(200>bd.gx+BR&&200<bd.gx+bd.gw-BR){}else{die();return}}}
- for(const s of sparks){if(!s.got&&Math.abs(s.y-by)<26&&Math.abs(s.x-200)<20){s.got=true;sp+=5;SFX.spark();hud()}}
+ for(const s of sparks){if(!s.got&&Math.abs(s.y-by)<26&&Math.abs(s.x-200)<20){s.got=true;sp+=5;SFX.spark();hud();buzz(12)}}// m7
 }
 // --- pseudo-3D render helpers (visuals only — gameplay never reads any of this) ---
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
@@ -227,7 +229,7 @@ document.addEventListener("touchcancel",()=>{thrust=false});
 $("#btnPlay").addEventListener("click",startGame);
 $("#btnAgain").addEventListener("click",startGame);
 $("#btnOverMenu").addEventListener("click",()=>show("sMenu"));
-$("#btnMenu").addEventListener("click",()=>show("sMenu"));
+$("#btnMenu").addEventListener("click",()=>{if(!dead&&fl>best){best=fl;try{localStorage.setItem("ss_best",String(best))}catch(e){}}show("sMenu")}); // m7 save best on mid-run menu leave (die() is the other save path)
 const sndTx=$("#btnSound .mute-tx");
 $("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
 syncSoundUI("btnSound",SFX.isMuted());

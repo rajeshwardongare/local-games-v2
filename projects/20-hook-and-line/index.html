@@ -91,6 +91,7 @@ const SFX=(()=>{
   isMuted(){return muted}
  };
 })();
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m7
 
 const SPECIES=[
  ["Minnow",0,10,.10],["Sunbleed",0,25,.15],["Dace",.10,30,.20],["Perch",.20,50,.30],
@@ -127,17 +128,17 @@ function doCast(){dist=power;
  for(const o of pool){r-=wts[o.i];if(r<=0){pick=o.i;break}}
  fish={idx:pick,fight:SPECIES[pick][3]};
  phase="wait";t=0;bitPlayed=false;biteAt=1.2+Math.random()*2.5;
- SFX.cast();SFX.splash();SFX.duck();
+ SFX.cast();SFX.splash();SFX.duck();buzz(8);// m7
  say("The float drifts… watch it.")}
-function toReel(){phase="reel";fP=.4+Math.random()*.2;fTgt=fP;wP=.5;prog=0;esc=0;
+function toReel(){phase="reel";fP=.4+Math.random()*.2;fTgt=fP;wP=.5;prog=0;esc=0;buzz(12);// m7 hooked — the fight begins
  say("Hold to lift the green window — keep the fish inside it.")}
 function landFish(){const s=SPECIES[fish.idx];
  phase="done";catches++;score+=s[2];
  coll[fish.idx]=(coll[fish.idx]||0)+1;try{localStorage.setItem("hl_fish",JSON.stringify(coll))}catch(e){}
- if(s[2]>best){best=s[2];try{localStorage.setItem("hl_best",String(best))}catch(e){}}
- SFX.land();hud();
- showOverlay(s[0]+" landed!","+"+s[2]+" pts · "+(coll[fish.idx])+" of this species on the shelf · best catch "+best)}
-function escapeFish(why,detail){phase="done";SFX.escape();
+ const nb=s[2]>best;if(nb){best=s[2];try{localStorage.setItem("hl_best",String(best))}catch(e){}}// m7
+ SFX.land();hud();buzz(nb?[30,50,30]:[15,30,15]);
+ showOverlay(s[0]+" landed!",(nb?"NEW BEST! · ":"")+"+"+s[2]+" pts · "+(coll[fish.idx])+" of this species on the shelf · best catch "+best)}
+function escapeFish(why,detail){phase="done";SFX.escape();buzz(40);// m7 covers all three escape paths
  showOverlay(why,detail||"The line goes slack.");}
 function action(){
  if(phase==="cast")doCast();

@@ -83,6 +83,7 @@ const SFX=(()=>{
   isMuted(){return muted}
  };
 })();
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m7
 
 const S=520;
 const cv=$("#cv"),c2=cv.getContext("2d");
@@ -136,9 +137,10 @@ function fire(){
 function killShip(){
  explode(ship.x,ship.y,22);SFX.die();lives--;hud();
  if(lives<=0){over=true;
-  if(score>best){best=score;try{localStorage.setItem("ev_best",String(best))}catch(e){}}
-  showOverlay("Game over","Score "+score+" · wave "+wave+(score>=best?" · new best!":""));
- }else{ship.x=S/2;ship.y=S/2;ship.vx=0;ship.vy=0;invuln=2}
+  const nb=score>best;if(nb){best=score;try{localStorage.setItem("ev_best",String(best))}catch(e){}}// m7
+  buzz(nb?[25,45,25]:60);
+  showOverlay("Game over","Score "+score+" · wave "+wave+(nb?" · new best!":""));
+ }else{buzz(40);ship.x=S/2;ship.y=S/2;ship.vx=0;ship.vy=0;invuln=2}// m7
 }
 
 function update(dt){
@@ -182,7 +184,7 @@ function update(dt){
  if(!over&&rocks.length===0){
   nextWaveT+=dt;
   if(nextWaveT>=1.2){nextWaveT=0;score+=500*wave;wave++;
-   SFX.wave();spawnWave();hud()}
+   SFX.wave();spawnWave();hud();buzz([15,30,15])}// m7
  }else nextWaveT=0;
 }
 
@@ -295,7 +297,7 @@ document.addEventListener("keyup",e=>{
 $("#btnPlay").addEventListener("click",()=>{show("sPlay");newGame()});
 $("#btnAgain").addEventListener("click",()=>{$("#overlay").classList.add("hidden");newGame()});
 $("#btnOvMenu").addEventListener("click",()=>show("sMenu"));
-$("#btnMenu").addEventListener("click",()=>{if(curScreen==="sPlay"){over=true}show("sMenu")});
+$("#btnMenu").addEventListener("click",()=>{if(curScreen==="sPlay"){if(!over&&score>best){best=score;try{localStorage.setItem("ev_best",String(best))}catch(e){}}over=true}show("sMenu")}); // m7 save best on mid-run menu leave (killShip() is the other save path)
 $("#btnPause").addEventListener("click",togglePause);
 $("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
 syncSoundUI("btnSound",SFX.isMuted());

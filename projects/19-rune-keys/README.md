@@ -20,3 +20,15 @@ and a vignette. Render-only — typing/matching logic, ward/wave generation, dai
 seeding, scoring and input handling are unchanged.
 
 **Saved:** best score `rk_best`, sound `rk_sound`.
+
+## Hybrid audit pass (m7, 2026-12-29)
+Experience-engine audit (Workflow 2) + haptics pass. The best score is now also
+persisted when you leave mid-run via the toolbar Menu (previously only
+`endGame()` saved, so a menu exit lost the run). Lost wards stay visible as
+hollow ♡ placeholders instead of silently vanishing from the HUD. The game-over
+overlay announces NEW BEST when the score beats the record (the best was
+overwritten before comparison). Discrete events buzz: shatter `[15,30,15]`,
+ward lost 40, wrong key 30, game over `[25,45,25]` on a new best else 60.
+Deliberately no per-key buzz — this is real-time typing; key buzz is fatigue
+noise. Render/feedback changes only — typing matcher, daily seeding, ward/wave
+logic and input handling untouched.
