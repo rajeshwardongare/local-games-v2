@@ -41,6 +41,7 @@ button{touch-action:manipulation}
 <style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
+@media(prefers-reduced-motion:reduce){#overlay:not(.hidden){animation:none}}
 </style>
 <style data-uip-m1="1">/* m1 mobile-first: rotate hint + deny-cue flash (controls/render only — game state untouched) */
 #rotate-hint{display:none;text-align:center;color:#7d7869;font-size:.78rem;margin:6px 0 0;}
@@ -88,6 +89,7 @@ button{touch-action:manipulation}
 <footer>Verdant — one file, zero network, no assets.</footer>
 
 <script>
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
 function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=(tx.dataset&&tx.dataset.pre!==undefined?tx.dataset.pre:"")+(muted?"off":"on");}
 
@@ -340,7 +342,7 @@ function buildGround(){
   }
 }
 function drawClouds(now){ // parallax backdrop: two drifting cloud-shadow layers (far = big/slow/faint, near = small/fast)
-  const t=now/1000;
+  const t=RM?0:now/1000; // p1 — freeze parallax drift + sway under reduced motion
   ctx.save();
   ctx.globalAlpha=0.10;
   for(let i=0;i<3;i++){const ph=i*2.1,x=((t*6+ph*260)%(W+420))-210,y=50+i*150+Math.sin(t*0.25+ph)*10;

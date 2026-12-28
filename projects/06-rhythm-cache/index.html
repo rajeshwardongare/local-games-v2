@@ -21,6 +21,7 @@
   #hud .gold{color:var(--gold);}
   #lootWrap{width:min(96vw,420px);height:8px;background:#1a1a22;border-radius:5px;margin-bottom:8px;overflow:hidden;}
   #lootBar{height:100%;width:0%;background:linear-gradient(90deg,#b98f2e,#e2b64c,#f4d67a);transition:width .15s;}
+  @media(prefers-reduced-motion:reduce){#lootBar{transition:none}}
   canvas{border-radius:10px;border:1px solid var(--line);background:#0b0b10;width:min(94vw,400px);height:auto;touch-action:none;
     box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 60px rgba(90,155,224,.07);}
   #keys{display:flex;gap:8px;margin-top:8px;}
@@ -85,6 +86,7 @@ button{touch-action:manipulation}
 <footer>Rhythm Cache — one file, zero network, no assets.</footer>
 
 <script>
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
 function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=(tx.dataset&&tx.dataset.pre!==undefined?tx.dataset.pre:"")+(muted?"off":"on");}
 
@@ -233,7 +235,7 @@ function makeGrads(){ // cached once — canvas is a fixed 400x520
 function render(){
   if(!bgGrad)makeGrads();
   const now=currentNow();
-  const beatLen=60/BPM,pulse=Math.pow(1-((now%beatLen)+beatLen)%beatLen/beatLen,3); // kick-pulse 0..1
+  const beatLen=60/BPM,pulse=RM?0.5:Math.pow(1-((now%beatLen)+beatLen)%beatLen/beatLen,3); // kick-pulse 0..1; p1 — steady glow under reduced motion
   const laneW=CW/LANES;
   ctx.clearRect(0,0,CW,CH);
   ctx.fillStyle=bgGrad;ctx.fillRect(0,0,CW,CH);
@@ -242,8 +244,8 @@ function render(){
   for(let layer=0;layer<3;layer++){
     const speed=8+layer*14;
     for(const s of STARS[layer]){
-      const y=(s.y+now*speed)%CH;
-      ctx.globalAlpha=(.12+.1*layer)+.1*Math.sin(now*2+s.p);
+      const y=RM?s.y%CH:(s.y+now*speed)%CH; // p1 — freeze starfield drift under reduced motion
+      ctx.globalAlpha=(.12+.1*layer)+(RM?0:.1*Math.sin(now*2+s.p));
       ctx.fillRect(s.x,y,s.r,s.r);
     }
   }
@@ -251,9 +253,9 @@ function render(){
   // lane highway: depth shading + press flash (flash decay stays render-side)
   ctx.fillStyle=laneGrad;ctx.fillRect(0,0,CW,HZ);
   for(let l=0;l<LANES;l++){
-    ctx.fillStyle="rgba(255,255,255,"+(0.02+G.flash[l]*0.16)+")";
+    ctx.fillStyle="rgba(255,255,255,"+(0.02+G.flash[l]*(RM?0.06:0.16))+")";
     ctx.fillRect(l*laneW,0,laneW,CH);
-    if(G.flash[l]>0){ // colored edge lighting on press
+    if(G.flash[l]>0&&!RM){ // colored edge lighting on press (skipped under reduced motion)
       ctx.fillStyle=LCOL[l];ctx.globalAlpha=G.flash[l]*.35;
       ctx.fillRect(l*laneW,0,2,HZ);ctx.fillRect((l+1)*laneW-2,0,2,HZ);
       ctx.globalAlpha=1;
@@ -294,7 +296,7 @@ function render(){
     ctx.globalAlpha=Math.max(0,1-p.age/40);
     ctx.shadowColor=p.miss?"#e05a5a":"#e2b64c";ctx.shadowBlur=8; // m5 — MISS pops glow red
     ctx.fillStyle=p.miss?"#ff8080":"#e8e6df";ctx.font="700 14px system-ui";ctx.textAlign="center";
-    ctx.fillText(p.txt,p.lane*laneW+laneW/2,p.y-p.age);
+    ctx.fillText(p.txt,p.lane*laneW+laneW/2,p.y-(RM?0:p.age)); // p1 — pops hold still under reduced motion
     ctx.shadowBlur=0;
     ctx.globalAlpha=1;p.age++;
   }
