@@ -51,6 +51,19 @@ untouched; all decorative randomness is `Math.random`-only.
 - **Drift dust/tyre smoke:** capped particle pool spawned off-road or under
   big lateral slip while moving.
 
+## Mobile-first pass (m1, 2026-12-29)
+Controls/render-only; physics, spline geometry, lap/ghost logic, RNG order and
+storage keys untouched.
+- **Thumb-zone Drift button** on touch devices: the handbrake (`#btnHb`) becomes
+  a fixed 84px round button bottom-right under `pointer:coarse` — the most-held
+  control moves to the thumb; desktop keeps it in the toolbar. Drag-steering,
+  window-level release and the 24 client-px thresholds are unchanged.
+- **Readable canvas text on phones**: countdown / OFF ROAD / lap-toast fonts
+  scale up as the canvas CSS-scales down (cached on resize/orientationchange);
+  OFF ROAD was ~6px on a 375px phone before.
+- **Haptics**: 10ms tick on drift press, [25,45,25] on a new best — guarded, never looping.
+- **Rotate hint** in portrait on touch devices (the 800×520 track wants landscape).
+
 ## Visuals
 Pseudo-3D look (2026-12-27 wave): deep gradient backdrop with a faint neon
 grid, the road rendered as a slab with an offset drop-shadow under-layer and

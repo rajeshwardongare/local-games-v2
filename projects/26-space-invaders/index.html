@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Space Invaders</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -102,6 +102,20 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </style>
+<style data-uip-m1="1">/* m1 mobile-first: thumb-zone FIRE button, rotate hint (controls/render only — game logic untouched) */
+#fire-btn{
+    display:none;
+    position:absolute; right:14px; bottom:14px; z-index:6;
+    width:84px; height:84px; border-radius:50%;
+    background:rgba(0,217,255,.14); border:2px solid #00d9ff; color:#00d9ff;
+    font-family:'Courier New',monospace; font-size:16px; font-weight:bold; letter-spacing:1px;
+    touch-action:none; -webkit-user-select:none; user-select:none; cursor:pointer;
+}
+#fire-btn:active{ background:rgba(0,217,255,.38); transform:scale(.94); }
+@media (pointer:coarse){ #fire-btn{ display:block; } }
+#rotate-hint{ display:none; text-align:center; color:#8ab; font-family:'Courier New',monospace; font-size:12px; margin:10px 0 0; }
+@media (pointer:coarse) and (orientation:portrait){ #rotate-hint{ display:block; } }
+</style>
 </head>
 <body>
     <div id="game-container">
@@ -111,7 +125,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
             <h1 id="title-text">SPACE INVADERS</h1>
             <p class="subtitle" id="subtitle-text">
                 Drag to Move · ← → keys work too<br>
-                Tap to Shoot · SPACE works too<br>
+                Tap / FIRE button to Shoot · SPACE works too<br>
                 ESC to Quit<br><br>
                 Destroy all aliens before they reach you!<br>
                 Each wave gets faster and harder...<br><br>
@@ -121,7 +135,9 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
             <button class="home-btn" id="home-btn" style="display:none;">← Back to Launcher</button>
         </div>
         <button id="exit-btn" aria-label="Quit to menu" style="display:none;">⏏</button>
+        <button id="fire-btn" aria-label="Fire">FIRE</button>
     </div>
+    <div id="rotate-hint">&#8635; rotate your phone for a bigger battlefield</div>
 
 <script>
 /**
@@ -514,6 +530,9 @@ function shoot() {
     state.playerBullets.push(new Bullet(x, state.player.y - BULLET_HEIGHT, true));
 }
 
+// m1 haptics — guarded, short, sparing (fire tick / wave clear / defeat only)
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
 function gameOver() {
     state.gameOver = true;
     showGameOverScreen();
@@ -533,15 +552,25 @@ function startNextWave() {
     overlay.classList.add('hidden');
 }
 
+// m1 mobile-first: the canvas HUD is drawn at fixed internal size, so on a phone
+// (canvas CSS-scaled to ~40%) Score/Wave shrink to ~10px. Scale the HUD font up
+// as the canvas shrinks so it stays ~16px on screen. Render-only; cached on
+// resize/orientationchange, never read by game logic.
+let hudScale = 1;
+function updateHudScale() {
+    const r = state.canvas.getBoundingClientRect();
+    hudScale = r.width > 0 ? Math.min(2.4, Math.max(1, 0.75 * CANVAS_WIDTH / r.width)) : 1;
+}
 function updateUI(ctx) {
+    const F = Math.round(22 * hudScale); // m1
     ctx.fillStyle = '#ffff00';
-    ctx.font = '22px Courier New';
+    ctx.font = F + 'px Courier New';
     ctx.textAlign = 'left';
-    ctx.fillText(`Score: ${state.score}`, 12, 28);
+    ctx.fillText(`Score: ${state.score}`, 12, F + 6);
 
     ctx.fillStyle = '#ff8800';
     ctx.textAlign = 'right';
-    ctx.fillText(`Wave: ${state.wave}`, CANVAS_WIDTH - 12, 28);
+    ctx.fillText(`Wave: ${state.wave}`, CANVAS_WIDTH - 12, F + 6);
     ctx.textAlign = 'left';
 }
 
@@ -702,6 +731,7 @@ function showStartScreen() {
 }
 
 function showGameOverScreen() {
+    buzz([90]); // m1
     overlay.classList.remove('hidden');
     titleText.textContent = 'GAME OVER';
     titleText.style.color = '#ff0000';
@@ -715,6 +745,7 @@ function showGameOverScreen() {
 }
 
 function showWinScreen() {
+    buzz([30, 50, 30]); // m1
     overlay.classList.remove('hidden');
     titleText.textContent = 'WAVE CLEARED!';
     titleText.style.color = '#00ff00';
@@ -855,6 +886,19 @@ exitBtn.addEventListener('click', () => {
         showStartScreen();
     }
 });
+
+// m1 mobile-first: dedicated thumb-zone FIRE button (coarse pointers only — CSS).
+// The container's pointerdown guard already skips BUTTON targets, so dragging on
+// the canvas moves and this fires — no more tap-vs-drag ambiguity under pressure.
+document.getElementById('fire-btn').addEventListener('pointerdown', () => {
+    if (!state.running || state.gameOver || state.waveCleared) { startOrAdvance(); buzz(12); return; }
+    shoot(); buzz(12);
+});
+
+// m1: keep the HUD readable when the canvas is CSS-scaled on phones
+updateHudScale();
+window.addEventListener('resize', updateHudScale);
+window.addEventListener('orientationchange', updateHudScale);
 
 makeStars();
 showStartScreen();

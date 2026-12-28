@@ -89,6 +89,22 @@ drives size, alpha and drift speed), offset drop-shadow copies under the player
 and aliens for volume, and glowing bullet bolts with fading trails. Render-only —
 formation logic, collisions and scoring are unchanged.
 
+## Mobile-first pass (m1, 2026-12-29) — HTML5 version
+Controls/render-only upgrades; formation logic, collisions, scoring and wave
+state untouched:
+- **Thumb-zone FIRE button** (coarse pointers only): 84px round button bottom-
+  right — drag to move, button to fire, so tap-vs-drag no longer competes under
+  pressure. Tap-to-fire and keys still work. The container's BUTTON guard keeps
+  drags from double-firing.
+- **Readable canvas HUD on phones**: Score/Wave font scales up as the canvas
+  CSS-scales down (~16px on screen at 375px wide; cached on resize/orientation-
+  change).
+- **Haptics**: short guarded vibration on fire (12ms), wave clear ([30,50,30]),
+  defeat ([90]) — nothing looping.
+- **Rotate hint** in portrait on touch devices; `maximum-scale=1.0,
+  user-scalable=no` removed from the viewport meta (pinch-zoom is an
+  accessibility affordance, not a threat in a `touch-action:none` game).
+
 Design doc: [`ideas/26-space-invaders.md`](../../ideas/26-space-invaders.md) — retroactive, written from the shipped game.
 
 Enjoy playing Space Invaders! 🚀👾

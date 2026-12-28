@@ -39,6 +39,14 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
 </style>
+<style data-uip-m1="1">/* m1 mobile-first: rotate hint + star ceremony (controls/render only — verlet physics untouched) */
+#rotate-hint{display:none;text-align:center;color:#5a7186;font-size:.78rem;margin:8px 0 0;}
+@media (pointer:coarse) and (orientation:portrait){#rotate-hint{display:block;color:var(--accent);}}
+@keyframes b6StarPop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.4)}100%{transform:scale(1);opacity:1}}
+#overlay .stars span{display:inline-block;animation:b6StarPop .5s cubic-bezier(.2,1.5,.4,1) both}
+#overlay .big.b6one{color:#b5372a;}
+@media(prefers-reduced-motion:reduce){#overlay .stars span{animation:none}}
+</style>
 </head>
 <body>
 <h1>WIRE GOLF</h1>
@@ -57,6 +65,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
   <div id="bar"><span id="bLevel"></span><span id="bStrokes"></span><span id="bPar" style="color:#5a7186;"></span></div>
   <canvas id="cv" width="900" height="540"></canvas>
   <div id="hint">Drag from anywhere and release — the ball launches opposite your drag, like pulling back a slingshot. The ball is a soft blob; it squashes through gaps a rigid ball couldn't.</div>
+  <div id="rotate-hint">&#8635; rotate your phone for the full-width course</div>
 </section>
 <section id="helpsec" class="hidden">
   <div class="howto">
@@ -154,6 +163,8 @@ function step(){
   if(impact>2.2)SFX.thud(impact);
 }
 
+// m1 haptics — guarded, short, sparing (launch / sink only)
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
 function launch(){
   const[cx,cy]=centroid();
   const dx=cx-aimX,dy=cy-aimY;
@@ -164,7 +175,7 @@ function launch(){
   const vx=dx/d*pow, vy=dy/d*pow;
   for(const p of parts){p.px=p.x-vx;p.py=p.y-vy;}
   strokes++;state="fly";restFrames=0;
-  SFX.launch(pow);updateBar();
+  SFX.launch(pow);updateBar();buzz(15); // m1
 }
 
 function update(){
@@ -187,10 +198,14 @@ function holeOut(){
   state="sunk";
   const s=strokes<=def.par?3:strokes<=def.par+2?2:1;
   if(!best[lvl]||strokes<best[lvl]){best[lvl]=strokes;try{localStorage.setItem("wg_best",JSON.stringify(best));}catch(e){}}
-  SFX.sink();
+  SFX.sink();buzz([20,40,60]); // m1
   setTimeout(()=>{
-    document.getElementById("ovTitle").textContent="HOLE "+(lvl+1)+" — holed in "+strokes;
-    document.getElementById("ovStars").textContent="★".repeat(s)+"☆".repeat(3-s);
+    const one=strokes===1; // m1: hole-in-one celebration (display-only)
+    const tEl=document.getElementById("ovTitle");
+    tEl.textContent=one?"HOLE IN ONE!":"HOLE "+(lvl+1)+" — holed in "+strokes;
+    tEl.classList.toggle("b6one",one);
+    const stEl=document.getElementById("ovStars");stEl.textContent=""; // m1 staggered star pop
+    for(let i=0;i<3;i++){const sp=document.createElement("span");sp.textContent=i<s?"★":"☆";sp.style.animationDelay=(i*.18)+"s";stEl.appendChild(sp);}
     document.getElementById("ovInfo").textContent="par "+def.par+" · best "+best[lvl];
     document.getElementById("ovNext").style.display=lvl<LEVELS.length-1?"":"none";
     document.getElementById("overlay").classList.remove("hidden");
@@ -356,13 +371,16 @@ function toWorld(e){
   const r=cv.getBoundingClientRect();
   return [ (e.clientX-r.left)*W/r.width, (e.clientY-r.top)*H/r.height ];
 }
+// m1 mobile-first: track the aiming pointer id — a second finger touching/lifting
+// mid-drag used to move the aim and could fire the shot early (multi-touch robustness).
+let aimId=null;
 cv.addEventListener("pointerdown",e=>{
-  if(state!=="aim")return;
-  const[x,y]=toWorld(e);aiming=true;aimX=x;aimY=y;cv.setPointerCapture(e.pointerId);
+  if(state!=="aim"||aimId!==null)return;
+  const[x,y]=toWorld(e);aiming=true;aimId=e.pointerId;aimX=x;aimY=y;cv.setPointerCapture(e.pointerId);
 });
-cv.addEventListener("pointermove",e=>{if(!aiming)return;const[x,y]=toWorld(e);aimX=x;aimY=y;});
-window.addEventListener("pointerup",()=>{if(aiming){aiming=false;launch();}});
-window.addEventListener("pointercancel",()=>{aiming=false;});
+cv.addEventListener("pointermove",e=>{if(!aiming||e.pointerId!==aimId)return;const[x,y]=toWorld(e);aimX=x;aimY=y;});
+window.addEventListener("pointerup",e=>{if(aiming&&e.pointerId===aimId){aiming=false;aimId=null;launch();}});
+window.addEventListener("pointercancel",e=>{if(e.pointerId===aimId){aiming=false;aimId=null;}});
 document.getElementById("btnReset").addEventListener("click",resetBall);
 function resetBall(){
   const tx=def.tee[0],ty=GY-BR-PR;
