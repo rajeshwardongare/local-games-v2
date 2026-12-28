@@ -44,3 +44,9 @@ supplements). Turn-based puzzle, so per-move buzz is fine (16 Sokoban
 precedent). Board logic, undo depth, swipe input and the daily RNG order
 untouched. L noted: swipe threshold is 28 canvas-px ≈ 24 client-px at full
 size — inside house range.
+
+## Reduced-motion pass (p4, 2026-12-29)
+Render-only gating: under `prefers-reduced-motion:reduce` the merge pop-scale
+holds final tile size immediately and the pop flash is skipped — merges still
+read through score, SFX and haptics. Board logic, undo depth, swipe input and
+the daily RNG order untouched; no CSS motion existed to gate.

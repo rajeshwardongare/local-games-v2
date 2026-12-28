@@ -107,4 +107,11 @@ state untouched:
 
 Design doc: [`ideas/26-space-invaders.md`](../../ideas/26-space-invaders.md) — retroactive, written from the shipped game.
 
-Enjoy playing Space Invaders! 🚀👾
+Enjoy playing Space Invaders! 🚀
+
+## Reduced-motion pass (p4, 2026-12-29) — HTML5 version
+Render-only gating: explosion bursts and debris particles are skipped under
+`prefers-reduced-motion:reduce` (score HUD and wave logic still fire), the
+player's engine glow holds steady instead of flickering per-frame, and the
+parallax starfield drift and twinkle freeze. Formation logic, collisions,
+scoring and the Python twin are untouched.👾

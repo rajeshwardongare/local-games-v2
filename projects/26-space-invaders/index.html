@@ -101,6 +101,7 @@
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
+@media(prefers-reduced-motion:reduce){button:active,a:active{transform:none}}
 </style>
 <style data-uip-m1="1">/* m1 mobile-first: thumb-zone FIRE button, rotate hint (controls/render only — game logic untouched) */
 #fire-btn{
@@ -140,6 +141,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
     <div id="rotate-hint">&#8635; rotate your phone for a bigger battlefield</div>
 
 <script>
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 /**
  * Space Invaders Clone (game #26)
  * A single-file implementation using HTML5 Canvas and vanilla JavaScript
@@ -312,7 +314,7 @@ class Player {
         drawSprite(PLAYER_BUFFER, this.x, this.y, SPRITE_SCALE, '#00ff00');
 
         // Flashing engine glow.
-        if (Math.random() > 0.5) {
+        if (RM || Math.random() > 0.5) { // p1 — steady engine glow, no flicker strobe, under reduced motion
             const ctx = state.ctx;
             ctx.fillStyle = '#ffaa00';
             ctx.beginPath();
@@ -446,6 +448,7 @@ function clamp(value, min, max) {
 }
 
 function spawnExplosion(x, y) {
+    if (RM) return; // p1 — no burst/particles under reduced motion; score HUD still fires
     state.explosions.push(new Explosion(x, y));
     for (let i = 0; i < 8; i++) {
         const angle = Math.random() * Math.PI * 2;
@@ -587,7 +590,7 @@ function drawNebula(ctx) {
 // Parallax starfield: near stars are bigger/brighter and drift faster (forward-motion depth).
 function drawStars(ctx, time) {
     for (const star of state.stars) {
-        const tw = 0.5 + 0.5 * Math.sin(time * 0.003 + star.phase);
+        const tw = RM ? 0.5 : 0.5 + 0.5 * Math.sin(time * 0.003 + star.phase); // p1 — twinkle steady under reduced motion
         const alpha = (0.15 + 0.45 * star.z) * (0.6 + 0.4 * tw);
         const s = 1 + star.z * 1.6;
         ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
@@ -625,8 +628,10 @@ function update(dt) {
 
     // parallax drift: near stars fall faster than far ones (depth cue)
     for (const star of state.stars) {
+        if (!RM) { // p1 — starfield drift frozen under reduced motion
         star.y += star.z * 14 * dt;
         if (star.y > CANVAS_HEIGHT) { star.y = 0; star.x = Math.random() * CANVAS_WIDTH; }
+        }
     }
 
     state.player.handleInput(dt);

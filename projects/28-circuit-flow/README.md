@@ -53,3 +53,8 @@ L noted, not implemented: taps on non-pipe cells are silent (source/sink/empty
 have strong visual affordances; a deny buzz during board exploration would be
 noise) and the 13px canvas HUD text gets tight at high move counts on phones
 (a font pass risks column collisions — needs visual verification).
+
+## Reduced-motion pass (p4, 2026-12-29)
+Render-only gating: the energized-circuit pulse-glow holds a steady value
+under `prefers-reduced-motion:reduce`; press-scale snaps. Rotation, hit-testing,
+power flood, par scoring and the daily RNG order untouched.
