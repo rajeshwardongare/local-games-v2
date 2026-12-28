@@ -149,6 +149,7 @@ function startWave(bonus){
   SFX.chime();
 }
 function startNextWave(){
+  if(!G)return; // menu/title: no game yet — Enter must not crash (global keydown calls this)
   if(G.phase!=="prep"||G.over)return;
   const bonus=Math.floor(G.prepT);G.sun+=bonus;
   startWave();
