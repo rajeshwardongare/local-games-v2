@@ -31,3 +31,15 @@ the daily seed) and touch steering are unchanged.
 - `sh_best` — best altitude (free play)
 - `sh_daily` — best altitude (daily)
 - `sh_sound` — sound preference
+
+## Hybrid audit pass (m8, 2026-12-29)
+Experience-engine audit (Workflow 2) + haptics pass. **Bug fix:** the mile
+chime + "N m!" event fired on *every meter* gained past a hundred, not every
+100 m (`m>lastMile` with `lastMile=m-m%100` never advanced between hundreds) —
+now fires on milestone crossing only. Best altitude is now also persisted when
+you leave mid-run via the toolbar Menu (previously only the fall handler
+saved). The "You fell" overlay announces NEW BEST (captured before the best
+updates). Haptics: crumble 30, mile `[15,30,15]`, fall `[25,45,25]` new-best
+vs 60; no per-bounce buzz (the ember bounces ~1×/s — metronome fatigue).
+Physics, spawning (incl. the daily seed) and touch steering untouched. L
+noted: any-finger pointerup clears steering (same multi-touch class as 18).

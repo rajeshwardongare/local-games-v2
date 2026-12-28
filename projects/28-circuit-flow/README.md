@@ -39,3 +39,17 @@ flood, par scoring and the daily RNG order are unchanged.
 - One shared `powerFlow()` flood fills both the live board glow and the generator's "already solved?" re-scramble check.
 - Win-overlay dismissal sets a `suppressClick` flag so the pointer-down that closes the overlay can't fire a stray tile rotation; overlay button clicks are guarded via `tagName==='BUTTON'`.
 - All audio synthesized (rotate click, link chime, win fanfare); every `localStorage` access try/catch-wrapped.
+
+## Hybrid audit pass (m8, 2026-12-29)
+Experience-engine audit (Workflow 2) + haptics pass. Persistence was already
+sound — progress is per-level stars + `cf_level`, saved on every win, so a
+mid-level menu leave loses nothing. The win overlay now announces star
+improvement (`· NEW BEST ★N`) — `winLevel` captured `prev` before updating but
+said nothing about beating it, in both normal and daily mode. Haptics:
+rotate 8 (turn-based puzzle, 16 Sokoban precedent), sink link `[15,30,15]`
+once per link event (not per staggered chime), win `[30,50,30]`. Rotation,
+hit-testing, power flood, par scoring and the daily RNG order untouched.
+L noted, not implemented: taps on non-pipe cells are silent (source/sink/empty
+have strong visual affordances; a deny buzz during board exploration would be
+noise) and the 13px canvas HUD text gets tight at high move counts on phones
+(a font pass risks column collisions — needs visual verification).
