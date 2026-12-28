@@ -19,6 +19,7 @@ Pac-Man-style maze chase on a procedurally generated, braided maze. Eat every lu
 ## Storage keys (localStorage)
 - `lm_best` — best score, normal mode
 - `lm_daily_YYYY-MM-DD` — best score for that day's daily run
+- `lm_sound` — mute preference (`"off"` when muted)
 
 All storage reads are try/catch-wrapped with type validation; corrupt or blocked storage falls back to defaults instead of killing the script.
 
@@ -77,3 +78,13 @@ gradients were already lazy-cached, halos already use `glowSprite`):
   `flashT>0`) and the player wedge gradient (the mouth flap re-aims the arc
   every frame, so it can't bake). Maze geometry, hit-testing, BFS AI, scoring
   and the daily seed untouched.
+
+## Sound-controls pass (c1, 2026-12-29)
+Sound control added (no gameplay/render change): a mute pill (♪/🔇 + on/off)
+parks bottom-right next to the pause button; state persists under `lm_sound`
+(guarded, house pattern). Every sound routes through the single `tone()`
+choke point, so one `if(muted)return;` gate covers all sfx — dots, flares, the
+chain ladder, hit, clear fanfare, game over (verified: `audio()` has no
+callers besides `tone()`). Haptics (`buzz`) stay independent of mute, per
+house precedent. The wrap `pointerdown` already guards BUTTON targets, so the
+pill can't be swallowed by tap-to-start.
