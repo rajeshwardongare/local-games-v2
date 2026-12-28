@@ -57,3 +57,9 @@ static ground is baked once per map into an offscreen canvas and blitted each
 frame. Decorative texture (pebbles, tufts) uses `Math.random` only. No gameplay,
 grid, pathing, hit-area, RNG-order or state change — `update()`, input and
 persistence are untouched.
+
+## Reduced-motion pass (p1, 2026-12-29)
+Render-only gating: the overlay fade-in is disabled, and the two parallax
+cloud-shadow layers freeze in place (drift and sway both key off the clock,
+which a reduced-motion `RM` const zeroes). Grid, pathing, hit areas,
+targeting, economy and persistence untouched.

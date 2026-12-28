@@ -71,3 +71,9 @@ buzz; drawing with a full hand now flashes "HAND IS FULL — PLAY IT FIRST"
 (turn-based, per-action safe): trail placement 15, column move 8, draw 8, win
 [30,50,30]. Known oddity noted, NOT touched (state): undo history resets on
 mid-run resume (`hist=[]` on reload) — the deal resumes, undos don't.
+
+## Reduced-motion pass (p1, 2026-12-29)
+CSS-only gating: under `prefers-reduced-motion:reduce` the trail stamp and
+hand flip-in keyframes are disabled, and card/button transform transitions
+(including the press-scale) snap instead of animating. Hint glows, deny
+flashes, buzzes and all DOM game logic untouched — zero JS changes.

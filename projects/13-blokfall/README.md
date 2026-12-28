@@ -28,3 +28,9 @@ overlay). **Haptics** (action game — deliberately NO move/rotate buzz to avoid
 lock 10, hold 8, line clear `[15,30,15]` (tetris-scale `[25,45,25]`), top-out
 `[25,45,25]` new best / flat 60. Touch swipe system audited and confirmed solid
 (rect-mapped cell thresholds, window-level release, tap-to-rotate).
+
+## Reduced-motion pass (p1, 2026-12-29)
+Render-only gating: the line-clear squeeze-fade and additive sparks are
+skipped (the white band fade still draws), the full-screen red top-out flash
+is suppressed, and the overlay fade-in plus press-scale transitions snap.
+7-bag, kicks, hit-testing, scoring and touch input untouched.

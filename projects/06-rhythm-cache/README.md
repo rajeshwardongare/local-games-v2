@@ -58,3 +58,11 @@ Design-doc deviations noted, NOT implemented (gameplay changes are out of
 scope for an audit pass): the doc promises a 2–3 min run end, a conductor
 rating and combo-driven density; the build ends on bust, has bar-driven
 density, and no rating.
+
+## Reduced-motion pass (p1, 2026-12-29)
+Render-only `prefers-reduced-motion` gating (house pattern: CSS media block +
+top-of-script `RM` const). Starfield drift and twinkle freeze; the beat-pulsing
+hit line holds a steady glow; lane-press flash dims and the colored
+edge-lighting is skipped; score pops fade in place instead of rising; the loot
+bar snaps without its width transition. Note fall, judgment windows, scoring,
+the daily seed and all AudioContext scheduling are untouched.

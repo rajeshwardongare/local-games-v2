@@ -34,6 +34,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
+@media(prefers-reduced-motion:reduce){#overlay:not(.hidden){animation:none}button:active,a:active{transform:none}}
 </style>
 </head>
 <body>
@@ -92,6 +93,7 @@ const W=10,H=18,CS=20,OX=8;
 const DX=5,DY=-4;            // pseudo-3D extrusion vector (up & right) — render-only, hit-testing/drop logic unchanged
 const FX_DUR=.38;            // line-clear effect duration (s) — visual only
 let fx=[],parts=[];          // line-clear bands + sparks (Math.random only; never touched by gameplay)
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 const cv=$("#cv"),c2=cv.getContext("2d");
 const SHAPES={
  I:{c:"#40d8d8",m:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]]},
@@ -192,6 +194,7 @@ function mini(k,x,y){if(!k)return;const m=SHAPES[k].m,S=12;     // preview cubes
 /* Line-clear FX (visual only): capture the vanished row's colors, squeeze-fade bright cubes
    toward the row's centerline, white depth flash, additive sparks. Sparks use Math.random. */
 function fxClear(y,colors){fx.push({y,t:0,cells:colors.slice()});
+ if(RM)return; // p1 — no sparks under reduced motion; the band fade still draws
  for(let cc=0;cc<W;cc++)if(colors[cc])for(let i=0;i<2;i++)
   parts.push({x:OX+cc*CS+CS/2+(Math.random()*10-5),y:y*CS+CS/2+(Math.random()*8-4),
    vx:Math.random()*140-70,vy:-30-Math.random()*110,t:0,life:.4+Math.random()*.25,
@@ -242,7 +245,7 @@ function draw(){
  if(fx.length){
   c2.save();c2.beginPath();c2.rect(OX,0,W*CS,H*CS);c2.clip();
   for(const f of fx){const k=Math.min(1,f.t/FX_DUR),sq=1-k*k,cy=f.y*CS+CS/2;
-   if(sq>.02){c2.save();c2.globalAlpha=1-k;c2.translate(0,cy);c2.scale(1,sq);c2.translate(0,-cy);
+   if(sq>.02&&!RM){c2.save();c2.globalAlpha=1-k;c2.translate(0,cy);c2.scale(1,sq);c2.translate(0,-cy);
     for(let cc=0;cc<W;cc++)if(f.cells[cc])cube(OX+cc*CS,f.y*CS,tint(f.cells[cc],.55));
     c2.restore()}
    const fg=c2.createLinearGradient(0,cy-CS,0,cy+CS);
@@ -263,7 +266,7 @@ function draw(){
   for(const p of parts){c2.globalAlpha=Math.max(0,1-p.t/p.life);c2.fillStyle=p.col;
    c2.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}
   c2.restore()}
- if(flash>0){c2.fillStyle="rgba(255,60,60,"+(flash*.6).toFixed(3)+")";c2.fillRect(0,0,cv.width,cv.height)}
+ if(flash>0&&!RM){c2.fillStyle="rgba(255,60,60,"+(flash*.6).toFixed(3)+")";c2.fillRect(0,0,cv.width,cv.height)}
 }
 let last=0;
 function frame(t){requestAnimationFrame(frame);
