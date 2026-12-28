@@ -79,7 +79,7 @@ const SFX=(()=>{
   move(){b(240,.03,"square",.04)},
   rot(){b(320,.04,"square",.06)},
   lock(){b(150,.07,"square",.1)},
-  clear(n){for(let i=0;i<=n;i++)setTimeout(()=>b(380+i*130,.12,"triangle",.14),i*70)},
+  clear(n){const L=Math.pow(2,Math.min(Math.max(combo-2,0),4)/12);for(let i=0;i<=n;i++)setTimeout(()=>b((380+i*130)*L,.12,"triangle",.14),i*70)},/*uip-ladder: combo pitch ladder P-09 — arpeggio climbs +1 semitone/step from combo 3, cap +4, whole cue moves together*/
   hold(){b(520,.06,"sine",.1)},
   over(){b(220,.35,"sawtooth",.14);setTimeout(()=>b(110,.5,"sawtooth",.14),220)},
   toggle(){muted=!muted;try{localStorage.setItem("bf_sound",muted?"off":"on")}catch(e){}return muted},
