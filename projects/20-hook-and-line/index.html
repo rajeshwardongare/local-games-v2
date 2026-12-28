@@ -37,6 +37,11 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
 </style>
+<style data-uip-pop>/* ui-pop-pass v1 — score pop on discrete catch gain (render-only, P-11) */
+@keyframes uipPop{50%{transform:scale(1.18)}}
+#hScore.uip-pop{display:inline-block;animation:uipPop .22s ease}
+@media(prefers-reduced-motion:reduce){#hScore.uip-pop{animation:none}}
+</style>
 </head>
 <body>
 <div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>HOOK &amp; LINE</b><span style="flex:1"></span><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></div>
@@ -109,7 +114,8 @@ function buildColl(){const tb=$("#coll");tb.innerHTML="";
    const c=coll[j]||0;td.innerHTML=SPECIES[j][0]+" <b>·</b> "+SPECIES[j][2]+"pt"+(c?' <span class="g">×'+c+"</span>":' <span class="dim">—</span>');
    tr.appendChild(td)}
   tb.appendChild(tr)}}
-function hud(){$("#hScore").textContent=score;$("#hCatch").textContent=catches;$("#hBest").textContent=best}
+function hud(){$("#hScore").textContent=score;$("#hCatch").textContent=catches;$("#hBest").textContent=best;/*uip-pop*/
+ const e=$("#hScore");if(e.dataset.uipPrev!==undefined&&score>Number(e.dataset.uipPrev)){e.classList.remove("uip-pop");void e.offsetWidth;e.classList.add("uip-pop");}e.dataset.uipPrev=score}
 function say(m){$("#msg").textContent=m}
 
 function toCast(){phase="cast";power=0;pdir=1;say("Click to set cast power.")}

@@ -38,6 +38,10 @@ kbd{background:#2c2318;border:1px solid #57462f;border-radius:4px;padding:1px 6p
 @keyframes plateGlow{50%{box-shadow:0 0 14px rgba(200,144,42,.5),inset 0 0 9px rgba(200,144,42,.42)}}
 /* Accessibility: stop looping plate glow under prefers-reduced-motion (WCAG 2.2.2) */
 @media(prefers-reduced-motion:reduce){.plate::after{animation:none;}}
+/* uip-refuse: blocked-move shake on the player cell (render-only) */
+@keyframes uipBump{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}60%{transform:translate(3px,-2px)}}
+.cell.uip-bump{animation:uipBump .18s ease}
+@media(prefers-reduced-motion:reduce){.cell.uip-bump{animation:none}}
 /* Crate = oblique cuboid at cell scale (Zenga idiom): gradient front face with plank
    seams + catch-light, skewed lit top face, dark skewed right side face, drop shadow.
    z-index:2 lifts extrusions over later siblings (correct occlusion) — render-only. */
@@ -108,6 +112,7 @@ const SFX=(()=>{
   step(){b(260,.03,"square",.04)},
   push(){b(140,.06,"square",.09)},
   place(){b(700,.08,"triangle",.1)},
+  bump(){b(95,.07,"sawtooth",.07)},/*uip-refuse: blocked-move thud — low, short, never silent*/
   win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>b(f,.16,"triangle",.13),i*110))},
   toggle(){muted=!muted;try{localStorage.setItem("cs2_sound",muted?"off":"on")}catch(e){}return muted},
   isMuted(){return muted}
@@ -160,13 +165,18 @@ function doUndo(){if(!undo.length||won)return;const s=undo.pop();player=s.p;crat
  const L=LEVELS[lvl];moves=Math.max(0,moves-1);render();hud()}
 function move(dx,dy){if(curScreen!=="sPlay"||won)return;
  const nx=player.x+dx,ny=player.y+dy,k=nx+","+ny;
- if(walls.has(k))return;
+ if(walls.has(k)){refused();return}
  if(crates.has(k)){const bk=(nx+dx)+","+(ny+dy);
-  if(walls.has(bk)||crates.has(bk))return;
+  if(walls.has(bk)||crates.has(bk)){refused();return}
   snapshot();crates.delete(k);crates.add(bk);player={x:nx,y:ny};moves++;pushes++;
   SFX.push();if(plates.has(bk))SFX.place();
  }else{snapshot();player={x:nx,y:ny};moves++;SFX.step()}
  render();hud();checkWin()}
+function refused(){/*uip-refuse: blocked move gets a cue — never silence. Render-only: no state mutated, no render()/hud() call.*/
+ SFX.bump();
+ const g=$("#grid"),el=g&&g.children[player.y*W+player.x];
+ if(el){el.classList.remove("uip-bump");void el.offsetWidth;el.classList.add("uip-bump");
+  setTimeout(()=>el.classList.remove("uip-bump"),240)}}
 function checkWin(){for(const k of plates)if(!crates.has(k))return;
  won=true;
  const n=lvl+1;

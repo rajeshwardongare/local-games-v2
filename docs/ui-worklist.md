@@ -76,7 +76,7 @@ break `position:fixed` children mid-animation); zero JS changes; scoped to games
 with no existing easing so nothing is overridden. Score/number pops and results
 settle need per-game JS — deferred to batch 5's per-game pass.
 
-## Batch 5 — per-game juice priorities (genre-tiered, P-23) — IN PROGRESS
+## Batch 5 — per-game juice priorities (genre-tiered, P-23) — DONE (5a+5b+5c)
 
 **5a DONE (2026-12-28): streak pitch ladders.** A collection-wide grep for
 combo/streak mechanics found them in only 10 of 42 games; within the action tier
@@ -125,16 +125,43 @@ pass — accepted as-is. Audit: 0 broken / 0 warnings / 42 OK.
   (5a+5b, 2026-12-28)**: two-channel verified game-by-game (verdict above);
   ladders in 13/37 (5a) + 11/27/39 (5b); killing-blow cues fire before the
   results overlay in every game checked.
-- **Board/dice** (09,29,33,34,35,42): staged resolution (~100 ms/item, biggest
-  last), turn-handoff banner, dice roll ease+settle. Presentation goals, not
-  control goals.
-- **Puzzle** (03,04,11,15,16,19,21,28): clear-cascade stagger, refused-move cue
-  (never silence), win-screen reward reveal.
-- **Idle/management** (10,12,20): number pops on currency changes, milestone
-  reward beats.
-- **Kids learning** (36,37,38,39,40,41): encouraging feedback on every correct
-  action; failure never punishing; flashes ≤3 Hz; meaning never sound-only
-  (40 Word Garden is speechSynthesis-only — visual channel must carry it).
+- **Board/dice** (09,29,33,34,35,42) — **DONE (5c, 2026-12-28)**: 33 and 34
+  already stage everything (0.55 s die tumble with 80 ms face flicker, 110
+  ms/step pawn walk + step sfx, snake/ladder link anim, turn banners, hold/
+  wait settle phases); 34 also lerps tokens (`dt*8`); 09 has card flip-in +
+  hint flash; 35 has wobble + flash; 42 has turn pill + pulsing gold win state
+  + winning-line glow. **Gap found + fixed: 29 Pip Parley** — dice snapped to
+  their faces instantly; added a 0.45 s display-only tumble (unheld dice
+  flicker every 80 ms via `Math.random`, committed faces + seeded `G.rng`
+  draws untouched, pips gated by `rolledOnce` so a new turn can't leak the
+  flicker). Presentation goals only — no control-goal changes anywhere.
+- **Puzzle** (03,04,11,15,16,19,21,28) — **DONE (5c, 2026-12-28)**: 19 Rune
+  Keys and 11 Seedwords were already exemplary (nearest-rune shake + miss
+  sound with reduced-motion guard; message + SFX.bad + shake on refused
+  submit). **Gap found + fixed: 16 Crate Cascade** — blocked moves returned
+  in silence; now `refused()` fires a low `bump` thud + 0.18 s shake on the
+  player cell (re-triggered classList idiom, reduced-motion guarded; no state
+  mutated, no render()/hud() call — both keyboard and drag paths route
+  through `move()`). **28 Circuit Flow**: multi-sink link chimes now stagger
+  ~110 ms apart (audio-only). N/A after review: 15 Minesweeper-style and 04
+  probe/mark have no refused inputs; 21's silent returns are phase guards
+  during sim playback (correct); 03 captures are sequential by design and its
+  win overlay already reveals stars.
+- **Idle/management** (10,12,20) — **DONE (5c, 2026-12-28)**: 12 Caravan
+  Idle's coin readout and 20 Hook & Line's score now pulse (0.22 s scale
+  1.18, diff-guarded so only discrete increases pop — spends don't;
+  reduced-motion guarded; markers `data-uip-pop`). **10 Verdant considered
+  and declined**: its sun ticks continuously from fern income, so a
+  per-change pop would be noise (P-15 restraint); kills already carry
+  SFX.pop + death VFX and wave bonuses an overlay.
+- **Kids learning** (36,37,38,39,40,41) — **DONE (5c, 2026-12-28), verified,
+  zero changes needed**: 38/40 pair every correct answer with a soft-green
+  feedback banner + button state and every wrong answer with a soft (not
+  red-alarm) banner + the gentle first-wrong hint system; 41 blooms a flower
+  on correct splits and only wobbles wrong pairs; 36's fail path is the
+  teaching ghost-line (non-punishing by design); 37/39 got their reward
+  ladders in 5a/5b. No looping flashes near 3 Hz anywhere in the tier; 40's
+  meaning is carried visually (flower bloom + banner), never sound-only.
 
 ## Verification per batch (standard §5)
 
