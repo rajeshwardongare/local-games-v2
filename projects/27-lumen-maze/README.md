@@ -62,3 +62,18 @@ Render-only gating: pellet/flare pulse and the player's mouth flap hold steady
 values, and decor motes stop drifting under `prefers-reduced-motion:reduce`;
 press-scale snaps. Maze geometry, hit-testing, BFS AI, scoring and the daily
 seed untouched.
+
+## Mobile-perf pass (b5, 2026-12-29) — closes campaign B
+Render-only sprite bakes on top of the existing caches (wall/floor/HUD/vignette
+gradients were already lazy-cached, halos already use `glowSprite`):
+- **Wraith bodies** — each ghost drew a per-frame radial gradient plus dome,
+  skirt and eyes at fixed relative offsets, and that gradient is
+  translation-invariant, so the whole body bakes into one `ghostBodySpr` per
+  colour+fright state (≤8 sprites). Blitted under the same `globalAlpha` flow
+  (unreleased ghosts stay 0.35); the halo sprite and draw order are unchanged.
+- **Lives orbs** — three identical fixed-position radial gradients per frame
+  bake into one 18×18 `orbSpr`, blitted at the same positions.
+- Kept as-is: the flash-text glow (blur 12, transient single `fillText` while
+  `flashT>0`) and the player wedge gradient (the mouth flap re-aims the arc
+  every frame, so it can't bake). Maze geometry, hit-testing, BFS AI, scoring
+  and the daily seed untouched.
