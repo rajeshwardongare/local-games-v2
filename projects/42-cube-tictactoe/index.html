@@ -34,6 +34,22 @@ body{
   transition:all .2s;
 }
 #home-btn:hover{background:#7d6ff0;color:#fff;}
+/* c4 — mute pill (house pattern), fixed dark pill stacked under the home pill (border-box home: bottom edge y=56 → 8px gap → top:64), matching home's palette; shares home's z-1000 so the fullscreen #start-screen overlay (z-2000) covers it exactly like the home button. No transition/scale — new chrome stays out of motion concerns. */
+#mute-btn{
+  position:fixed;top:64px;left:12px;
+  background:rgba(26,26,43,.92);
+  border:2px solid #7d6ff0;
+  border-radius:999px;
+  padding:8px 16px;
+  font-size:1rem;
+  color:#a99ffb;
+  font-weight:700;
+  z-index:1000;
+  min-height:44px;
+  display:flex;align-items:center;gap:6px;
+  cursor:pointer;
+}
+#mute-btn:hover{background:#7d6ff0;color:#fff;}
 h1{font-size:1.7rem;margin:10px 0 2px;text-align:center;letter-spacing:.03em;}
 h1 .x{color:var(--x-col);} h1 .o{color:var(--o-col);}
 .sub{color:var(--dim);font-size:.85rem;text-align:center;margin-bottom:12px;max-width:560px;line-height:1.5;}
@@ -107,6 +123,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>
+<button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 
 <h1>Cube <span class="x">Tic</span> <span class="o">Tac</span> Toe — 3×3×3</h1>
 <div class="sub">Two players, one cube. Claim cells on any of the three layers — first to align <b>three in a row</b> (row, column, pillar, or any 3D diagonal) wins. All 49 possible lines count.</div>
@@ -248,12 +265,18 @@ function undoMove(){
 }
 
 /* ================= AUDIO (shared guarded context) ================= */
+var muted=false;try{muted=localStorage.getItem("ct_sound")==="off";}catch(e){} // c4 — persisted mute (house pattern); gates every tone() call
+function syncSoundUI(){var b=document.getElementById("mute-btn");if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=muted?"off":"on";}
+function toggleSound(){muted=!muted;try{localStorage.setItem("ct_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
+document.getElementById("mute-btn").addEventListener("click",toggleSound);
+syncSoundUI();
 function audio(){
   if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } }
   if(AC && AC.state==='suspended'){ try{AC.resume();}catch(e){} }
   return AC;
 }
 function tone(freq,dur,type,vol,when){
+  if(muted)return;
   var ac = audio(); if(!ac) return;
   try{
     var o=ac.createOscillator(), g=ac.createGain();

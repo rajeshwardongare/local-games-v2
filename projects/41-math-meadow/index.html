@@ -36,6 +36,22 @@ body{
   transition:all .2s;
 }
 #home-btn:hover{background:var(--sage-dark);color:#fff;}
+/* c4 — mute pill (house pattern), fixed light-sage pill stacked under the home pill (border-box home: bottom edge y=56 → 8px gap → top:64); page content (title/subtitle/tabs) is centered, so the left edge is clear. No transition — the p7 RM block gates the listed selectors only. */
+#mute-btn{
+  position:fixed;top:64px;left:12px;
+  background:rgba(255,255,255,0.9);
+  border:2px solid var(--sage-dark);
+  border-radius:999px;
+  padding:8px 16px;
+  font-size:1rem;
+  color:var(--sage-dark);
+  font-weight:700;
+  z-index:1000;
+  min-height:44px;
+  display:flex;align-items:center;gap:6px;
+  cursor:pointer;
+}
+#mute-btn:hover{background:var(--sage-dark);color:#fff;}
 h1{
   font-size:1.9rem;margin:8px 0 4px;text-align:center;
   color:var(--sage-dark);letter-spacing:.03em;
@@ -143,6 +159,7 @@ button{touch-action:manipulation}
 </head>
 <body>
 <a href="../../index.html" id="home-btn">🏠<span>&nbsp;Launcher</span></a>
+<button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 
 <h1>🌿 Math Meadow</h1>
 <div class="subtitle">A calm place where math exists naturally. No timers, no scores — just play, notice, and discover.</div>
@@ -197,12 +214,18 @@ button{touch-action:manipulation}
 
 /* ---------- shared soft audio (guarded, shared context — house pattern) ---------- */
 var AC = null;
+var muted=false;try{muted=localStorage.getItem("mm_sound")==="off";}catch(e){} // c4 — persisted mute (house pattern); gates every tone() call
+function syncSoundUI(){var b=document.getElementById("mute-btn");if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=muted?"off":"on";}
+function toggleSound(){muted=!muted;try{localStorage.setItem("mm_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
+document.getElementById("mute-btn").addEventListener("click",toggleSound);
+syncSoundUI();
 function audio(){
   if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } }
   if(AC && AC.state==='suspended'){ try{AC.resume();}catch(e){} }
   return AC;
 }
 function tone(freq, dur, type, vol){
+  if(muted)return;
   var ac = audio(); if(!ac) return;
   try{
     var o = ac.createOscillator(), g = ac.createGain();

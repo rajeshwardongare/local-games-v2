@@ -83,3 +83,17 @@ every frame:
 - The recessed cell gradient, the faint non-win rim stroke and all hit-testing
   stay live; the sprites are keyed on the runtime `size` argument, so any
   future cell-size change stays correct.
+
+## Sound-controls pass (c4, 2026-12-29)
+Sound control added (no gameplay/render change): a fixed dark-theme mute pill
+(♪/🔇 + on/off) stacked under the home pill (top:64 left:12 — home is
+border-box, bottom edge y=56, + 8px gap), matching home's palette (dark
+`rgba(26,26,43,.92)` bg, `#7d6ff0` border, `#a99ffb` text). The pill shares
+home's `z-index:1000`, so the fullscreen `#start-screen` overlay (z-2000)
+covers it exactly like the home button; during play the win/draw text is
+canvas-drawn, so the pill stays visible and tappable. State persists under
+`ct_sound` (guarded, house pattern). Every sound routes through the single
+multi-line `tone()` — the `sndPlace`/`sndPop`/`sndWin`/`sndDraw` wrappers all
+call it — so one `if(muted)return;` gate after its signature covers all cues.
+Haptics (`buzz`) stay independent of mute, per house precedent. No
+container-level pointerdown handler exists, so nothing can swallow the pill.

@@ -68,3 +68,17 @@ This is a simplified version designed specifically for young children:
 ## Reduced-motion pass (p7, 2026-12-29)
 - CSS-only: `#home-btn` and `.btn` transitions snap under `prefers-reduced-motion:reduce`.
 - The brief line-clear flash (0.2s single fade) stays — localized feedback, house call from 13. Block fall/rotation and swipe controls are gameplay — untouched.
+
+## Sound-controls pass (c4, 2026-12-29)
+Sound control added (no gameplay/render change): a fixed light-blue mute pill
+(♪/🔇 + on/off) stacked under the home pill (top:64 left:12 — home is
+border-box, bottom edge y=56, + 8px gap), `z-index:1000`; the fixed
+`#touch-controls` pad is bottom-center, so top-left is the only clear slot.
+State persists under `rb_sound` (guarded, house pattern — matching the
+existing `rb_best_lines` prefix). Every sound routes through the single
+`playSound(type, lines)` choke point (one `createOscillator` per cue, the
+clear-line ladder included), so one `if(muted)return;` gate at its top covers
+all cues. Haptics (`buzz`) stay independent of mute, per house precedent. The
+pill carries no transition/scale — the p7 reduced-motion block gates the
+listed selectors only. No container-level pointerdown handler exists, so
+nothing can swallow the pill.

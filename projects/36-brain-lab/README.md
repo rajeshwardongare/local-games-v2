@@ -9,3 +9,12 @@ Controls: mouse/touch primary; keys **1/2/3** tracks, arrows + Enter on the leve
 - **Haptics (guarded `buzz`, brief):** buzz(10) launch, buzz([20,40,20]) target hit / track complete, buzz(30) miss, buzz(40) wrong answer, buzz(15) pair/bin match, buzz([15,30,15]) board cleared, buzz([30,50,30]) track complete.
 - **Rotate hint:** portrait-only footer line nudging sideways for the wider physics view; the DOM tracks (math/science) already wrap fine in portrait.
 - Everything else was already mobile-native (buttons ≥44px, native range sliders, delegated tap handlers). Render-only: puzzle generation, seeded RNG, scoring, storage keys untouched.
+
+## Sound-controls pass (c4, 2026-12-29) — key rename
+The persisted mute key renamed `bl_sound` → `bl2_sound`: 15-bog-lights owns
+`bl_sound`, and Chrome shares one localStorage origin across file:// pages, so
+muting either game used to mute both (16's `cs2_sound` is the rename
+precedent). The mute UI is unchanged — the `muteBtn` pill (top-right) and its
+toggle already existed; only the storage key moved. Side effect: a previous
+36-mute setting resets to sound-on once (the new key starts unset); 15 is
+unaffected.

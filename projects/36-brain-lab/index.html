@@ -252,9 +252,9 @@ function putStr(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
 function loadArr(k){try{const a=JSON.parse(localStorage.getItem(k));if(Array.isArray(a))return a.map(x=>Math.max(0,Math.min(3,Math.floor(+x)||0)));}catch(e){}return[];}
 function putArr(k,a){try{localStorage.setItem(k,JSON.stringify(a));}catch(e){}}
 function ensureProg(track,n){const p=prog[track];while(p.length<n)p.push(0);}
-const SFX=(()=>{let ctx=null,on=true;try{on=localStorage.getItem("bl_sound")!=="off";}catch(e){}
+const SFX=(()=>{let ctx=null,on=true;try{on=localStorage.getItem("bl2_sound")!=="off";}catch(e){} // c4 — bl2_ rename: 15-bog-lights owns bl_sound (Chrome shares file:// localStorage)
 function tone(f,d,ty,v){if(!on)return;try{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type=ty||"sine";o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/g.gain.setValueAtTime(v||0.12,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d+0.02);}catch(e){}}
-return{tone:tone,toggle(){on=!on;putStr("bl_sound",on?"on":"off");return on;}};})();
+return{tone:tone,toggle(){on=!on;putStr("bl2_sound",on?"on":"off");return on;}};})();
 function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m1 — brief, sparing haptics
 const TRACKS=["physics","math","sci"];
 const TNAME={physics:"Physics Launch Lab",math:"Math Number Run",sci:"Science Match Lab"};
