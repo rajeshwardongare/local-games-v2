@@ -215,6 +215,7 @@ function tone(freq, dur, type, vol){
 function sndPop(){ tone(520,0.12,'sine',0.07); }
 function sndYay(){ tone(660,0.15); setTimeout(function(){tone(880,0.2);},110); }
 function sndSoft(){ tone(300,0.15,'sine',0.05); }
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m10 kids tier — calm page, gentle values
 
 /* ---------- tabs ---------- */
 var tabBtns = document.querySelectorAll('#tabs button');
@@ -254,23 +255,25 @@ function nfSplitAt(clientX){
   var s = Math.round(ratio * nf.total);
   if(s < 1) s = 1;
   if(s > nf.total-1) s = nf.total-1;
-  if(s !== nf.split){ nf.split = s; nfRender(); sndPop(); nfMaybeBloom(); }
+  if(s !== nf.split){ nf.split = s; nfRender(); sndPop(); if(!nfMaybeBloom()) buzz(8); } // m10 bloom buzz wins over the split tick
 }
 function nfNudge(d){
   var s = nf.split + d;
   if(s < 1 || s > nf.total-1) return;
-  nf.split = s; nfRender(); sndPop(); nfMaybeBloom();
+  nf.split = s; nfRender(); sndPop(); if(!nfMaybeBloom()) buzz(8); // m10
 }
 function nfMaybeBloom(){
   if(!nf.bloomed[nf.total]){
     nf.bloomed[nf.total] = true;
-    nfRender(); sndYay();
+    nfRender(); sndYay(); buzz([25,45,25]); // m10 celebration
+    return true; // m10 so callers can skip the plain interaction tick
   }
+  return false; // m10
 }
 function nfNew(){
   nf.total = 3 + Math.floor(Math.random()*10); // 3..12
   nf.split = 1 + Math.floor(Math.random()*(nf.total-1));
-  nfRender(); sndPop();
+  nfRender(); sndPop(); buzz(8); // m10
 }
 document.getElementById('nf-bar').addEventListener('pointerdown', function(e){ nfSplitAt(e.clientX); });
 document.getElementById('nf-left-btn').addEventListener('click', function(){ nfNudge(-1); });
@@ -309,7 +312,7 @@ function m10Render(){
 }
 function m10Tap(i){
   if(m10.selected === -1){
-    m10.selected = i; sndPop(); m10Render();
+    m10.selected = i; sndPop(); buzz(8); m10Render(); // m10
     return;
   }
   if(m10.selected === i){ m10.selected = -1; m10Render(); return; }
@@ -319,7 +322,7 @@ function m10Tap(i){
   if(sum === 10){
     m10.pairs++;
     msg.textContent = '✨ ' + m10.tiles[m10.selected] + ' and ' + m10.tiles[i] + ' make ten!';
-    sndYay();
+    sndYay(); buzz([15,30,15]); // m10
     var els = grid.children;
     els[m10.selected].classList.add('gone');
     els[i].classList.add('gone');
@@ -335,7 +338,7 @@ function m10Tap(i){
     }, 420);
   } else {
     msg.textContent = 'Hmm, ' + sum + ' is not ten. Try another friend!';
-    sndSoft();
+    sndSoft(); buzz(25); // m10 gentler than the house 30 — kids tier (wobble animation is the visual cue)
     m10.selected = -1;
     m10Render();
     grid.children[i].classList.add('wobble');
@@ -413,14 +416,14 @@ function ptTap(u){
   if(u.s === pt.expected.s && u.c === pt.expected.c){
     pt.answered++;
     msg.textContent = '🌟 Yes! You found it.';
-    sndYay();
+    sndYay(); buzz([15,30,15]); // m10
     pt.seq.push(pt.expected);
     pt.expected = pt.rule[pt.seq.length % pt.rule.length];
     ptNewChoices();
     ptRender();
   } else {
     msg.textContent = 'Not quite — look at the trail again. You can try once more!';
-    sndSoft();
+    sndSoft(); buzz(25); // m10
   }
 }
 ptNewPattern();

@@ -224,13 +224,13 @@ function playMove(x,y,z){
   var L = checkWin(x,y,z,player);
   if(L){
     winLine = L; winner = player; gameOver = true;
-    sndWin();
+    sndWin(); buzz([25,45,25]); // m10
   } else if(isDraw()){
     gameOver = true; winner = 0;
-    sndDraw();
+    sndDraw(); buzz([15,30,15]); // m10
   } else {
-    turn = (turn===1)?2:1;
-    sndPlace();
+    sndPlace(); turn = (turn===1)?2:1; // m10 sound BEFORE the switch — it was announcing the NEXT player's pitch, not the placer's
+    buzz(8); // m10 turn-based hot-seat: per-move buzz is fatigue-safe
   }
   updateHUD();
   render();
@@ -244,7 +244,7 @@ function undoMove(){
   turn = m.player;
   updateHUD();
   render();
-  sndPop();
+  sndPop(); buzz(8); // m10
 }
 
 /* ================= AUDIO (shared guarded context) ================= */
@@ -269,6 +269,7 @@ function sndPlace(){ tone(turn===1?540:420,0.09,'sine',0.07); }
 function sndPop(){ tone(500,0.07,'sine',0.05); }
 function sndWin(){ tone(523,0.16,'sine',0.09); tone(659,0.16,'sine',0.09,0.14); tone(784,0.3,'sine',0.1,0.28); }
 function sndDraw(){ tone(392,0.25,'sine',0.07); tone(330,0.3,'sine',0.07,0.2); }
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m10
 
 /* ================= RENDERING (pseudo-3D house style) =================
    Three layers drawn as extruded slabs stacked top→bottom (z=2 on top),
@@ -485,7 +486,8 @@ cv.addEventListener('pointerdown', function(e){
   for(var i=0;i<cellRects.length;i++){
     var r = cellRects[i];
     if(p[0]>=r.x-m && p[0]<=r.x+r.w+m && p[1]>=r.y-m && p[1]<=r.y+r.h+m){
-      playMove(r.x3, r.y3, r.z);
+      if(playMove(r.x3, r.y3, r.z)) return;
+      tone(300,0.12,'sine',0.04); buzz(30); // m10 occupied-cell deny — the README always promised a "soft tone" for graceful invalid input; the code was silent
       return;
     }
   }
@@ -513,7 +515,7 @@ function updateHUD(){
 
 undoBtn.addEventListener('click', undoMove);
 document.getElementById('restart-btn').addEventListener('click', function(){
-  newBoard(); updateHUD(); render(); sndPop();
+  newBoard(); updateHUD(); render(); sndPop(); buzz(8); // m10
 });
 
 /* ---- start screen: marker choice (P1 picks X or O, P2 gets the other) ---- */
@@ -523,6 +525,7 @@ function syncPick(){
   b1x.classList.toggle('sel', p1X);
   b1o.classList.toggle('sel', !p1X);
   document.getElementById('p2-label').textContent = 'Player 2: ' + (p1X?'O':'X');
+  buzz(8); // m10
 }
 b1x.addEventListener('click', function(){ p1X = true; syncPick(); sndPop(); });
 b1o.addEventListener('click', function(){ p1X = false; syncPick(); sndPop(); });

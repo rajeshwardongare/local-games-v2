@@ -51,3 +51,21 @@ inspects lines through the freshly played cell.
 - **Scope**: Medium
 - **Verification**: headless-tested (49-line count, win on every line family,
   draw, undo, occupied-cell rejection); browser playtest pending
+
+## Hybrid audit pass (m10, 2026-12-29)
+
+Experience-engine workflow-2 audit + haptics pass. Render-only changes:
+- **Place-sound misattribution fixed:** `playMove` flipped `turn` *before* calling
+  `sndPlace()`, so X's move played O's pitch — the sound announced the NEXT player.
+  Statements swapped (sound first); audio-only, model untouched.
+- **Deny cue now matches the README's promise:** occupied-cell taps were silent, but
+  the Controls section always said "ignored with a soft tone" (the C++ prompt's graceful
+  invalid-input requirement). Occupied taps now play a soft low tone + `buzz(30)`.
+- **Haptics** (turn-based hot-seat — per-move buzz is fatigue-safe): place 8, undo 8,
+  restart 8, marker pick 8, win `[25,45,25]`, draw `[15,30,15]`.
+- Audit strengths confirmed unchanged: the 49-line generation with derivation comment,
+  `window.__ttt` headless hook, undo with turn restore, gutter-expanded hit-testing
+  (~46px effective targets), win-line gold glow, reduced-motion media query, audio
+  unlock inside the start gesture.
+- L (unchanged): taps outside any cell are silent; no win-tally persistence (hot-seat
+  sessions — none needed).
