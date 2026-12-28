@@ -29,3 +29,10 @@ NEW BEST when the run beats the record, and discrete events buzz: band pass 8,
 spark 12, crash `[25,45,25]` on a new best else 60. No buzz on the continuous
 hold-to-rise input (fatigue). Render/gesture changes only — physics, collision
 order, RNG and storage keys untouched.
+
+## Reduced-motion pass (p2, 2026-12-29)
+Render-only gating: star twinkle, arrow-slit pulse and soot-spark dot pulse hold
+steady values under `prefers-reduced-motion:reduce`; the climb camera and its
+parallax stay (that is the game's motion, not decor). Overlay fade +
+press-scale snap. Hold-to-rise physics, band collision/scoring and input
+untouched.
