@@ -288,7 +288,7 @@ function rotateTile(idx,dir){
   computePower();
   sfx.rotate();
   if(G.sinksReached===G.sinks.length){ winLevel(); return; }
-  if(G.sinksReached>before) sfx.link();
+  if(G.sinksReached>before){const n=G.sinksReached-before;for(let i=0;i<n;i++)setTimeout(()=>sfx.link(),i*110);}/*uip-cascade: multi-sink link chimes stagger ~110ms apart (audio-only presentation)*/
 }
 function hitTile(e){
   const r=canvas.getBoundingClientRect();
