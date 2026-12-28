@@ -50,6 +50,7 @@ let AC=null;
 function tone(f,d,type,vol,slideTo){
   try{
     if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended")AC.resume();
     const o=AC.createOscillator(),g=AC.createGain();
     o.type=type;o.frequency.setValueAtTime(f,AC.currentTime);
     if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(1,slideTo),AC.currentTime+d);
