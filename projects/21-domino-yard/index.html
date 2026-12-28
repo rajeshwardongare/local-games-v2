@@ -22,6 +22,16 @@ kbd{background:#2a2118;border:1px solid #55432c;border-radius:4px;padding:1px 6p
 #hud{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0;color:var(--dim)}
 #hud b{color:var(--fg);font-size:16px}
 canvas{background:#20180f;border:1px solid #55432c;border-radius:6px;touch-action:none;max-width:100%;height:auto;box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 4px rgba(0,0,0,.25)}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≤900px vh: tighten toolbar/hud/section gaps, section max-width→740px, canvas cap
+   natural-560 → cap 700 (1.25×); base max-width:100% still clamps mobile + vh term, reserve 140 ≈ measured chrome. Mobile ≤640w unchanged (96vw binds).
+   Desktop 1440×900: 560×360 → 700×450 (+56%). */
+@media(max-height:900px){
+  #toolbar{padding:6px 14px;gap:8px}
+  #hud{margin:4px 0}
+  section{padding:0 14px 12px;max-width:740px}
+  canvas{width:min(700px,96vw,calc((100vh - 140px)*1.556))}
+}
 #bar{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
 #msg{margin:4px 0;min-height:22px;font-weight:bold}
 .lv{display:inline-block;margin:4px}
@@ -44,17 +54,24 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @media(pointer:coarse)and (orientation:portrait){#rotate-hint{display:block;position:fixed;left:0;right:0;bottom:6px;
 text-align:center;font-size:.75rem;color:var(--dim);pointer-events:none;z-index:40}}
 </style>
+<style data-uip-help="1">/* campaign G1 — aligned top bar + help overlay (render-only) */
+.tb-right{display:inline-flex;gap:8px;align-items:center;margin-left:auto;}
+#btnHelp{min-width:44px;font-size:1.05rem;line-height:1;padding:6px 10px;}
+#helpOv{position:fixed;inset:0;background:rgba(10,8,5,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
+#helpOv.hidden{display:none;}
+#helpCard{background:#2a2118;border:1px solid #55432c;border-radius:12px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;}
+#helpCard h2{font-size:1.15rem;letter-spacing:1px;}
+#helpCard p,#helpCard li{font-size:.9rem;line-height:1.55;}
+#helpCard ul{padding-left:18px;}
+#helpClose{align-self:center;margin-top:6px;min-width:150px;}
+</style>
 </head>
 <body>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>DOMINO YARD</b><span style="flex:1"></span><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>DOMINO YARD</b><span class="tb-right"><button id="btnHelp" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></div>
 
 <section id="sMenu">
  <h1>Domino Yard</h1>
- <p class="dim">Line up a chain of dominoes, then knock it down. Each domino topples the next only if it is close enough <i>and</i> roughly in line with the fall — sharp zigzags break the chain. Puddles make a falling domino reach farther. Barrels are in the way.</p>
- <ul class="keys" style="list-style:none;padding:0;line-height:2.1">
-  <li><kbd>Click</kbd> an empty tile to place the next domino · <kbd>click</kbd> a domino to remove it and everything after</li>
-  <li>Press <b>Play</b> to topple. Beat par for three stars.</li>
- </ul>
+ <p class="dim">Tap <b>&#10067; How to play</b> in the top bar for controls &amp; rules.</p>
  <div id="lvsel"></div>
  <button id="btnPlay0">Start level 1</button>
 </section>
@@ -63,7 +80,7 @@ text-align:center;font-size:.75rem;color:var(--dim);pointer-events:none;z-index:
  <div id="hud"><span>Level <b id="hLv">1</b></span><span>Placed <b id="hN">0</b></span><span>Par <b id="hPar">0</b></span></div>
  <canvas id="cv" width="560" height="360"></canvas>
  <div id="bar"><button id="btnUndo">Undo last</button><button id="btnClear">Clear</button><button id="btnGo">Play ▶</button></div>
- <p id="msg" class="dim">Place dominoes from the green start to the gold ring.</p>
+ <p id="msg" class="dim"></p>
 </section>
 
 <div id="overlay" class="hidden"><div id="obox">
@@ -73,6 +90,20 @@ text-align:center;font-size:.75rem;color:var(--dim);pointer-events:none;z-index:
  <button id="btnRetry">Keep editing</button> <button id="btnNext">Next level ▶</button> <button id="btnBackMenu">Menu</button>
 </div></div>
 <div id="rotate-hint">↻ Turn sideways for a bigger yard</div>
+
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; How to play</h2>
+    <p>Line up a chain of dominoes, then knock it down. Each domino topples the next only if it is close enough <i>and</i> roughly in line with the fall — sharp zigzags break the chain. Puddles make a falling domino reach farther. Barrels are in the way.</p>
+    <ul>
+      <li><kbd>Click</kbd> an empty tile to place the next domino · <kbd>click</kbd> a domino to remove it and everything after</li>
+      <li>Place the chain from the green start to the gold ring, then press <b>Play</b> to topple. Beat par for three stars.</li>
+      <li><b>Undo last</b> / <b>Clear</b> fix mistakes; <b>Menu</b> (top bar) returns to level select.</li>
+    </ul>
+    <p class="dim">❓ opens this help anytime.</p>
+    <button id="helpClose">Got it</button>
+  </div>
+</div>
 
 <script>
 const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
@@ -134,7 +165,7 @@ function hud(){$("#hLv").textContent=cur+1;$("#hN").textContent=chain.length;$("
 function loadLevel(i){cur=i;chain=[];phase="edit";
  fall=[];lean=[];simT=0;won=false;
  $("#btnGo").textContent="Play ▶";$("#btnGo").disabled=false;
- say("Place dominoes from the green start to the gold ring.");
+ say(""); // G1: initial hint moved into the ❓ help overlay
  show("sPlay");hud()}
 
 const inGrid=(x,y)=>x>=0&&y>=0&&x<GW&&y<GH;
@@ -352,6 +383,15 @@ $("#btnRetry").addEventListener("click",()=>{$("#overlay").classList.add("hidden
 $("#btnNext").addEventListener("click",()=>{$("#overlay").classList.add("hidden");loadLevel(cur+1)});
 $("#btnBackMenu").addEventListener("click",()=>show("sMenu"));
 $("#btnMenu").addEventListener("click",()=>show("sMenu"));
+// help overlay (campaign G1 — render-only)
+(function(){
+  const ov=$("#helpOv");
+  const shut=()=>ov.classList.add("hidden");
+  $("#btnHelp").addEventListener("click",()=>ov.classList.remove("hidden"));
+  $("#helpClose").addEventListener("click",shut);
+  ov.addEventListener("click",e=>{if(e.target===ov)shut();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")shut();});
+})();
 $("#btnPlay0").addEventListener("click",()=>loadLevel(Math.min(done-1,0)));
 $("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
 syncSoundUI("btnSound",SFX.isMuted());

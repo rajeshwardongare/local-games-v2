@@ -30,10 +30,10 @@ body{
 }
 #home-btn:hover{background:#7d6ff0;color:#fff;transform:scale(1.05);}
   /* c3 — mute pill (house pattern), fixed light-theme pill stacked under the home pill (home is border-box: bottom edge y=56 → the 8px gap starts the pill at 64); pause-btn owns top-right during play, overlays are z-900, rotate-hint is bottom-center */
-  #mute-btn{position:fixed;top:64px;left:12px;z-index:1000;background:rgba(255,255,255,0.9);border:2px solid #7d6ff0;border-radius:999px;padding:8px 16px;font-size:1rem;color:#7d6ff0;font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;}
+  #mute-btn{background:rgba(255,255,255,0.9);border:2px solid #7d6ff0;border-radius:999px;padding:8px 16px;font-size:1rem;color:#7d6ff0;font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;}
   #mute-btn:hover{background:#7d6ff0;color:#fff;}
 #pause-btn{
-  position:fixed;top:12px;right:12px;
+  /* G1: positioned by the fixed #tb-right group */
   background:rgba(255,255,255,0.9);
   border:2px solid #7d6ff0;
   border-radius:999px;
@@ -161,6 +161,13 @@ canvas{
   font-size:1rem;
   line-height:1.6;
 }
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≥700px wide: board container cap 800→960 (1.2× upscale of CANVAS_WIDTH 800) + vh
+   term (reserve 110 = margin-top 60 + fixed pill row). Desktop 1440×900: 800×600 →
+   960×720 (+44%). Phones/tablets <700w unchanged. */
+@media(min-width:700px){
+  #game-container{width:min(960px,96vw,calc((100vh - 110px)*1.333));}
+}
 @media(max-width:640px){
   #home-btn span{display:none;}
   #home-btn::before{content:"🏠";}
@@ -179,11 +186,26 @@ button{touch-action:manipulation}
 #rotate-hint{display:none}
 @media(pointer:coarse)and (orientation:portrait){#rotate-hint{display:block;position:fixed;left:0;right:0;bottom:6px;text-align:center;font-size:.75rem;color:#1f5a75;pointer-events:none;z-index:40}}
 </style>
+<style data-uip-help="1">/* campaign G1 — right pill group (help+sound+pause, all top-right) + help overlay (render-only) */
+#tb-right{position:fixed;top:12px;right:12px;z-index:1000;display:flex;gap:8px;align-items:center;}
+#btnHelp{background:rgba(255,255,255,0.9);border:2px solid #7d6ff0;border-radius:999px;padding:8px 14px;font-size:1.1rem;color:#7d6ff0;font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer;font-family:inherit;}
+#btnHelp:hover{background:#7d6ff0;color:#fff;}
+#helpOv{position:fixed;inset:0;background:rgba(16,12,32,.92);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
+#helpOv.hidden{display:none;}
+#helpCard{background:#221b3e;border:2px solid #7d6ff0;border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;color:#e8e6f0;}
+#helpCard h2{color:#ffd24d;font-size:1.2rem;}
+#helpCard p{font-size:.95rem;line-height:1.6;}
+#helpCard .dim{color:#b9b4d0;font-size:.85rem;}
+#helpClose{align-self:center;margin-top:6px;min-width:150px;}
+</style>
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>
+<span id="tb-right">
+<button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
 <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 <button id="pause-btn" aria-label="Pause">⏸</button>
+</span>
 
 <div id="game-container">
   <canvas id="gameCanvas"></canvas>
@@ -230,6 +252,16 @@ button{touch-action:manipulation}
   <button class="btn" id="pause-menu-btn">Main Menu</button>
 </div>
 
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; How to play</h2>
+    <p>Tap the moles when they pop up!</p>
+    <p>✨ Gold moles = 3 points · 🪖 Helmet moles = 2 points (need 2 hits) · ⏰ Clock moles = +3 seconds! · 💣 Bombs = −2 points (don't tap!)</p>
+    <p>Pick a difficulty on the menu: Easy 60s · Normal 45s · Hard 35s. The ⏸ button (or ESC/P) pauses.</p>
+    <p class="dim">The battle pauses while this help is open.</p>
+    <button class="btn" id="helpClose">Got it</button>
+  </div>
+</div>
 <script>
 // ========== CONSTANTS ==========
 const CANVAS_WIDTH = 800;
@@ -338,6 +370,29 @@ function init() {
   });
   document.getElementById('resume-btn').addEventListener('click', () => setPaused(false));
   document.getElementById('pause-menu-btn').addEventListener('click', () => { setPaused(false); showMenu(); });
+
+  // help overlay (campaign G1 — render-only; auto-pauses a live game, swallows stray keys)
+  (function(){
+    const ov=document.getElementById('helpOv');
+    let autoPaused=false;
+    function openHelp(){
+      ov.classList.remove('hidden');
+      if(gameState==='playing'){setPaused(true);autoPaused=true;}
+    }
+    function closeHelp(){
+      if(ov.classList.contains('hidden'))return;
+      ov.classList.add('hidden');
+      if(autoPaused){autoPaused=false;setPaused(false);}
+    }
+    document.getElementById('btnHelp').addEventListener('click',openHelp);
+    document.getElementById('helpClose').addEventListener('click',closeHelp);
+    ov.addEventListener('click',e=>{if(e.target===ov)closeHelp();});
+    document.addEventListener('keydown',e=>{
+      if(ov.classList.contains('hidden'))return;
+      if(e.key==='Escape'){closeHelp();return;}
+      e.stopPropagation();
+    },true);
+  })();
 
   // Difficulty selection
   document.querySelectorAll('.diff-btn').forEach(btn => {

@@ -22,6 +22,16 @@ kbd{background:#1c2e1c;border:1px solid #35543a;border-radius:4px;padding:1px 6p
 #hud{display:flex;gap:18px;margin:8px 0;color:var(--dim);flex-wrap:wrap}
 #hud b{color:var(--fg);font-size:16px}
 canvas{background:#0a140a;border:1px solid #26402a;border-radius:6px;width:min(576px,96vw,128vh);aspect-ratio:4/3;touch-action:none}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≤900px vh: tighten toolbar/hud/section gaps, section max-width 640→760, canvas cap
+   576→720 (1.25× upscale; keeps the 128vh term) + vh reserve 110. Mobile unchanged
+   (96vw binds; 128vh@640=819 > 345). Desktop 1440×900: 576×432 → 720×540 (+56%). */
+@media(max-height:900px){
+  #toolbar{padding:6px 14px;gap:8px}
+  #hud{margin:4px 0}
+  section{padding:0 14px 12px;max-width:760px}
+  canvas{width:min(720px,96vw,128vh,calc((100vh - 110px)*1.333))}
+}
 ul.keys{list-style:none;padding:0;line-height:2.1}
 </style>
 <style data-uip="1">/* ui-juice-pass v1 — standard mobile UI polish (render-only) */

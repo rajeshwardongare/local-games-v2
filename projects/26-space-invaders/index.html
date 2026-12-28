@@ -19,7 +19,7 @@
         }
         #game-container {
             position: relative;
-            width: min(800px, 96vw, 128vh); /* scales to phone screens, keeps 4:3 */
+            width: min(960px, 96vw, 128vh); /* scales to phone screens, keeps 4:3 */
             aspect-ratio: 4 / 3;
             background-color: #000;
             border: 2px solid #333;
@@ -118,6 +118,16 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #rotate-hint{ display:none; text-align:center; color:#8ab; font-family:'Courier New',monospace; font-size:12px; margin:10px 0 0; }
 @media (pointer:coarse) and (orientation:portrait){ #rotate-hint{ display:block; } }
 </style>
+<style data-uip-help="1">/* campaign G1 — arcade help pill (top-left, mirrors ⏏) + overlay (render-only) */
+#btnHelp{position:fixed;top:6px;left:6px;z-index:5;min-width:44px;min-height:44px;background:rgba(0,217,255,.12);color:#00d9ff;border:1px solid #00d9ff;border-radius:8px;font-family:'Courier New',monospace;font-size:18px;font-weight:bold;cursor:pointer;}
+#helpOv{position:fixed;inset:0;background:rgba(2,6,12,.92);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;}
+#helpOv.hidden{display:none;}
+#helpCard{background:#0a0e1a;border:1px solid #00d9ff;border-radius:10px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;color:#cfe8ff;font-family:'Courier New',monospace;}
+#helpCard h2{color:#00d9ff;font-size:1.1rem;letter-spacing:2px;}
+#helpCard p{font-size:.9rem;line-height:1.6;}
+#helpCard .dim{color:#8ab;font-size:.8rem;}
+#helpClose{align-self:center;margin-top:6px;min-width:150px;min-height:44px;background:#00d9ff;color:#000;border:none;border-radius:8px;font-family:'Courier New',monospace;font-size:16px;font-weight:bold;cursor:pointer;}
+</style>
 </head>
 <body>
     <div id="game-container">
@@ -136,10 +146,22 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
             <div class="point-info" id="points-display"></div>
             <button class="home-btn" id="home-btn" style="display:none;">← Back to Launcher</button>
         </div>
+        <button id="btnHelp" aria-label="How to play" title="How to play">&#10067;</button>
         <button id="exit-btn" aria-label="Quit to menu" style="display:none;">⏏</button>
         <button id="fire-btn" aria-label="Fire">FIRE</button>
     </div>
     <div id="rotate-hint">&#8635; rotate your phone for a bigger battlefield</div>
+
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; HOW TO PLAY</h2>
+    <p>Drag anywhere on the battlefield to move the cannon — ← → arrow keys work too.</p>
+    <p>Tap / the FIRE button to shoot — SPACE works too.</p>
+    <p>Destroy all aliens before they reach you! Each wave gets faster and harder...</p>
+    <p class="dim">⏏ (top right) exits to the title screen · ESC does the same · ❓ opens this help anytime — the battle freezes while it's open.</p>
+    <button id="helpClose">GOT IT</button>
+  </div>
+</div>
 
 <script>
 const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
@@ -909,6 +931,29 @@ document.getElementById('fire-btn').addEventListener('pointerdown', () => {
     if (!state.running || state.gameOver || state.waveCleared) { startOrAdvance(); buzz(12); return; }
     shoot(); buzz(12);
 });
+
+// help overlay (campaign G1 — render-only; freezes the run while open, swallows stray keys)
+(function(){
+    const ov = document.getElementById('helpOv');
+    let wasRunning = false;
+    function openHelp(){
+        ov.classList.remove('hidden');
+        if (state.running && !state.gameOver && !state.waveCleared) { state.running = false; wasRunning = true; }
+    }
+    function closeHelp(){
+        if (ov.classList.contains('hidden')) return;
+        ov.classList.add('hidden');
+        if (wasRunning) { state.running = true; wasRunning = false; }
+    }
+    document.getElementById('btnHelp').addEventListener('click', openHelp);
+    document.getElementById('helpClose').addEventListener('click', closeHelp);
+    ov.addEventListener('click', e => { if (e.target === ov) closeHelp(); });
+    document.addEventListener('keydown', e => {
+        if (ov.classList.contains('hidden')) return;
+        if (e.key === 'Escape') { closeHelp(); return; }
+        e.stopPropagation(); // help open: don't let game keys reset/shoot the run below
+    }, true);
+})();
 
 // m1: keep the HUD readable when the canvas is CSS-scaled on phones
 updateHudScale();

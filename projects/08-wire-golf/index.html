@@ -28,6 +28,16 @@
   #lvsel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;}
   .howto{max-width:560px;font-size:.9rem;line-height:1.6;}
   footer{margin-top:auto;padding-top:12px;font-size:.72rem;color:#7a8ea0;}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≤900px vh: tighten toolbar/hud/footer gaps, canvas cap 900→1080 (1.2×) + vh term, reserve
+   110 ≈ measured chrome (~105px). Mobile unchanged (96vw binds).
+   Desktop 1440×900: 900×540 → 1080×648 (+44%). */
+@media(max-height:900px){
+  .toolbar{margin-bottom:4px;}
+  #hud{margin-bottom:2px;}
+  footer{padding-top:6px;}
+  canvas{width:min(1080px,94vw,calc((100vh - 110px)*1.667));}
+}
 </style>
 <style data-uip="1">/* ui-juice-pass v1 — standard mobile UI polish (render-only) */
 *{-webkit-tap-highlight-color:transparent}

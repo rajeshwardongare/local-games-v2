@@ -36,7 +36,7 @@ body{
 #home-btn:hover{background:#7d6ff0;color:#fff;}
 /* c4 — mute pill (house pattern), fixed dark pill stacked under the home pill (border-box home: bottom edge y=56 → 8px gap → top:64), matching home's palette; shares home's z-1000 so the fullscreen #start-screen overlay (z-2000) covers it exactly like the home button. No transition/scale — new chrome stays out of motion concerns. */
 #mute-btn{
-  position:fixed;top:64px;left:12px;
+  position:static; /* G1: lives in the fixed top-right #tb-right group now */
   background:rgba(26,26,43,.92);
   border:2px solid #7d6ff0;
   border-radius:999px;
@@ -73,7 +73,7 @@ h1 .x{color:var(--x-col);} h1 .o{color:var(--o-col);}
 }
 .hud-btn:hover{border-color:#7d6ff0;}
 .hud-btn:disabled{opacity:.4;cursor:default;}
-#wrap{position:relative;width:min(96vw,640px);}
+#wrap{position:relative;width:min(96vw,640px,calc((100vh - 330px)*0.667));} /* 3rd min() term: 0.667 = 640/960 canvas aspect, 330px reserved for header+HUD above the board — keeps the canvas bottom above the fold on short screens (OnePlus 5 / M56 class) instead of clipping it */
 canvas{
   width:100%;height:auto;display:block;
   border-radius:18px;
@@ -113,6 +113,23 @@ footer{color:var(--dim);font-size:.72rem;margin-top:14px;text-align:center;}
   #home-btn::before{content:"🏠";}
   h1{font-size:1.3rem;margin-top:56px;} /* clear the fixed home pill (top 12 + 44px tall) */
 }
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   On short screens (≤900px tall — phones AND laptop windows) compress the header chrome:
+   title sits flush under the fixed pill row (body pad 8 + margin 48 = y56 = pill bottom
+   edge — the old 56px margin double-counted body padding), the redundant ❓ pointer line
+   is hidden (the button is visible in the top bar anyway), HUD/footer gaps tighten.
+   #wrap reserve drops 330→190 to match measured chrome (~132px top + ~29px bottom + slack).
+   360×640: board 207×310 → ~300×450 (util 28%→59%); 1440×900: 380×570 → 473×710.
+   Tall screens (>900px vh) keep the roomy base layout with the 330px reserve. */
+@media(max-height:900px){
+  body{padding:8px;}
+  h1{font-size:1.15rem;margin:54px 0 2px;} /* 54 + body pad 8 = y62 — clears the 46px-tall home pill (b=58) with 4px; measured 2026-12-29 */
+  .sub{display:none;}
+  #hud{margin-bottom:8px;}
+  #turn-pill{padding:8px 14px;font-size:.95rem;}
+  footer{margin-top:6px;font-size:.66rem;}
+  #wrap{width:min(96vw,640px,calc((100vh - 190px)*0.667));}
+}
 </style>
 <style data-uip="1">/* ui-juice-pass v1 — standard mobile UI polish (render-only) */
 *{-webkit-tap-highlight-color:transparent}
@@ -121,13 +138,28 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </style>
+<style data-uip-help="1">/* campaign G1 — right-aligned help+sound pills + help overlay (render-only) */
+#tb-right{position:fixed;top:12px;right:12px;z-index:1000;display:flex;gap:8px;align-items:center;}
+#btnHelp{background:rgba(26,26,43,.92);border:2px solid #7d6ff0;border-radius:999px;padding:8px 14px;font-size:1.1rem;color:#a99ffb;font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer;font-family:inherit;}
+#btnHelp:hover{background:#7d6ff0;color:#fff;}
+#helpOv{position:fixed;inset:0;background:rgba(10,10,20,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
+#helpOv.hidden{display:none;}
+#helpCard{background:var(--panel);border:2px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;}
+#helpCard h2{color:#a99ffb;font-size:1.15rem;}
+#helpCard p{font-size:.9rem;line-height:1.55;}
+#helpCard .dim{color:var(--dim);font-size:.82rem;}
+#helpClose{align-self:center;margin-top:6px;min-width:150px;}
+</style>
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>
+<span id="tb-right">
+<button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
 <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
+</span>
 
 <h1>Cube <span class="x">Tic</span> <span class="o">Tac</span> Toe — 3×3×3</h1>
-<div class="sub">Two players, one cube. Claim cells on any of the three layers — first to align <b>three in a row</b> (row, column, pillar, or any 3D diagonal) wins. All 49 possible lines count.</div>
+<div class="sub">Tap <b>&#10067;</b> (top right) for rules &amp; controls.</div>
 
 <div id="hud">
   <div id="turn-pill" class="x">Player 1 · X</div>
@@ -140,6 +172,16 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </div>
 
 <footer>Cube Tic Tac Toe — hot-seat two player. Tap any cell on any layer.</footer>
+
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; How to play</h2>
+    <p>Two players, one cube. Claim cells on any of the three layers — first to align <b>three in a row</b> wins: row, column, pillar, or any 3D diagonal.</p>
+    <p>All 49 possible lines count. Players alternate turns tapping any empty cell across the three layers.</p>
+    <p class="dim">↩ Undo takes back the last move · ↻ Restart starts a fresh board · ❓ opens this help anytime.</p>
+    <button id="helpClose" type="button" class="hud-btn">Got it</button>
+  </div>
+</div>
 
 <div id="start-screen">
   <h2>Cube Tic Tac Toe</h2>
@@ -270,6 +312,16 @@ var muted=false;try{muted=localStorage.getItem("ct_sound")==="off";}catch(e){} /
 function syncSoundUI(){var b=document.getElementById("mute-btn");if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=muted?"off":"on";}
 function toggleSound(){muted=!muted;try{localStorage.setItem("ct_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
 document.getElementById("mute-btn").addEventListener("click",toggleSound);
+// help overlay (campaign G1 — render-only)
+(function(){
+  const ov=document.getElementById("helpOv");
+  const open=()=>ov.classList.remove("hidden");
+  const shut=()=>ov.classList.add("hidden");
+  document.getElementById("btnHelp").addEventListener("click",open);
+  document.getElementById("helpClose").addEventListener("click",shut);
+  ov.addEventListener("click",e=>{if(e.target===ov)shut();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")shut();});
+})();
 syncSoundUI();
 function audio(){
   if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } }

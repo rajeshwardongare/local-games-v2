@@ -35,6 +35,10 @@
      at <=400: body 16 + border 2 + padding 8 + gaps 8 = 34 (formula is deliberately conservative). */
   @media(max-width:520px){:root{--cs:min(34px,calc((100vw - 56px)/9));}.cell{font-size:.95rem;}#grid{gap:2px;padding:5px;}}
   @media(max-width:400px){body{padding:8px;}:root{--cs:min(34px,calc((100vw - 44px)/9));}#grid{gap:1px;padding:4px;}}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≥760px wide: cell cap 46→56px (JS reads var(--cs) for grid columns). Board
+   ~454→546px on desktop; ≤520/≤400 fluid formulas untouched. */
+@media(min-width:760px){:root{--cs:56px}}
   .cell.armed{outline:2px solid var(--amber);outline-offset:-2px;}
   .cell.revealed{cursor:default;background:linear-gradient(180deg,#0c120c,#101710);
     box-shadow:inset 0 2px 6px rgba(0,0,0,.6),inset 0 -1px 0 rgba(180,210,180,.05);}

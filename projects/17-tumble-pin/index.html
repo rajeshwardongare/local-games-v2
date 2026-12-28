@@ -21,12 +21,25 @@ h1{font-size:24px;margin:4px 0}
 kbd{background:#1b2233;border:1px solid #34405c;border-radius:4px;padding:1px 6px;font-family:inherit}
 #hud{display:flex;gap:16px;margin:8px 0;color:var(--dim);flex-wrap:wrap}
 #hud b{color:var(--fg);font-size:16px}
-canvas{background:#0d1220;border:1px solid #2a3a58;border-radius:6px;width:min(420px,96vw);height:auto;touch-action:none}
+canvas{background:#0d1220;border:1px solid #2a3a58;border-radius:6px;width:min(420px,96vw,calc((100vh - 300px)*0.7));height:auto;touch-action:none} /* 3rd min() term: 0.7 = 420/600 aspect, 300px reserved for header+HUD+flipper pads — keeps canvas bottom and #pad above the fold on short screens (OnePlus 5 class, 640px vh) */
 #pad{display:flex;gap:10px;margin-top:10px}
 #pad button{flex:1;padding:16px 0;font-size:1rem;touch-action:none}
 #padP{background:#243050;border-color:#4a5c84;font-weight:700}
 ul.keys{list-style:none;padding:0;line-height:2.1}
 @media(max-width:640px){#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   Short screens (≤900px vh — phones and laptop windows): tighten play-screen chrome
+   (toolbar/hud/section gaps, pad padding — buttons keep their 44px min-height), and
+   lower the canvas reserve 300→250 + cap 420→500 to reclaim the dead band.
+   360×640: canvas 238×340 → ~273×390 (util 35%→46%); 1440×900: 420×600 → 455×650. */
+@media(max-height:900px){
+  #toolbar{padding:6px 14px;gap:8px}
+  #hud{margin:4px 0;gap:12px}
+  section{padding:0 14px 12px}
+  #pad{margin-top:6px}
+  #pad button{padding:8px 0}
+  canvas{width:min(500px,96vw,calc((100vh - 250px)*0.7))}
+}
 </style>
 <style data-uip="1">/* ui-juice-pass v1 — standard mobile UI polish (render-only) */
 *{-webkit-tap-highlight-color:transparent}

@@ -12,6 +12,13 @@
   /*mh-b*/ #home-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;font-size:15px;padding:8px 14px}
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
   @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
+/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
+   ≤900px vh: #wrap cap 640→760 (1.19× upscale); the 90vh term self-limits short
+   screens. G1 left-pill stack (home/mute/help) is absolute inside #wrap — rides
+   along unchanged. Mobile unchanged (96vw binds). Desktop: 640×680 → 760×808 (+40%). */
+@media(max-height:900px){
+  #wrap{width:min(760px,96vw,90vh)}
+}
   #home-btn:hover{color:#e0455a;}
   /* c3 — mute pill (house pattern), stacked under the home pill; home is content-box (no box-sizing reset): 44 min-height + 16 padding = 60px tall, bottom edge y=68 → the 8px gap starts the pill at 76. ZENGA watermark owns bottom-right, best/wins top-right. */
   #mute-btn{position:absolute;top:76px;left:10px;z-index:5;min-height:44px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;color:#9a98b0;background:#1a1a2c;border:1px solid #2a2a44;border-radius:8px;}
@@ -34,14 +41,37 @@ button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @media(prefers-reduced-motion:reduce){button:active,a:active{transition:none}}
 </style>
+<style data-uip-help="1">/* campaign G1 — help pill stacked under home+mute (canvas best/wins owns top-right, so the left column stays the aligned stack) + overlay (render-only) */
+#btnHelp{position:absolute;top:128px;left:10px;z-index:5;min-height:44px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;color:#9a98b0;background:#1a1a2c;border:1px solid #2a2a44;border-radius:8px;cursor:pointer;font-family:inherit;}
+#btnHelp:hover{background:#7d6ff0;color:#fff;}
+#helpOv{position:fixed;inset:0;background:rgba(6,6,12,.9);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
+#helpOv.hidden{display:none;}
+#helpCard{background:#16162a;border:1px solid #7d6ff0;border-radius:12px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;color:#e8e6f0;}
+#helpCard h2{color:#ffd24d;font-size:1.1rem;letter-spacing:.08em;}
+#helpCard p{font-size:.9rem;line-height:1.55;}
+#helpCard .dim{color:#9a98b0;font-size:.82rem;}
+#helpClose{align-self:center;margin-top:6px;min-width:150px;background:#16162a;border:1px solid #7d6ff0;color:#e8e6f0;min-height:44px;border-radius:6px;cursor:pointer;font-family:inherit;padding:10px 22px;}
+</style>
 </head>
 <body>
 <div id="wrap">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
+  <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
   <canvas id="cv" width="640" height="680"></canvas>
   <button class="btn" id="btn-1p">▶ 1 PLAYER</button>
   <button class="btn hidden" id="btn-2p">⚔ 2 PLAYER</button>
+</div>
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; HOW TO PLAY</h2>
+    <p>Pull a block from the tower. Stack it on top. Survive.</p>
+    <p>1P — endurance score · 2P — last player standing wins.</p>
+    <p>Click a block to pull it · arrows + Space also work.</p>
+    <p>Every pull shifts the stability meter — overload it and the tower tumbles.</p>
+    <p class="dim">❓ opens this help anytime.</p>
+    <button id="helpClose">Got it</button>
+  </div>
 </div>
 <script>
 'use strict';
@@ -64,6 +94,19 @@ let muted=false;try{muted=localStorage.getItem("zg_sound")==="off";}catch(e){} /
 function syncSoundUI(){var b=document.getElementById("mute-btn");if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=muted?"off":"on";}
 function toggleSound(){muted=!muted;try{localStorage.setItem("zg_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
 document.getElementById("mute-btn").addEventListener("click",toggleSound);
+// help overlay (campaign G1 — render-only; capture guard stops block-pull keys leaking through while open)
+(function(){
+  const ov=document.getElementById("helpOv");
+  const shut=()=>ov.classList.add("hidden");
+  document.getElementById("btnHelp").addEventListener("click",()=>ov.classList.remove("hidden"));
+  document.getElementById("helpClose").addEventListener("click",shut);
+  ov.addEventListener("click",e=>{if(e.target===ov)shut();});
+  document.addEventListener("keydown",e=>{
+    if(ov.classList.contains("hidden"))return;
+    if(e.key==="Escape"){shut();return;}
+    e.stopPropagation();
+  },true);
+})();
 syncSoundUI();
 function tone(f,d,type,vol,slideTo){
   if(muted)return;
