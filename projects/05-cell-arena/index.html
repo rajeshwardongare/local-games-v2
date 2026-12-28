@@ -36,6 +36,10 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </style>
+<style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
+@keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
+#overlay:not(.hidden){animation:uipFadeIn .28s ease}
+</style>
 </head>
 <body>
 <h1>CELL ARENA</h1>
@@ -306,7 +310,7 @@ document.getElementById("btnSpeed").addEventListener("click",e=>{
 // ---------- sound ----------
 const SFX=(()=>{let ac=null,on=true;try{on=localStorage.getItem("ca_sound")!=="off";}catch(e){}
   function b(f,d,ty,v){if(!on)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
-    const o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=f;
+    const o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/
     g.gain.setValueAtTime(v||.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
     o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
   return {toggle(){on=!on;try{localStorage.setItem("ca_sound",on?"on":"off");}catch(e){}return on;},isOn:()=>on,

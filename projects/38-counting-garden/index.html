@@ -337,7 +337,7 @@ const SFX = (() => {
       const t = c.currentTime + (delay || 0);
       const o = c.createOscillator(), g = c.createGain();
       o.type = ty || 'sine';
-      o.frequency.value = f;
+      o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/
       g.gain.setValueAtTime(v == null ? 0.12 : v, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + d);
       o.connect(g); g.connect(c.destination);

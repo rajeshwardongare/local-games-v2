@@ -30,6 +30,10 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </style>
+<style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
+@keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
+#overlay:not(.hidden){animation:uipFadeIn .28s ease}
+</style>
 </head>
 <body>
 <div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><button id="btnPause">Pause</button><b>PRISM BREAK</b><span style="flex:1"></span><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></div>
@@ -69,7 +73,7 @@ const SFX=(()=>{
  let ctx=null,muted=false;
  try{muted=localStorage.getItem("pb_sound")==="off"}catch(e){}
  function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
- function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f;g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
+ function b(f,d,ty,v){if(muted)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=ty||"square";o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/g.gain.setValueAtTime(v==null?.12:v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}
  return{
   bounce(){b(300,.04,"square",.07)},
   brick(row){b(440+row*45,.06,"square",.11)},

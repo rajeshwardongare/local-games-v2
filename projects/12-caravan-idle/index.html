@@ -272,7 +272,7 @@ function renderAll(){
 // ---------- sound ----------
 const SFX=(()=>{let ac=null,on=true;try{on=localStorage.getItem("ci_sound")!="off";}catch(e){}
   function b(f,d,ty,v){if(!on)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
-    const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;
+    const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/
     g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
     o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
   return {toggle(){on=!on;try{localStorage.setItem("ci_sound",on?"on":"off");}catch(e){}return on;},isOn:()=>on,

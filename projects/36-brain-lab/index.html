@@ -247,7 +247,7 @@ function loadArr(k){try{const a=JSON.parse(localStorage.getItem(k));if(Array.isA
 function putArr(k,a){try{localStorage.setItem(k,JSON.stringify(a));}catch(e){}}
 function ensureProg(track,n){const p=prog[track];while(p.length<n)p.push(0);}
 const SFX=(()=>{let ctx=null,on=true;try{on=localStorage.getItem("bl_sound")!=="off";}catch(e){}
-function tone(f,d,ty,v){if(!on)return;try{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type=ty||"sine";o.frequency.value=f;g.gain.setValueAtTime(v||0.12,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d+0.02);}catch(e){}}
+function tone(f,d,ty,v){if(!on)return;try{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type=ty||"sine";o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/g.gain.setValueAtTime(v||0.12,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d+0.02);}catch(e){}}
 return{tone:tone,toggle(){on=!on;putStr("bl_sound",on?"on":"off");return on;}};})();
 const TRACKS=["physics","math","sci"];
 const TNAME={physics:"Physics Launch Lab",math:"Math Number Run",sci:"Science Match Lab"};

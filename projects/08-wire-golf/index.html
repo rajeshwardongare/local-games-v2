@@ -35,6 +35,10 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </style>
+<style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
+@keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
+#overlay:not(.hidden){animation:uipFadeIn .28s ease}
+</style>
 </head>
 <body>
 <h1>WIRE GOLF</h1>
@@ -321,7 +325,7 @@ function render(){
 const SFX=(()=>{let ac=null,on=true,lastThud=0;try{on=localStorage.getItem("wg_sound")!="off";}catch(e){}
   function ensure(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();return ac;}
   function b(f0,f1,d,ty,v,t0){if(!on)return;try{const c=ensure(),o=c.createOscillator(),g=c.createGain();
-    o.type=ty;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t0+d);
+    o.type=ty;const k=(0.95+Math.random()*0.10);o.frequency.setValueAtTime(f0*k,t0);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1)*k,t0+d);/*uip-pitch*/
     g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
     o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+d);}catch(e){}}
   return {toggle(){on=!on;try{localStorage.setItem("wg_sound",on?"on":"off");}catch(e){}return on;},isOn:()=>on,

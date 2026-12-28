@@ -245,7 +245,7 @@ const SFX = (() => {
   function blip(freq, dur, type, vol){
     if (!on) return;
     const c = ensure(), o = c.createOscillator(), g = c.createGain();
-    o.type = type || "sine"; o.frequency.value = freq;
+    o.type = type || "sine"; o.frequency.value=freq*(0.95+Math.random()*0.10);/*uip-pitch*/
     g.gain.setValueAtTime(vol || .12, c.currentTime);
     g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + dur);
     o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + dur);
