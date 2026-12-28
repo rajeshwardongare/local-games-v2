@@ -71,6 +71,7 @@ const sfx={
   over(){ tone(300,0.14,'sawtooth',0.12,120); setTimeout(function(){ tone(180,0.22,'sawtooth',0.12,80); },150); },
   chirp(){ tone(880,0.05,'square',0.08); }
 };
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}// m9
 
 /* ===== STORAGE (guarded) ===== */
 function loadNum(key,dflt){ try{ const raw=localStorage.getItem(key); if(raw===null) return dflt; const v=JSON.parse(raw); return (typeof v==='number'&&isFinite(v)&&v>=0)?v:dflt; }catch(e){ return dflt; } }
@@ -161,13 +162,13 @@ function afterHop(){
   const cy=G.cy;
   if(cy===0){
     if(!G.goals[G.cx]){
-      G.goals[G.cx]=true; G.score+=10; flash('GOAL +10'); sfx.goal();
+      G.goals[G.cx]=true; G.score+=10; flash('GOAL +10'); sfx.goal(); buzz([15,30,15]); // m9
       let all=true;
       for(let i=0;i<7;i++){ if(!G.goals[i]) all=false; }
       if(all){
         G.score+=100; G.speedMul*=1.2; G.level++;
         G.goals=new Array(7).fill(false);
-        flash('ALL ACROSS! +100'); sfx.bonus();
+        flash('ALL ACROSS! +100'); sfx.bonus(); buzz([25,45,25]); // m9
       }
     }
   }else if(cy>=1&&cy<=3){
@@ -176,21 +177,22 @@ function afterHop(){
 }
 function loseLife(msg,s){
   G.lives--;
-  flash(msg); s();
+  flash(msg); s(); buzz(40); // m9 covers hit + drown
   if(G.lives<=0){ gameOver(); } else { respawn(); }
 }
 function hit(){ loseLife('HIT!',sfx.hit); }
 function drown(){ loseLife('DROWNED!',sfx.drown); }
 function gameOver(){
   G.screen='over';
+  const nb=G.score>(G.mode==='daily'?G.dailyBest:G.best);// m9 capture before best updates
   if(G.mode==='daily'){
     if(G.score>G.dailyBest){ G.dailyBest=G.score; saveNum('rc_daily_'+todayKey(),G.dailyBest); }
-    showOver('GAME OVER','Daily run · score '+G.score+' · level '+G.level,'Tap or press any key for menu');
+    showOver('GAME OVER','Daily run · score '+G.score+' · level '+G.level+(nb?' · NEW BEST!':''),'Tap or press any key for menu');
   }else{
     if(G.score>G.best){ G.best=G.score; saveNum('rc_best',G.best); }
-    showOver('GAME OVER','Score '+G.score+' · level '+G.level+' · best '+G.best,'Tap or press any key to try again');
+    showOver('GAME OVER','Score '+G.score+' · level '+G.level+' · '+(nb?'NEW BEST!':'best '+G.best),'Tap or press any key to try again');
   }
-  sfx.over();
+  sfx.over(); buzz(nb?[25,45,25]:60);
 }
 function flash(msg){ G.flashMsg=msg; G.flashT=1.6; }
 
@@ -241,7 +243,7 @@ function showMenu(){
   ovSub.innerHTML='Hop across traffic and logs into all seven goal slots.<br>Arrows / WASD or swipe to hop · ESC menu · 3 lives';
   ovBtns.style.display='flex';
   ovScore.style.display='none'; ovHint.style.display='none';
-  if(G.started){ ovScore.textContent='Best: '+G.best; ovScore.style.display=''; }
+  if(G.started){ ovScore.textContent='Best: '+(G.mode==='daily'?G.dailyBest:G.best); ovScore.style.display=''; }// m9 daily runs were showing the normal-mode best (always 0 after a daily start)
   overlay.classList.remove('hidden');
 }
 function showOver(title,line,hint){
@@ -509,7 +511,7 @@ document.addEventListener('keydown',function(e){
       else startGame('normal');
     }
   }else if(G.screen==='play'){
-    if(e.code==='Escape'){ e.preventDefault(); showMenu(); }
+    if(e.code==='Escape'){ e.preventDefault(); if(G.mode==='daily'){if(G.score>G.dailyBest){G.dailyBest=G.score;saveNum('rc_daily_'+todayKey(),G.dailyBest);}}else if(G.score>G.best){G.best=G.score;saveNum('rc_best',G.best);}showMenu();}// m9 save best on mid-run menu leave (gameOver is the other save path)
     else{
       const m=KEYMAP[e.code];
       if(m) tryHop(m[0],m[1]);

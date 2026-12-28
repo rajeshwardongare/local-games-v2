@@ -44,3 +44,11 @@ the score sheet is a beveled card with recessed banked rows and a gradient total
 Render-only: dice logic, hold/reroll rules, scoring evaluation, RNG order and hit boxes
 are untouched. Mobile: canvas CSS-scales to `min(96vw,560px)` with `touch-action:none`,
 44px buttons, wrapping button row.
+
+## Hybrid audit pass (m9, 2026-12-29)
+
+Experience-engine workflow-2 audit + haptics/deny-cue pass. Render-only changes:
+- **NEW BEST** now announced on game over (both modes) — `nb` captured before best updates, "NEW BEST!" replaces the flat "best N" line, `buzz(nb?[30,50,30]:[15,30,15])`.
+- **Dead taps get a voice:** hold before first roll → "ROLL FIRST — THEN HOLD"; hold with no rolls left → "NO ROLLS LEFT — BANK A CATEGORY"; bank before first roll → "ROLL FIRST"; forced-bank deny (click/R/Space/Enter paths) → flash + `buzz(30)`.
+- **Haptics** (`navigator.vibrate`, guarded, sparing): hold 8, bank `[15,30,15]`, Yahtzee bonus `[25,45,25]`, end-game as above. Turn-based game — per-action buzz is fatigue-safe.
+- L (by design, unchanged): ESC mid-run discards the run; bests count completed games only.

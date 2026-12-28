@@ -29,3 +29,11 @@ Pull a block from anywhere in a 54-block tower (18 levels × 3) and stack it on 
 - Storage via guarded `loadNum`/`saveNum` (try/catch + type/finite validation).
 - Container `pointerdown` guards `BUTTON`/`A` targets so the launcher link isn't swallowed.
 - **Pseudo-3D blocks (2026-12-26 pilot):** every block renders as an oblique cuboid — `DX=15, DY=-11` extrusion vector gives a lit top-face gradient, a dark right face, a gradient front face, top-lip catch-light, bottom seam shade, wood grain and silhouette/seam strokes. Collapsing debris tumbles as rotated cuboids too. Render-only: grid geometry, hit-testing and the stability model are unchanged.
+
+## Hybrid audit pass (m9, 2026-12-29)
+
+Experience-engine workflow-2 audit + haptics pass. Render-only changes:
+- **Haptics** (guarded, sparing — slow turn-based pace makes per-action buzz fatigue-safe): pull 8, place 10, WOBBLY warning 30, CRITICAL warning 40, collapse 60, 1P NEW BEST `[30,50,30]` (pairs with the existing flash; non-record ends get no extra buzz — collapse already fired 60), 2P win `[25,45,25]`.
+- **Empty-cell deny** keeps its F-006 flash and now joins `buzz(30)`.
+- Audit strengths confirmed unchanged: NEW BEST already compared before save and flashed; stability bar + synced wobble flashes; 12 client-px SNAP tolerance; documented F-001…F-006 input/readability history.
+- L (by design, unchanged): ESC mid-run discards the tower — 1P pulls only count at collapse, so a discarded run has no best to save.
