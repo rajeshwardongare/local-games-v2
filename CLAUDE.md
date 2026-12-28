@@ -13,7 +13,8 @@ index.html                    # Root launcher — grid of 41 game cards + search
 PROGRESS.md                   # Status tracker (todo → built → complete) + dated update rounds
 tools/audit.js                # Static audit: vm.Script-parses every game's <script> blocks,
                               #   resolves launcher hrefs, flags unlinked projects.
-                              #   User-run via `! node tools/audit.js` (agent Bash usually blocked)
+                              #   User-run via `! node tools/audit.js` (agent Bash usually blocked);
+                              #   CI gate: static.yml runs it before every Pages deploy (f1)
 ideas/                        # Design docs — one per game (#26's doc is retroactive;
                               #   integration noted in ideas/README.md)
   README.md                   # Idea catalog with scope estimates
@@ -23,7 +24,8 @@ projects/                     # Game implementations
     README.md                 # Per-game implementation notes
     index.html                # Single-file game (HTML + CSS + JS + Web Audio)
 .github/workflows/            # static.yml — GitHub Pages deploy on push to main
-                              #   (the only workflow; the deploy.yml duplicate was removed)
+                              #   (the only workflow; the deploy.yml duplicate was removed).
+                              #   Runs tools/audit.js as a gate step (f1): exit 1 blocks the deploy
 ```
 
 ## Working with a game
