@@ -88,3 +88,12 @@ Adapted from [tamakiramimy/kids-learning-games](https://github.com/tamakiramimy/
 - Made more suitable for English learners (not just Chinese)
 - Added emoji hints for younger kids
 - Implemented Web Speech API for pronunciation
+
+## Sound-controls pass (c4, 2026-12-29) — no change (speech IS the gameplay)
+Audited for the campaign-C sound-controls sweep and documented keep-as-is, in
+the same category as 26's no-audio entry: the game's only sound output is the
+speechSynthesis pronunciation of the target word — the exercise is "listen and
+choose" (the word is never shown as text; the 🔊 button and Space/Enter replay
+it on demand, and the m10 audit notes the speech IS the feedback). A mute pill
+would silence the question itself and make the exercise unplayable, and there
+are no chimes to gate (zero Web Audio; haptics stay as they are). No change.

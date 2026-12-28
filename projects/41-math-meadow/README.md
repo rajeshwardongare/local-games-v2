@@ -58,3 +58,15 @@ gentle values throughout):
 - CSS-only: every transition (home pill, tabs, meadow buttons, flower, tiles, pattern choices, number-bar halves + divider) snaps under `prefers-reduced-motion:reduce`, and the three effect animations (flower `bloom`, tile `wobble`, trail `pop`) are disabled.
 - The deny cue still reads without the wobble: gentle message + soft tone + buzz 25 remain (the wobble was paired with them, not load-bearing alone); bloom/pop are celebration-only — the equation and messages carry the result.
 - No JS changes: bar math, pair checking, pattern generation and panel flow untouched.
+
+## Sound-controls pass (c4, 2026-12-29)
+Sound control added (no gameplay change): a fixed light-sage mute pill
+(♪/🔇 + on/off) stacked under the home pill (top:64 left:12 — home is
+border-box, bottom edge y=56, + 8px gap), `z-index:1000`; the page content
+(title, subtitle, tabs) is centered, so the left edge is clear. State
+persists under `mm_sound` (guarded, house pattern). Every sound routes through
+the single multi-line `tone()` — the `sndPop`/`sndYay`/`sndSoft` wrappers all
+call it and the file has one `createOscillator` — so one `if(muted)return;`
+gate after its signature covers all cues. Haptics (`buzz`) stay independent
+of mute, per house precedent. DOM game — no container pointerdown handler, so
+nothing can swallow the pill.
