@@ -16,6 +16,7 @@ Classic board race. Roll one die, hop up to 6 squares, climb ladders, dodge snak
 
 ## Storage (guarded `loadNum`)
 - `slr_p1wins`, `slr_p2wins` — win tallies (shown on HUD and results screen).
+- `sn_sound` — mute preference (`"off"` when muted).
 
 ## Implementation notes
 - Dice from `Math.random` (pure chance — no daily seed); flicker face is visual-only.
@@ -32,3 +33,14 @@ Classic board race. Roll one die, hop up to 6 squares, climb ladders, dodge snak
 - CSS media block: overlay fade-in (`uipFadeIn`) and button press-scale transition snap under `prefers-reduced-motion:reduce`.
 - Dice flicker skipped — the committed face shows immediately at roll start (flicker was presentation-only; the 0.55s roll timing and resolve order are unchanged).
 - Render-only: board geometry, link resolution, pawn step queue, snake body curves (spatial sine, not time-based), RNG order, phases and storage untouched.
+
+## Sound-controls pass (c2, 2026-12-29)
+Sound control added (no gameplay/render change): a mute pill (♪/🔇 + on/off)
+parks bottom-right — the board ends at y=596 of 680 and the bottom strip is
+text-free; `z-index:5` sits over the z-4 overlay so the pill also works on
+menu/results screens; state persists under `sn_sound` (guarded, house
+pattern). Every sound routes through the single `tone()` choke point, so one
+`if(muted)return;` gate covers all sfx — roll click, step tick, climb riser,
+slide faller, win arpeggio. Haptics (`buzz`) stay independent of mute, per
+house precedent. The wrap `pointerdown` already guards BUTTON targets, so the
+pill can't be swallowed by tap-to-roll (the canvas is the roll surface).

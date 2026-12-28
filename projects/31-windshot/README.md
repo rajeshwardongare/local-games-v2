@@ -20,6 +20,7 @@ Archery range shooter — charge the bow, read the wind, ring the target.
 
 - `ws_best` — best score (normal mode)
 - `ws_daily_<date>` — best score for today's seeded run
+- `ws_sound` — mute preference (`"off"` when muted).
 
 ## Implementation notes
 
@@ -49,3 +50,13 @@ Render-only gating: wind-streak lines are skipped under
 `prefers-reduced-motion:reduce` (the wind arrow readout still conveys
 direction/strength), star twinkle and target pulse hold steady. Physics, wind
 rolls, scoring, seeded-RNG order and storage untouched.
+
+## Sound-controls pass (c2, 2026-12-29)
+Sound control added (no gameplay/render change): a mute pill (♪/🔇 + on/off)
+stacks under the home button (top-left) — the HUD row (SCORE/LV/DIST/ARROWS)
+owns the right side; state persists under `ws_sound` (guarded, house
+pattern). Every sound routes through the single `tone()` choke point, so one
+`if(muted)return;` gate covers all sfx. Haptics (`buzz`) stay independent of
+mute, per house precedent. The wrap `pointerdown` already guards BUTTON
+targets, so the pill can't be swallowed by tap-to-start (the canvas is the
+aim/charge surface).

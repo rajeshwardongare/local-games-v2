@@ -18,6 +18,7 @@ Frogger-style crossing arcade (game 30). Hop across 4 traffic lanes and 3 log ri
 
 - `rc_best` — best score (normal).
 - `rc_daily_<date>` — today's seeded board score.
+- `rvc_sound` — mute preference (`"off"` when muted).
 
 ## Implementation notes
 
@@ -62,3 +63,13 @@ Render-only gating: the ambient decor clock freezes under
 rings and fireflies hold their offsets; gameplay clocks (hop lerp, vehicle
 drift, ride carry) are untouched. Press-scale snaps. Spawn logic, speeds,
 collision/ride rules and RNG order unchanged.
+
+## Sound-controls pass (c2, 2026-12-29)
+Sound control added (no gameplay/render change): a mute pill (♪/🔇 + on/off)
+stacks under the home button (top-left) — the top-right corner carries the
+canvas BEST readout; state persists under `rvc_sound` (guarded, house
+pattern). Every sound routes through the single `tone()` choke point, so one
+`if(muted)return;` gate covers all sfx — hop, hit, drown, goal chime, bonus
+fanfare. Haptics (`buzz`) stay independent of mute, per house precedent. The
+wrap `pointerdown` already guards BUTTON targets, so the pill can't be
+swallowed by tap-to-start (the canvas is the swipe surface).

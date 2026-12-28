@@ -19,6 +19,7 @@ Sports arcade throwing game. Aim with the pointer, hold to charge a steadiness m
 ## Storage (guarded `loadNum`)
 - `darts_best` — 1-player best score.
 - `darts_w1`, `darts_w2` — win tallies.
+- `dt_sound` — mute preference (`"off"` when muted).
 
 ## Implementation notes
 - **Pseudo-3D board & darts (2026-12-26 pilot):** the board gains an extruded rim (dark depth peeking below the face) plus a domed radial-gradient sheen with an upper-left catch-light; in-flight darts scale with perspective (1.5→0.8) over a converging shadow ellipse; landed darts render embedded, angled toward the viewer. Render-only: ring geometry and scoring untouched.
@@ -38,3 +39,13 @@ Sports arcade throwing game. Aim with the pointer, hold to charge a steadiness m
 CSS-only gating: press-scale snaps under `prefers-reduced-motion:reduce`.
 Dart flight lerp, board geometry, scoring and input untouched — everything
 else in this game is gameplay motion.
+
+## Sound-controls pass (c2, 2026-12-29)
+Sound control added (no gameplay/render change): a mute pill (♪/🔇 + on/off)
+parks bottom-left — `#menu-btn` owns top-right and `#hold-btn` bottom-right
+during play, and the canvas bottom strip is text-free; state persists under
+`dt_sound` (guarded, house pattern). Every sound routes through the single
+`tone()` choke point, so one `if(muted)return;` gate covers all sfx — throw,
+hit pitch, bull sting, miss, win. Haptics (`buzz`) stay independent of mute,
+per house precedent. The wrap `pointerdown` already guards BUTTON targets, so
+the pill can't be swallowed by tap-to-start (the canvas is the aim surface).
