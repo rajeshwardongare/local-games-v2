@@ -62,3 +62,15 @@ RNG order and input semantics untouched. Mobile: viewport meta added, canvas CSS
 
 ## Mobile-perf pass (b2, 2026-12-29)
 Render-only, visually equivalent: the safe-cell star glyph + glow (4 cells/frame, blurred ★ text) is memoized per player colour into a 40×40 sprite and blitted. Kept live: the HUD player-name glow and the turn-flash text shadow (1 transient call each). 56-cell ring, auto-move chooser, capture rules, token lerps, RNG order and phase machine untouched.
+
+## Sound-controls pass (c3, 2026-12-29)
+Sound control added (no gameplay/render change): a mute pill (♪/🔇 + on/off)
+parks bottom-right inside `#stage` — the board frame ends at y=604 of 680 and
+the bottom strip is text-free (the roll hint sits bottom-left, the flash
+centers); `z-index:5` sits over the z-4 overlay so the pill also works on
+menu/results screens; state persists under `ld_sound` (guarded, house
+pattern). 34 uses 33's compressed one-line `tone(f,d,t,v,s)` — the gate goes
+at its top, covering every sfx (roll, hop, capture, home, win arpeggio,
+chirp). Haptics (`buzz`) stay independent of mute, per house precedent. The
+container `pointerdown` already guards BUTTON targets, so the pill can't be
+swallowed by tap-to-roll.

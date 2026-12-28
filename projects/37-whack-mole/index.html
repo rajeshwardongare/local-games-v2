@@ -29,6 +29,9 @@ body{
   display:flex;align-items:center;
 }
 #home-btn:hover{background:#7d6ff0;color:#fff;transform:scale(1.05);}
+  /* c3 — mute pill (house pattern), fixed light-theme pill stacked under the home pill (home is border-box: bottom edge y=56 → the 8px gap starts the pill at 64); pause-btn owns top-right during play, overlays are z-900, rotate-hint is bottom-center */
+  #mute-btn{position:fixed;top:64px;left:12px;z-index:1000;background:rgba(255,255,255,0.9);border:2px solid #7d6ff0;border-radius:999px;padding:8px 16px;font-size:1rem;color:#7d6ff0;font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;}
+  #mute-btn:hover{background:#7d6ff0;color:#fff;}
 #pause-btn{
   position:fixed;top:12px;right:12px;
   background:rgba(255,255,255,0.9);
@@ -178,6 +181,7 @@ button{touch-action:manipulation}
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>
+<button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 <button id="pause-btn" aria-label="Pause">⏸</button>
 
 <div id="game-container">
@@ -695,12 +699,18 @@ function showFeedback(text, color) {
 
 // ========== AUDIO ==========
 let AC = null;
+let muted=false;try{muted=localStorage.getItem("wm_sound")==="off";}catch(e){} // c3 — persisted mute (house pattern); gates every playSound() call
+function syncSoundUI(){var b=document.getElementById("mute-btn");if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=muted?"off":"on";}
+function toggleSound(){muted=!muted;try{localStorage.setItem("wm_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
+document.getElementById("mute-btn").addEventListener("click",toggleSound);
+syncSoundUI();
 function audio() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
   if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
   return AC;
 }
 function playSound(type) {
+  if(muted)return;
   // Simple synthesized sounds using Web Audio API (shared context — browsers cap how many can exist)
   const audioCtx = audio();
   if (!audioCtx) return;
