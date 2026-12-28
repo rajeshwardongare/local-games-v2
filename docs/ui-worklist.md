@@ -76,7 +76,20 @@ break `position:fixed` children mid-animation); zero JS changes; scoped to games
 with no existing easing so nothing is overridden. Score/number pops and results
 settle need per-game JS — deferred to batch 5's per-game pass.
 
-## Batch 5 — per-game juice priorities (genre-tiered, P-23)
+## Batch 5 — per-game juice priorities (genre-tiered, P-23) — IN PROGRESS
+
+**5a DONE (2026-12-28): streak pitch ladders.** A collection-wide grep for
+combo/streak mechanics found them in only 10 of 42 games; within the action tier
+just three. **37 Whack-a-Mole** and **13 Blokfall** got the P-09/P-11 ladder:
+from the 3rd consecutive success the cue climbs +1 semitone/step (2^(n/12)),
+capped +4, resetting with the combo; in 13 the whole staggered clear-arpeggio
+moves together; in 37 only good-mole sounds ladder (crack/explosion are failure
+cues). Audio-only hunks — combo state is read, never mutated; seeded RNG
+untouched. **31 Windshot excluded**: its 9 "streak" hits are all wind-streak
+*particles* (visual decor), not a combo mechanic — adding one would be a
+gameplay change, out of scope for a juice pass. Remaining ladder candidates
+for later tiers: 11 Seedwords, 36 Brain Lab, 40 Word Garden, 06 Rhythm Cache
+(melody — ladder would fight the tune; percussive cues only), 04 Signal Lost.
 
 - **Action** (01,05,08,13,14,17,22,23,24,26,27,30,31,37,39): confirm every hit/
   score/fail has ≥2 agreeing channels (visual+audio); add combo/streak pitch

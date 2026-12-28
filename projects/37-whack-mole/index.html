@@ -699,6 +699,11 @@ function playSound(type) {
   // Simple synthesized sounds using Web Audio API (shared context — browsers cap how many can exist)
   const audioCtx = audio();
   if (!audioCtx) return;
+  // Combo pitch ladder (P-09/P-11): from the 3rd consecutive whack, +1 semitone per
+  // step, capped at +4; resets with the combo. Good-mole sounds only — crack/explosion
+  // are failure cues and keep base pitch. Audio-only: reads combo state, never mutates it.
+  const ladder = (type === 'normal' || type === 'gold' || type === 'clock')
+    ? Math.pow(2, Math.min(Math.max(combo - 2, 0), 4) / 12) : 1;
   const oscillator = audioCtx.createOscillator();
   const gainNode = audioCtx.createGain();
 
@@ -707,14 +712,14 @@ function playSound(type) {
 
   switch(type) {
     case 'normal':
-      oscillator.frequency.value = 440*(0.95+Math.random()*0.10);/*uip-pitch*/
+      oscillator.frequency.value = 440*(0.95+Math.random()*0.10)*ladder;/*uip-pitch*/
       gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
       gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
       oscillator.start(audioCtx.currentTime);
       oscillator.stop(audioCtx.currentTime + 0.1);
       break;
     case 'gold':
-      oscillator.frequency.value = 880*(0.95+Math.random()*0.10);/*uip-pitch*/
+      oscillator.frequency.value = 880*(0.95+Math.random()*0.10)*ladder;/*uip-pitch*/
       gainNode.gain.setValueAtTime(0.4, audioCtx.currentTime);
       gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
       oscillator.start(audioCtx.currentTime);
@@ -730,7 +735,7 @@ function playSound(type) {
       oscillator.stop(audioCtx.currentTime + 0.15);
       break;
     case 'clock':
-      oscillator.frequency.value = 660*(0.95+Math.random()*0.10);/*uip-pitch*/
+      oscillator.frequency.value = 660*(0.95+Math.random()*0.10)*ladder;/*uip-pitch*/
       gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
       gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
       oscillator.start(audioCtx.currentTime);
