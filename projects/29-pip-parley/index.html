@@ -31,6 +31,7 @@
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
+@media(prefers-reduced-motion:reduce){button:active,a:active{transform:none}}
 </style>
 </head>
 <body>
@@ -51,6 +52,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </div>
 <script>
 'use strict';
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 /* ===== LAYOUT CONSTANTS ===== */
 const CW=560, CH=640;
 const DICE=64, DGAP=24, DICE_OX=72, DICE_Y=56;
@@ -135,7 +137,7 @@ function rollDice(){
   for(let i=0;i<5;i++){ if(!G.held[i]) G.dice[i]=1+Math.floor(G.rng()*6); }
   G.rollsLeft--; G.rolledOnce=true;
   sfx.roll();
-  G.rollAnim=0.45; G.rollFlick=0; /*uip-dice: faces already committed above — the flicker is presentation only (Math.random, never G.rng)*/
+  G.rollAnim=RM?0:0.45; G.rollFlick=0; /*uip-dice: faces already committed above — the flicker is presentation only (Math.random, never G.rng); p1 — no tumble flicker under reduced motion*/
   const c=faceCounts(G.dice);
   for(let f=1;f<=6;f++){
     if(c[f]===5){
@@ -293,9 +295,10 @@ function draw(now){
   // dust motes drift behind the tabletop furniture (decor, Math.random-seeded look)
   for(let i=0;i<DUST.length;i++){
     const d=DUST[i];
-    const px=(((d.x+d.vx*now/1000)%CW)+CW)%CW;
-    const py=(((d.y+d.vy*now/1000)%CH)+CH)%CH;
-    const tw=0.5+0.5*Math.sin(now/800+d.ph);
+    const tt=RM?0:now; // p1 — dust motes hold still under reduced motion
+    const px=(((d.x+d.vx*tt/1000)%CW)+CW)%CW;
+    const py=(((d.y+d.vy*tt/1000)%CH)+CH)%CH;
+    const tw=0.5+0.5*Math.sin(tt/800+d.ph);
     ctx.fillStyle='rgba(255,244,214,'+(0.04+0.07*tw).toFixed(3)+')';
     ctx.beginPath(); ctx.arc(px,py,d.r,0,Math.PI*2); ctx.fill();
   }
