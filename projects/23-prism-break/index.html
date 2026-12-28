@@ -24,6 +24,12 @@ kbd{background:#1b2233;border:1px solid #34405c;border-radius:4px;padding:1px 6p
 canvas{background:#0d1220;border:1px solid #2a3a58;border-radius:6px;width:min(420px,96vw);height:auto;touch-action:none}
 ul.keys{list-style:none;padding:0;line-height:2.1}
 </style>
+<style data-uip="1">/* ui-juice-pass v1 — standard mobile UI polish (render-only) */
+*{-webkit-tap-highlight-color:transparent}
+canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{touch-action:manipulation}
+button:active,a:active{transform:scale(.96);transition:transform .05s ease}
+</style>
 </head>
 <body>
 <div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><button id="btnPause">Pause</button><b>PRISM BREAK</b><span style="flex:1"></span><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></div>
@@ -278,8 +284,13 @@ document.addEventListener("keyup",e=>{
 
 function cvX(e){const r=cv.getBoundingClientRect();return(e.clientX-r.left)*W/r.width}
 function movePadTo(x){pad.x=Math.max(0,Math.min(W-pad.w,x-pad.w/2))}
-cv.addEventListener("pointermove",e=>{if(curScreen!=="sPlay")return;movePadTo(cvX(e))});
-cv.addEventListener("pointerdown",e=>{if(curScreen!=="sPlay")return;e.preventDefault();movePadTo(cvX(e));if(state==="serve")launch()});
+let padDrag=false;
+cv.addEventListener("pointermove",e=>{if(curScreen!=="sPlay"||padDrag)return;movePadTo(cvX(e))});
+cv.addEventListener("pointerdown",e=>{if(curScreen!=="sPlay")return;e.preventDefault();padDrag=true;movePadTo(cvX(e));if(state==="serve")launch()});
+// drag keeps steering even when the pointer leaves the canvas (touch capture or mouse drag-out)
+window.addEventListener("pointermove",e=>{if(curScreen!=="sPlay"||!padDrag)return;movePadTo(cvX(e))});
+window.addEventListener("pointerup",()=>padDrag=false);
+window.addEventListener("pointercancel",()=>padDrag=false);
 
 // keep Space away from focused buttons
 document.querySelectorAll("button").forEach(b=>b.addEventListener("click",e=>e.currentTarget.blur()));

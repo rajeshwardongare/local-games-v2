@@ -1,0 +1,72 @@
+# UI standardization worklist (2026-12-28)
+
+Companion to `UI-STANDARD.md`. Evidence from a mechanical grep sweep of all 42
+games (Agent/Bash tooling was blocked this session, so the sweep is pattern-based;
+"missing" below means *not detected by pattern*, not proven absent by reading).
+
+## Batch 0 — done this round
+
+- `UI-STANDARD.md` written (the standard itself).
+- **23 Prism Break**: paddle drag now continues outside the canvas — drag-gated
+  window `pointermove` (`padDrag` flag), window-level `pointerup`/`pointercancel`
+  release, canvas hover path kept. Input-semantics fix, no physics/RNG touched.
+- `tools/ui-juice-pass.js` written (idempotent, marker-guarded) — covers:
+  - tap-highlight suppression (0/42 games had it — every mobile tap flashed)
+  - iOS canvas touch-callout off, `canvas{user-select:none}`
+  - `button{touch-action:manipulation}` (removes double-tap-zoom delay on mashing)
+  - button/anchor press feedback `:active{scale(.96)}` — **only in the 30 games
+    lacking any `:active` rule**; the 12 that have one (03,06,07,10,11,22,25,37,38,39,40,41) keep theirs.
+
+## Batch 1 — user-run (agent Bash blocked)
+
+1. `! node tools/ui-juice-pass.js` → expect "changed 42" first run, "changed 0" re-run.
+2. `! node tools/audit.js` → expect 0 broken / 0 warnings / 42 OK.
+3. Commit the batch (branch `worktree-ui-standardization-pass`), then merge decision.
+
+## Batch 2 — sound pitch variation (P-09), ~40 games
+
+Only **06 Rhythm Cache** and **20 Hook & Line** show any pitch randomization
+(`detune` appears in 0/42 files). Repeated identical oscillator sounds read as
+flat/dead — the cheapest feel upgrade in the collection. Per game: add ±5–10%
+random pitch per play inside the tone/SFX helper (audio-only hunks; RNG draws
+must NOT enter seeded-daily paths — use `Math.random`). Candidates: all games
+with a synthesized-SFX helper except 06/20 (verify each).
+
+## Batch 3 — pointerdown guard review (bug class, 20 candidates)
+
+Games with a `pointerdown` listener but no `tagName==='BUTTON'` guard:
+01, 02, 03, 05, 06, 08, 09, 13, 14, 16, 17, 22, 23, 24, 25, 26, 37, 39, 41, 42.
+Guard is only required where the handler sits on a **container that advances past
+menu/over screens** (would swallow button clicks); canvas drag handlers with
+`curScreen` guards are fine. Review each, fix only real swallow paths. (23 was
+reviewed this round: canvas-only handler, guarded by `curScreen!=="sPlay"` — clean.)
+
+## Batch 4 — UI easing & number feedback, 18 "static" games
+
+No CSS transition/keyframes/easing detected in: 01, 02, 03, 05, 08, 10, 13, 14,
+15, 17, 18, 20, 21, 22, 23, 24, 33, 34. Caveat: several are canvas games whose
+*gameplay* animation is JS-driven (01, 22, 24…) — what's missing is **UI-layer**
+easing: overlay fade/slide-in (250–500 ms), score/number pop on change, results
+screen settle. Per game add only what its DOM actually has.
+
+## Batch 5 — per-game juice priorities (genre-tiered, P-23)
+
+- **Action** (01,05,08,13,14,17,22,23,24,26,27,30,31,37,39): confirm every hit/
+  score/fail has ≥2 agreeing channels (visual+audio); add combo/streak pitch
+  ladder from 3rd success (cap +4 semitones); killing-blow feedback not cut by
+  the results swap.
+- **Board/dice** (09,29,33,34,35,42): staged resolution (~100 ms/item, biggest
+  last), turn-handoff banner, dice roll ease+settle. Presentation goals, not
+  control goals.
+- **Puzzle** (03,04,11,15,16,19,21,28): clear-cascade stagger, refused-move cue
+  (never silence), win-screen reward reveal.
+- **Idle/management** (10,12,20): number pops on currency changes, milestone
+  reward beats.
+- **Kids learning** (36,37,38,39,40,41): encouraging feedback on every correct
+  action; failure never punishing; flashes ≤3 Hz; meaning never sound-only
+  (40 Word Garden is speechSynthesis-only — visual channel must carry it).
+
+## Verification per batch (standard §5)
+
+`node tools/audit.js` clean → `git diff` hunk scan render-only → browser
+spot-check (title → play → results, 390px width) → PROGRESS.md paragraph.
