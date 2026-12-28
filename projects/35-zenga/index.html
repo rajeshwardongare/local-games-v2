@@ -13,6 +13,9 @@
   #home-btn .home-ic{font-size:1.4rem;line-height:1}
   @media(max-width:640px){#home-btn .home-tx{display:none}#home-btn{padding:8px 12px}}
   #home-btn:hover{color:#e0455a;}
+  /* c3 — mute pill (house pattern), stacked under the home pill; home is content-box (no box-sizing reset): 44 min-height + 16 padding = 60px tall, bottom edge y=68 → the 8px gap starts the pill at 76. ZENGA watermark owns bottom-right, best/wins top-right. */
+  #mute-btn{position:absolute;top:76px;left:10px;z-index:5;min-height:44px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;color:#9a98b0;background:#1a1a2c;border:1px solid #2a2a44;border-radius:8px;}
+  #mute-btn:hover{background:#7d6ff0;color:#fff;}
   .btn{position:absolute;z-index:5;background:#16162a;border:1px solid #7d6ff0;color:#e8e6f0;padding:10px 22px;min-height:44px;font-size:15px;cursor:pointer;border-radius:6px;}
   .btn:hover{background:#1a1a2c;border-color:#ffd24d;}
   #btn-1p{left:28.1%;top:63.2%;}
@@ -34,6 +37,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <body>
 <div id="wrap">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
+  <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
   <canvas id="cv" width="640" height="680"></canvas>
   <button class="btn" id="btn-1p">▶ 1 PLAYER</button>
   <button class="btn hidden" id="btn-2p">⚔ 2 PLAYER</button>
@@ -55,7 +59,13 @@ const WOBBLE_MAX=36; // NOTE (doc deviation F-004): ideas/35-zenga.md claims "wo
 const NAMES=['P1','P2'];
 /* ===== AUDIO (synthesized only) ===== */
 let AC=null;
+let muted=false;try{muted=localStorage.getItem("zg_sound")==="off";}catch(e){} // c3 — persisted mute (house pattern); gates every tone() call
+function syncSoundUI(){var b=document.getElementById("mute-btn");if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=muted?"off":"on";}
+function toggleSound(){muted=!muted;try{localStorage.setItem("zg_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
+document.getElementById("mute-btn").addEventListener("click",toggleSound);
+syncSoundUI();
 function tone(f,d,type,vol,slideTo){
+  if(muted)return;
   try{
     if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
     if(AC.state==="suspended")AC.resume();

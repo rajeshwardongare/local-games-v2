@@ -58,3 +58,17 @@ Experience-engine workflow-2 audit + haptics pass. Render-only changes (kids tie
 ## Reduced-motion pass (p6, 2026-12-29)
 - CSS-only: the four transition rules (home pill, level-select buttons, main buttons, answer buttons) snap under `prefers-reduced-motion:reduce`. DOM-based game — no canvas motion to gate; answer feedback is color/class-based.
 - Render-only: question generation, hint system, star scoring and level flow untouched.
+
+## Sound-controls pass (c3, 2026-12-29)
+Sound control added (no gameplay change): a fixed light-green mute pill
+(♪/🔇 + on/off) stacked under the home pill (top:64 left:12 — home is
+border-box, bottom edge y=56, + 8px gap), `z-index:1000`. DOM game with TWO
+sound outputs, so TWO gates: `if(muted)return;` at the top of the SFX IIFE's
+`tone()` (all chimes — click, correct, wrong) AND at the top of `speak()`
+(the speechSynthesis voice — questions and feedback). The stray
+`speechSynthesis.cancel()` stays ungated (cancel is silent), and `SFX.unlock()`
+still creates the context on Start tap (harmless when muted). State persists
+under `cg_sound` (guarded, house pattern) — a preference, not game state, so
+the m9 "no persistence by design" note (scores/progress) is unaffected.
+Haptics (`buzz`) stay independent of mute, per house precedent. No
+container-level pointerdown handler exists, so nothing can swallow the pill.

@@ -42,3 +42,15 @@ Experience-engine workflow-2 audit + haptics pass. Render-only changes:
 - Tower sway frozen under `prefers-reduced-motion:reduce` (`swayBase=0`; `G.sway` follows, so cellAt()'s hit area stays aligned with the drawn offset) — the HUD stability bar and wobble flashes carry the instability signal alone.
 - CSS media block: button press-scale transition snaps. Collapse tumble kept as end-of-run staging (it's what ends the game); pull-arc animation untouched (brief, single-block).
 - Render-only: grid geometry, hit-testing, stability model, phase machine and storage untouched.
+
+## Sound-controls pass (c3, 2026-12-29)
+Sound control added (no gameplay/render change): a mute pill (♪/🔇 + on/off)
+stacks under the home pill — top-left, because the ZENGA watermark owns
+bottom-right and best/wins own top-right; the pill starts at y=76 (home is
+content-box here — no `box-sizing` reset — so it's 44px min-height + 16px
+padding = 60px tall, bottom edge y=68, plus the 8px house gap). State
+persists under `zg_sound` (guarded, house pattern). The multi-line `tone()`
+gets the single `if(muted)return;` gate after its signature — every sfx
+(pull, place, warn, fall, win arpeggio) routes through it. Haptics (`buzz`)
+stay independent of mute, per house precedent. The container `pointerdown`
+already guards BUTTON targets, so the pill can't be swallowed by tap-to-start.

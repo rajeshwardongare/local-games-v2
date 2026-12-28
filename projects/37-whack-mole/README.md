@@ -49,3 +49,17 @@ See [`ideas/37-whack-mole.md`](../../ideas/37-whack-mole.md) for complete game d
 - **Skills**: Hand-eye coordination, decision making, reaction time
 - **Scope**: Medium
 - **Verification**: headless-tested (full-round sim, all 5 mole types, combo multiplier, spawn bounds); browser playtest pending
+
+## Sound-controls pass (c3, 2026-12-29)
+Sound control added (no gameplay/render change): a fixed light-theme mute pill
+(♪/🔇 + on/off) stacked under the home pill (top:64 left:12 — home is
+border-box, bottom edge y=56, + 8px gap), `z-index:1000` above the z-900
+overlays so it works on menu/results/pause screens too; pause-btn owns
+top-right during play and the rotate hint is bottom-center, so under-home is
+the only clear slot. State persists under `wm_sound` (guarded, house
+pattern — matching the existing `wm_best_` prefix). Every sound routes through
+the single `playSound(type)` choke point (one `createOscillator`, no speech),
+so one `if(muted)return;` gate at its top covers all cues including the
+combo pitch ladder. Haptics (`buzz`) stay independent of mute, per house
+precedent. No container-level pointerdown handler exists, so nothing can
+swallow the pill.
