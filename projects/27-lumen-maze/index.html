@@ -73,7 +73,7 @@ function tone(freq,dur,type,vol,slideTo){ const a=audio(); if(!a) return; try{ c
 const sfx={
   dot(){ tone(560,0.05,'square',0.10); },
   flare(){ tone(300,0.25,'sawtooth',0.12,900); },
-  hunt(){ tone(880,0.08,'triangle',0.12); tone(1320,0.10,'triangle',0.10); },
+  hunt(){ const L=Math.pow(2,(Math.max(Math.min(G.chain,3),1)-1)/12); tone(880*L,0.08,'triangle',0.12); tone(1320*L,0.10,'triangle',0.10); }, /*uip-ladder: P-09/P-11 chain ladder — consecutive wraiths on one flare climb +1 semitone/step (chain caps at 3), resets with the chain*/
   hit(){ tone(320,0.40,'sawtooth',0.16,70); },
   clear(){ tone(520,0.10,'triangle',0.13); setTimeout(function(){ tone(660,0.10,'triangle',0.13); },110); setTimeout(function(){ tone(880,0.16,'triangle',0.13); },220); },
   over(){ tone(400,0.50,'sawtooth',0.15,60); },
