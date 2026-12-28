@@ -15,6 +15,9 @@ tools/audit.js                # Static audit: vm.Script-parses every game's <scr
                               #   resolves launcher hrefs, flags unlinked projects.
                               #   User-run via `! node tools/audit.js` (agent Bash usually blocked);
                               #   CI gate: static.yml runs it before every Pages deploy (f1)
+tools/clean-worktrees.sh      # Post-session worktree cleanup: prune stale registrations,
+                              #   delete .claude/worktrees/* folders, -D leftover worktree-*
+                              #   branches. Dry-run default; --run executes. User-run via `!`
 ideas/                        # Design docs — one per game (#26's doc is retroactive;
                               #   integration noted in ideas/README.md)
   README.md                   # Idea catalog with scope estimates
