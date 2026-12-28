@@ -34,8 +34,22 @@ You vs the clock and your own ghost, forever.
 - Countdown 3-2-1-GO before each race; SFX minimal (`nd_sound`).
 
 ## Ideas if extended
-Engine hum pitched to speed, brake-zone hints, online-shareable ghost
-codes (already compact enough to paste).
+Brake-zone hints, online-shareable ghost codes (already compact enough
+to paste).
+
+## Juice round — batch 6 (2026-12-28)
+Render/audio-only feedback pass (experience-engine audit of games 01–05);
+physics, spline geometry, lap/ghost logic, RNG order, input and storage keys
+untouched; all decorative randomness is `Math.random`-only.
+- **Live delta HUD:** `Δ` readout between best and ghost — green when the
+  estimate is ahead of best-lap pace, magenta behind; estimated from current
+  progress × best time, so it reads as pace, not a lie.
+- **Engine hum:** persistent oscillator (saw → lowpass) pitched/gained to
+  speed, silenced on pause, menu and tab-hide (`visibilitychange`).
+- **Lap toasts:** `NEW BEST` (gold + two-note chime) or `+x.xxx vs best`
+  (green <3 s, amber beyond) fading up over the track.
+- **Drift dust/tyre smoke:** capped particle pool spawned off-road or under
+  big lateral slip while moving.
 
 ## Visuals
 Pseudo-3D look (2026-12-27 wave): deep gradient backdrop with a faint neon

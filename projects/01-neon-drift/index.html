@@ -37,6 +37,9 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #menu:not(.hidden),#game:not(.hidden){animation:uipFadeIn .28s ease}
 </style>
+<style data-uip-b6="1">/* ui batch 6 — first-five feel pass (render-only): live delta colors */
+#hDeltaWrap.ahead{color:var(--cy)} #hDeltaWrap.behind{color:var(--mg)}
+</style>
 </head>
 <body>
 <h1>NEON DRIFT</h1>
@@ -62,6 +65,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <section id="game" class="hidden">
   <div id="hud"><span class="cy">lap <span id="hLap">0.000</span></span>
     <span>best <span id="hBest">—</span></span>
+    <span id="hDeltaWrap">Δ <span id="hDelta">—</span></span>
     <span class="mg">ghost <span id="hGhost">—</span></span>
     <span>spd <span id="hSpd">0</span></span></div>
   <canvas id="cv" width="800" height="520"></canvas>
@@ -113,6 +117,9 @@ TRACKS.forEach(t=>{t.built=buildTrack(t.cp);
   try{const g=JSON.parse(localStorage.getItem("nd_ghost_"+t.name)||"null");t.ghost=(g&&typeof g==="object")?g:null;}catch(e){t.ghost=null;}});
 
 let R=null,curTrack=0,paused=false;
+// b6 (render-only feel pass): dust/smoke particles, lap toast, reduced-motion flag — decor randomness is Math.random only
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+let dust=[],lapToast=null;
 function newRace(ti){
   curTrack=ti;const tr=TRACKS[ti];
   const p=tr.built.pts[0],tg=tr.built.tang[0];
@@ -120,6 +127,7 @@ function newRace(ti){
      idx:0,prog:0,phase:"count",t:0,lapStart:0,lapSamples:[],recT:0,
      trail:[],offroad:false,cpCount:Math.max(4,Math.round(tr.built.N/12))};
   paused=false;
+  dust=[];lapToast=null; // b6
 }
 
 // ---------- input ----------
@@ -151,6 +159,8 @@ const hbBtn=document.getElementById("btnHb");
 hbBtn.addEventListener("pointerdown",e=>{e.preventDefault();keys[" "]=true});
 function hbEnd(){keys[" "]=false}
 addEventListener("pointerup",hbEnd);addEventListener("pointercancel",hbEnd);
+// b6: rAF stops on a hidden tab — silence the engine hum so it never drones in the background
+document.addEventListener("visibilitychange",()=>{if(document.hidden)SFX.engineOff();});
 
 // ---------- update ----------
 function nearestIdx(c){
@@ -192,16 +202,30 @@ function update(dt){
   // drift trail
   if(Math.abs(vl)>55){R.trail.push([c.x-nsa*6,c.y-nca*6,c.x+nsa*6,c.y+nca*6]);
     if(R.trail.length>240)R.trail.shift();}
+  // b6: off-road dust + drift smoke (decor only — Math.random, capped; physics untouched)
+  if(!RM&&R.phase==="run"){
+    const spd0=Math.hypot(c.vx,c.vy);
+    if(R.offroad&&spd0>60)for(let i=0;i<2;i++)dust.push({x:c.x+(Math.random()*12-6),y:c.y+(Math.random()*12-6),vx:-c.vx*.12+(Math.random()*36-18),vy:-c.vy*.12+(Math.random()*36-18),age:0,life:.4+Math.random()*.3,r:2+Math.random()*3,c:"190,160,100"});
+    else if(Math.abs(vl)>130&&spd0>120)for(let i=0;i<2;i++)dust.push({x:c.x-nsa*(Math.random()<.5?6:-6),y:c.y-nca*(Math.random()<.5?6:-6),vx:Math.random()*30-15,vy:Math.random()*30-15,age:0,life:.35+Math.random()*.25,r:2.5+Math.random()*3,c:"150,165,190"});
+    if(dust.length>70)dust.splice(0,dust.length-70);
+  }
+  for(const d of dust){d.age+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;}
+  dust=dust.filter(d=>d.age<d.life);
   // lap line crossing
   if(R.prog>=R.N){
     const lapT=R.t-R.lapStart;
     R.lapSamples.push([lapT,c.x,c.y,c.a]);
     if(lapT>0.5){
-      const tr=R.tr;
-      if(!tr.best||lapT<tr.best){
+      const tr=R.tr,prev=tr.best; // b6: capture prior best for the toast (storage logic untouched)
+      if(!prev||lapT<prev){
         tr.best=lapT;tr.ghost={lap:lapT,s:R.lapSamples.map(s=>[+s[0].toFixed(3),Math.round(s[1]),Math.round(s[2]),+s[3].toFixed(3)])};
         try{localStorage.setItem("nd_best_"+tr.name,tr.best);
         localStorage.setItem("nd_ghost_"+tr.name,JSON.stringify(tr.ghost));}catch(e){}
+        lapToast={text:"NEW BEST  "+fmt(lapT),col:"#e2c14c",t0:performance.now()};
+        SFX.newBest();
+      }else{
+        const dlt=lapT-prev;
+        lapToast={text:(dlt>=0?"+":"-")+fmt(Math.abs(dlt))+" vs best",col:dlt<3?"#7ddf9a":"#f0a53c",t0:performance.now()};
       }
     }
     R.lapStart=R.t;R.prog-=R.N;R.lapSamples=[[0,c.x,c.y,c.a]];R.recT=R.t;
@@ -280,6 +304,10 @@ function render(){
   // skid trail
   for(const s of R.trail){ctx.strokeStyle="rgba(120,140,170,.35)";ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.stroke();}
+  // b6: dust / smoke particles (decor)
+  for(const d of dust){const u=d.age/d.life;
+    ctx.fillStyle="rgba("+d.c+","+(0.45*(1-u)).toFixed(3)+")";
+    ctx.beginPath();ctx.arc(d.x,d.y,d.r*(1+u*1.5),0,7);ctx.fill();}
   // ghost
   const gp=ghostPos(R.phase==="count"?0:R.t-R.lapStart);
   if(gp&&R.phase!=="count")drawCar(gp[0],gp[1],gp[2],"#e05a8a",0.45,false);
@@ -295,6 +323,13 @@ function render(){
     ctx.fillStyle="#dfe7f2";ctx.fillText("PAUSED",W/2,H/2);}
   if(R.offroad&&R.phase==="run"){ctx.fillStyle="#f0a53c";ctx.font="700 13px system-ui";
     ctx.fillText("OFF ROAD",W/2,26);}
+  // b6: lap toast — NEW BEST / delta vs best (fades upward)
+  if(lapToast){const age=(performance.now()-lapToast.t0)/1000;
+    if(age>1.8)lapToast=null;
+    else{ctx.save();ctx.globalAlpha=Math.min(1,(1.8-age)/0.4);
+      ctx.font="700 17px system-ui";ctx.textAlign="center";
+      ctx.shadowColor="rgba(0,0,0,.85)";ctx.shadowBlur=5;
+      ctx.fillStyle=lapToast.col;ctx.fillText(lapToast.text,W/2,H-52-age*14);ctx.restore();}}
 }
 
 // ---------- sound ----------
@@ -304,10 +339,27 @@ const SFX=(()=>{let ac=null,on=true;
     const o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/
     g.gain.setValueAtTime(v||.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
     o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+  // b6: continuous engine hum — ONE persistent oscillator on the shared context (never
+  // per-sound contexts), pitch+gain follow speed; gain ramps to 0 on mute/pause/menu/tab-hide.
+  let engOsc=null,engFilt=null,engGain=null;
+  function engineSet(spd,thr){
+    if(!on){if(engGain)try{engGain.gain.setTargetAtTime(0,ac.currentTime,.05);}catch(e){}return;}
+    try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
+      if(!engOsc){engOsc=ac.createOscillator();engFilt=ac.createBiquadFilter();engGain=ac.createGain();
+        engOsc.type="sawtooth";engFilt.type="lowpass";engFilt.frequency.value=800;engGain.gain.value=0;
+        engOsc.connect(engFilt);engFilt.connect(engGain);engGain.connect(ac.destination);engOsc.start();}
+      const s=Math.min(340,Math.abs(spd)),tm=ac.currentTime;
+      engOsc.frequency.setTargetAtTime(50+s*.42,tm,.08);
+      engFilt.frequency.setTargetAtTime(420+s*3,tm,.08);
+      engGain.gain.setTargetAtTime(.010+Math.min(1,s/300)*.028+(thr?.006:0),tm,.1);}catch(e){}
+  }
+  function engineOff(){if(engGain&&ac)try{engGain.gain.setTargetAtTime(0,ac.currentTime,.06);}catch(e){}}
   return {toggle(){on=!on;try{localStorage.setItem("nd_sound",on?"on":"off")}catch(e){}return on;},isOn:()=>on,
     // create/resume the context inside a user gesture — iOS keeps it suspended otherwise
     unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();}catch(e){}},
-    go(){b(880,.25,"sine",.1);},chime(){[784,1047].forEach((f,i)=>setTimeout(()=>b(f,.2,"sine",.09),i*120));}};
+    go(){b(880,.25,"sine",.1);},chime(){[784,1047].forEach((f,i)=>setTimeout(()=>b(f,.2,"sine",.09),i*120));},
+    newBest(){[1047,1318].forEach((f,i)=>setTimeout(()=>b(f,.18,"sine",.07),120+i*110));},
+    engineSet,engineOff};
 })();
 
 // ---------- screens ----------
@@ -349,7 +401,16 @@ function frame(now){
     document.getElementById("hBest").textContent=fmt(R.tr.best);
     document.getElementById("hGhost").textContent=R.tr.ghost?fmt(R.tr.ghost.lap):"—";
     document.getElementById("hSpd").textContent=Math.round(Math.hypot(R.car.vx,R.car.vy));
-  }
+    // b6: live delta vs best pace (estimate: lap time - best*progress; display-only)
+    const dw=document.getElementById("hDeltaWrap"),dl=document.getElementById("hDelta");
+    if(R.phase==="run"&&!paused&&R.tr.best){
+      const est=(R.t-R.lapStart)-R.tr.best*(R.prog/R.N);
+      dl.textContent=(est>=0?"+":"-")+Math.abs(est).toFixed(2);
+      dw.classList.toggle("behind",est>0);dw.classList.toggle("ahead",est<0);
+    }else if(R.phase==="count"){dl.textContent="—";dw.classList.remove("ahead","behind");}
+    // b6: engine hum follows speed; silence on pause / leaving the game
+    if(paused)SFX.engineOff();else SFX.engineSet(Math.hypot(R.car.vx,R.car.vy),up());
+  }else SFX.engineOff();
   requestAnimationFrame(frame);
 }
 renderMenu();show("menu");

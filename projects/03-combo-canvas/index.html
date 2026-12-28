@@ -43,6 +43,12 @@ button{touch-action:manipulation}
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
 </style>
+<style data-uip-b6="1">/* b6 — staggered star ceremony + perfect title (render-only) */
+@keyframes b6StarPop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.4)}100%{transform:scale(1);opacity:1}}
+#ovStars span{display:inline-block;animation:b6StarPop .5s cubic-bezier(.2,1.5,.4,1) both}
+#ovTitle.b6perfect{color:var(--teal)}
+@media(prefers-reduced-motion:reduce){#ovStars span{animation:none}}
+</style>
 </head>
 <body>
 <h1>COMBO <span>CANVAS</span></h1>
@@ -121,6 +127,8 @@ function genLevel(i){
 
 // ---------- state ----------
 let lvl=0, def=null, own=null, path=[], drawing=false, preview=new Set(), strokes=0, captured=0;
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+let capAnim=[],capT0=0,sparks=[],capLoopId=0,capLast=0; // b6 capture stagger (render-only)
 let stars=Array(LEVEL_COUNT).fill(0);
 try{const p=JSON.parse(localStorage.getItem("cc_stars"));if(Array.isArray(p))stars=Array(LEVEL_COUNT).fill(0).map((_,i)=>+p[i]||0);}catch(e){}
 
@@ -132,6 +140,7 @@ function loadLevel(i){
     own.set(k, def.obs.has(k)?"o" : (r===def.home.r&&c===def.home.c)?"h":"e");
   }
   path=[];drawing=false;preview.clear();strokes=0;captured=0;
+  capAnim=[];sparks=[]; // b6
   render();
 }
 
@@ -180,11 +189,18 @@ function render(){
   const halo=ctx.createRadialGradient(size/2,size*0.42,size*0.08,size/2,size/2,size*0.78);
   halo.addColorStop(0,"rgba(255,255,255,.5)");halo.addColorStop(1,"rgba(255,255,255,0)");
   ctx.fillStyle=halo;ctx.fillRect(0,0,size,size);
+  const cnow=performance.now(),aMap=new Map(capAnim.map(q=>[q.k,q])); // b6
   for(let r=0;r<n;r++)for(let c=0;c<n;c++){
     const k=r+","+c,v=own.get(k),x=c*s+3,y=r*s+3,w=s-6,rad=8;
-    const f=TILE_FACES[v]||TILE_FACES._;
+    // b6: capture stagger — tile keeps its old enemy face until its flip moment, then pops
+    let face=v,pop=1;const a=aMap.get(k);
+    if(a&&!RM){const age=cnow-capT0;
+      if(age<a.delay)face="e";
+      else if(age<a.delay+180)pop=1+0.22*(1-(age-a.delay)/180);}
+    const f=TILE_FACES[face]||TILE_FACES._;
+    if(pop!==1){const ccx=x+w/2,ccy=y+w/2;ctx.save();ctx.translate(ccx,ccy);ctx.scale(pop,pop);ctx.translate(-ccx,-ccy);}
     // drop shadow (colored tiles cast a bit stronger than empties)
-    ctx.fillStyle=v==="_"?"rgba(34,32,29,.07)":"rgba(34,32,29,.14)";
+    ctx.fillStyle=face==="_"?"rgba(34,32,29,.07)":"rgba(34,32,29,.14)";
     ctx.beginPath();ctx.roundRect(x+1.5,y+TILE_D+2.5,w,w,rad);ctx.fill();
     // extruded bottom edge (dark side face peeking below the front face)
     ctx.fillStyle=f.side;
@@ -197,6 +213,7 @@ function render(){
     // bottom seam shade (separates stacked tiles)
     ctx.fillStyle="rgba(0,0,0,.14)";
     ctx.fillRect(x+6,y+w-2,w-12,2);
+    if(pop!==1)ctx.restore(); // b6
     if(preview.has(k)){ // live enclosure preview: teal wash + glow
       ctx.save();
       ctx.fillStyle="rgba(61,139,123,.45)";
@@ -232,6 +249,28 @@ function render(){
   const vg=ctx.createRadialGradient(size/2,size/2,size*0.46,size/2,size/2,size*0.74);
   vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(74,63,42,.13)");
   ctx.fillStyle=vg;ctx.fillRect(0,0,size,size);
+  // b6 flip sparks (decorative — Math.random spawn, capped, lives in the temp capLoop)
+  for(const p of sparks){const a2=1-(cnow-p.t0)/(p.life*1000);if(a2<=0)continue;
+    ctx.fillStyle="rgba(61,139,123,"+(a2*.8).toFixed(3)+")";
+    ctx.beginPath();ctx.arc(p.x,p.y,2,0,7);ctx.fill();}
+}
+// b6 — capture stagger replay: temporary rAF loop, runs ONLY while anim/sparks are alive.
+// State was already committed in pointerup; this loop only defers the visual flip + pop.
+function spawnSparks(a){
+  const s2=Math.min(cv.width,cv.height)/def.n,X=a.c*s2+s2/2,Y=a.r*s2+s2/2;
+  for(let i=0;i<5&&sparks.length<120;i++){const an=Math.random()*7,sp=30+Math.random()*70;
+    sparks.push({x:X,y:Y,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp-20,t0:performance.now(),life:.3+Math.random()*.2});}
+}
+function capLoop(){
+  const now=performance.now(),dts=Math.min(.05,(now-capLast)/1000);capLast=now;
+  let alive=false;
+  for(const a of capAnim){const age=now-capT0;
+    if(age>=a.delay&&!a.fired){a.fired=true;spawnSparks(a);}
+    if(age<a.delay+400)alive=true;}
+  for(const p of sparks){p.x+=p.vx*dts;p.y+=p.vy*dts;p.vy+=160*dts;}
+  sparks=sparks.filter(p=>now-p.t0<p.life*1000);
+  if(alive||sparks.length){render();requestAnimationFrame(capLoop);}
+  else{capAnim=[];capLoopId=0;render();}
 }
 
 // ---------- input ----------
@@ -277,10 +316,17 @@ window.addEventListener("pointerup",()=>{
   if(!drawing)return;
   drawing=false;
   if(path.length>=3&&preview.size){
+    const startR=path[0].r,startC=path[0].c; // b6: stagger origin (stroke start)
     for(const k of preview)own.set(k,"p");
     captured+=preview.size;
     strokes++;
     SFX.fill(preview.size);
+    if(!RM){ // b6 capture stagger — state already committed above; this only defers the visual flip
+      capAnim=[];capT0=performance.now();capLast=capT0;
+      for(const k of preview){const [rr,cc]=k.split(",").map(Number);
+        capAnim.push({k,r:rr,c:cc,delay:Math.min(420,(Math.abs(rr-startR)+Math.abs(cc-startC))*35),fired:false});}
+      if(!capLoopId)capLoopId=requestAnimationFrame(capLoop);
+    }
     if(captured>=def.total){ finishLevel(); }
   }
   path=[];preview.clear();render();updateBar();
@@ -299,8 +345,12 @@ function finishLevel(){
   stars[lvl]=Math.max(stars[lvl],s);
   try{localStorage.setItem("cc_stars",JSON.stringify(stars));}catch(e){}
   SFX.win();
-  document.getElementById("ovTitle").textContent="Level "+(lvl+1)+" cleared";
-  document.getElementById("ovStars").textContent="★".repeat(s)+"☆".repeat(3-s);
+  const perfect=strokes<=def.par; // b6
+  const tEl=document.getElementById("ovTitle");
+  tEl.textContent=(perfect?"PERFECT · ":"")+"Level "+(lvl+1)+" cleared";
+  tEl.classList.toggle("b6perfect",perfect);
+  const stEl=document.getElementById("ovStars");stEl.textContent=""; // b6 staggered star pop
+  for(let i=0;i<3;i++){const sp=document.createElement("span");sp.textContent=i<s?"★":"☆";sp.style.animationDelay=(i*.18)+"s";stEl.appendChild(sp);}
   document.getElementById("ovInfo").textContent=strokes+" stroke"+(strokes===1?"":"s")+" · par "+def.par;
   document.getElementById("ovNext").style.display=lvl<LEVEL_COUNT-1?"":"none";
   document.getElementById("overlay").classList.remove("hidden");

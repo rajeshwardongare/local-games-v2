@@ -40,6 +40,11 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
 </style>
+<style data-uip-b6="1">/* b6 — deny cue shake on the energy readout (render-only) */
+@keyframes b6Shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+#hEnergy.deny{animation:b6Shake .3s ease;display:inline-block;color:var(--red)}
+@media(prefers-reduced-motion:reduce){#hEnergy.deny{animation:none}}
+</style>
 </head>
 <body>
 <h1>CELL ARENA</h1>
@@ -67,7 +72,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 
 <section id="game" class="hidden">
   <div id="hud"><span class="g">● you <span id="hMine">0</span></span><span class="r">● foe <span id="hTheirs">0</span></span>
-    <span>⚡ <span id="hEnergy">0</span></span><span id="hTick"></span></div>
+    <span>⚡ <span id="hEnergy">0</span></span><span class="r">⚡ foe <span id="hAi">0</span></span><span id="hTick"></span></div>
   <div id="tray"></div>
   <canvas id="cv" width="640" height="352"></canvas>
   <div id="hint">⟳ Rotate = rotate (or R key) · patterns may only be dropped in your half</div>
@@ -103,9 +108,11 @@ function rotCells(cells){ // rotate 90deg CW then normalize to positive
 let wins=0,losses=0;try{wins=+(localStorage.getItem("ca_wins")||0);losses=+(localStorage.getItem("ca_losses")||0);}catch(e){}
 
 let G=null,selPat=null,rot=0,hover=null,paused=false,speed=1;
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+let denyT=0; // b6 deny-cue throttle
 function newGame(diff){
   G={grid:new Uint8Array(COLS*ROWS),diff,tick:0,acc:0,
-     energy:8,aiEnergy:6,over:false};
+     energy:8,aiEnergy:6,over:false,fx:[]}; // fx: b6 birth/death particles (render-only)
   place(PATTERNS.block.cells,2,ROWS/2|0,1);
   place(PATTERNS.block.cells,COLS-5,ROWS/2|0,2); // seed both sides so tick-1 isn't "extinction"
   rot=0;paused=false;
@@ -130,6 +137,12 @@ function step(){
     const v=g[y*COLS+x],n=count(g,x,y);
     if(v)ng[y*COLS+x]=(n===2||n===3)?v:0;
     else if(n===3)ng[y*COLS+x]=birthColor(g,x,y);
+  }
+  if(!RM){ // b6 birth/death fx from the grid diff — decorative only, capped at 300
+    for(let i=0;i<g.length&&G.fx.length<300;i++){
+      if(!g[i]&&ng[i])G.fx.push({x:i%COLS,y:(i/COLS)|0,v:ng[i],birth:true,t0:performance.now()});
+      else if(g[i]&&!ng[i])G.fx.push({x:i%COLS,y:(i/COLS)|0,v:g[i],birth:false,t0:performance.now()});
+    }
   }
   G.grid=ng;
 }
@@ -259,6 +272,19 @@ function render(){
     ctx.fillStyle=ok?"rgba(57,168,106,.55)":"rgba(208,85,85,.5)";
     for(const [dy,dx] of r)ctx.fillRect((hover.x+dx)*CS+1,(hover.y+dy)*CS+1,CS-2,CS-2);
   }
+  // b6 birth/death fx (render-only; capped at 300 in step, 300ms life)
+  if(G.fx.length){
+    const fn=performance.now();
+    G.fx=G.fx.filter(f=>fn-f.t0<300);
+    for(const f of G.fx){
+      const p=(fn-f.t0)/300,x0=f.x*CS,y0=f.y*CS;
+      ctx.save();ctx.globalAlpha=(1-p)*(f.birth?.55:.4);
+      if(f.birth){const s2=CS*(0.6+p*1.2);ctx.strokeStyle=TEAM[f.v].top;ctx.lineWidth=2; // expanding ring
+        ctx.strokeRect(x0+CS/2-s2/2,y0+CS/2-s2/2,s2,s2);}
+      else{ctx.fillStyle=TEAM[f.v].front;ctx.fillRect(x0+1,y0+1,CS-2,CS-2);} // fading square
+      ctx.restore();
+    }
+  }
   // vignette for focus
   if(!vigGrad){vigGrad=ctx.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.8);
     vigGrad.addColorStop(0,"rgba(0,0,0,0)");vigGrad.addColorStop(1,"rgba(0,0,0,.34)");}
@@ -280,6 +306,11 @@ cv.addEventListener("click",e=>{
   const def=PATTERNS[selPat],r=rotated();
   if(G.energy>=def.cost&&canPlace(r,hover.x,hover.y,true)){
     place(r,hover.x,hover.y,1);G.energy-=def.cost;SFX.drop(1);
+  }else{ // b6 deny cue: say WHY nothing happened — shake the energy readout + soft blip (350ms throttle)
+    const dn=performance.now();
+    if(dn-denyT>350){denyT=dn;SFX.deny();
+      const h=document.getElementById("hEnergy");h.classList.add("deny");
+      setTimeout(()=>h.classList.remove("deny"),350);}
   }
 });
 document.getElementById("btnRot").addEventListener("click",()=>{
@@ -315,6 +346,7 @@ const SFX=(()=>{let ac=null,on=true;try{on=localStorage.getItem("ca_sound")!=="o
     o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
   return {toggle(){on=!on;try{localStorage.setItem("ca_sound",on?"on":"off");}catch(e){}return on;},isOn:()=>on,
     drop(side){b(side===1?440:260,.08,"triangle",.06);},
+    deny(){b(170,.09,"square",.05);}, // b6 soft refusal blip
     win(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>b(f,.3,"sine",.1),i*130));},
     lose(){[392,311,233].forEach((f,i)=>setTimeout(()=>b(f,.35,"triangle",.09),i*170));}};
 })();
@@ -340,6 +372,7 @@ function frame(now){
     document.getElementById("hMine").textContent=a;
     document.getElementById("hTheirs").textContent=b;
     document.getElementById("hEnergy").textContent=Math.floor(G.energy);
+    document.getElementById("hAi").textContent=Math.floor(G.aiEnergy); // b6 AI energy made visible
     document.getElementById("hTick").textContent="tick "+G.tick+"/"+TICK_LIMIT;
   }
   requestAnimationFrame(frame);

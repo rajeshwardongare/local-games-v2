@@ -39,6 +39,13 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
 </style>
+<style data-uip-b6="1">/* ui batch 6 — first-five feel pass (render-only): low-resource escalation + depth pop */
+@keyframes b6MeterPulse{50%{filter:brightness(1.8)}}
+.meter.low i b{animation:b6MeterPulse .8s ease-in-out infinite}
+@keyframes b6Pop{40%{transform:scale(1.4)}}
+#hDepth.b6pop{display:inline-block;animation:b6Pop .32s ease}
+@media(prefers-reduced-motion:reduce){.meter.low i b,#hDepth.b6pop{animation:none}.meter.low i b{filter:brightness(1.5)}}
+</style>
 </head>
 <body>
 <h1>DEEP ASCENT</h1>
@@ -96,6 +103,9 @@ function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;
   return((t^t>>>14)>>>0)/4294967296;};}
 let best=0;try{best=+(localStorage.getItem("da_best")||0)||0;}catch(e){}
 let G=null,seedStr="",rngBase=0;
+// b6 (render-only): hit shake / flash timers, decayed in the frame loop; RM gates all motion
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+let shakeT=0,hitFlashT=0;
 
 function bandRng(band){return mulberry((rngBase^(band*0x9E3779B1))>>>0);}
 // walls: smooth deterministic functions of world depth y (m -> px*10)
@@ -121,8 +131,10 @@ function newRun(daily){
   seedStr=daily?("da-"+new Date().toISOString().slice(0,10)):("da-"+Math.floor(Math.random()*1e9));
   rngBase=hashStr(seedStr)%100000;
   G={x:W/2,y:20,vx:0,vy:0,o2:100,hull:100,lampB:100,lamp:true,
-     dead:false,depth:0,hitCd:0,bubbles:[],msg:"",msgT:0};
+     dead:false,depth:0,hitCd:0,bubbles:[],msg:"",msgT:0,
+     o2Warn:false,hullWarn:false,nextMile:100,alarmT:0,milePopT:0,deadAt:0}; // b6 feedback-only fields
   bandCache={};paused=false; // fresh trench, fresh item flags
+  shakeT=0;hitFlashT=0; // b6 render-only timers
 }
 let paused=false;
 
@@ -161,6 +173,14 @@ function update(dt){
   // o2 & lamp
   G.o2-=1.8*dt;
   if(G.lamp){G.lampB-=5*dt;if(G.lampB<=0){G.lampB=0;G.lamp=false;toast("battery dead");}}
+  // b6: low-resource escalation (feedback only — drain rates untouched) + depth milestones
+  if(G.o2<25&&!G.o2Warn){G.o2Warn=true;toast("OXYGEN LOW");SFX.warn();}
+  if(G.o2>32)G.o2Warn=false;
+  if(G.hull<25&&!G.hullWarn){G.hullWarn=true;toast("HULL CRITICAL");SFX.warn();}
+  if(G.hull>32)G.hullWarn=false;
+  G.alarmT=Math.max(0,G.alarmT-dt);
+  if((G.o2<25||G.hull<25)&&G.alarmT<=0){G.alarmT=1.5;SFX.warn();}
+  if(G.depth>=G.nextMile){toast(G.nextMile+" m");SFX.mile();G.milePopT=performance.now();G.nextMile+=100;}
   // walls
   const [xl,xr]=wallXs(G.y);
   G.hitCd=Math.max(0,G.hitCd-dt);
@@ -186,6 +206,7 @@ function update(dt){
         const nx=dx/(d||1),ny=dy/(d||1);
         G.x=it.x+nx*(it.r+R);G.y=it.y+ny*(it.r+R);
         G.vx=nx*120;G.vy=ny*120;G.hitCd=0.5;G.hull-=14;SFX.crunch();
+        shakeT=.22;hitFlashT=.18; // b6 render-only impact feedback
       }
     }
   }
@@ -200,12 +221,13 @@ function update(dt){
 function scrape(){if(G.hitCd<=0){G.hull-=2.5;G.hitCd=0.25;}}
 function toast(m){G.msg=m;G.msgT=1.2;}
 function die(why){
-  G.dead=true;
+  G.dead=true;G.deadAt=performance.now(); // b6: fade-to-black beat runs first
   const d=Math.floor(G.depth);
   if(d>best){best=d;try{localStorage.setItem("da_best",best);}catch(e){}}
   document.getElementById("ovTitle").textContent=why;
   document.getElementById("ovInfo").textContent="reached "+d+" m · deepest "+best+" m";
-  document.getElementById("overlay").classList.remove("hidden");
+  // b6: guarded delay — Menu during the fade nulls G, so the card never lands on the menu
+  setTimeout(()=>{if(G&&G.dead)document.getElementById("overlay").classList.remove("hidden");},700);
   SFX.lose();
 }
 
@@ -277,13 +299,18 @@ function drawDrift(list,t,camY,lo,hi,front){
 function render(){
   if(!fx)fxInit();
   const t=performance.now(),camY=G.y-H/2,dy=H/2;
+  // b6: impact shake (trauma-squared, ≤0.22 s, zero under reduced motion); full-screen
+  // fills below overdraw by 8 px so the translate never exposes stale edge pixels
+  let shx=0,shy=0;
+  if(shakeT>0&&!RM){const k=shakeT/.22;shx=(Math.random()*2-1)*6*k*k;shy=(Math.random()*2-1)*6*k*k;}
+  ctx.save();ctx.translate(shx,shy);
   const dk=Math.min(1,G.depth/600); // depth grade: 0 = surface water, 1 = abyssal
   // water column: vertical gradient, hue shifts indigo → violet with depth
   const wg=ctx.createLinearGradient(0,0,0,H);
   wg.addColorStop(0,rgba(grade(PAL.waterTop,dk),1));
   wg.addColorStop(0.55,rgba(grade(PAL.waterMid,dk),1));
   wg.addColorStop(1,rgba(grade(PAL.waterBot,dk),1));
-  ctx.fillStyle=wg;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=wg;ctx.fillRect(-8,-8,W+16,H+16);
   // surface light shafts: gentle sway, fade out entirely by ~260 m
   const sf=Math.max(0,1-G.depth/260);
   if(sf>0.02){
@@ -403,18 +430,24 @@ function render(){
   const pc=grade(PAL.punch,dk);
   const grd=ctx.createRadialGradient(G.x,dy,lr*0.25,G.x,dy,lr);
   grd.addColorStop(0,rgba(pc,0));grd.addColorStop(1,rgba(pc,0.97));
-  ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=grd;ctx.fillRect(-8,-8,W+16,H+16);
   // vignette: tunnel vision that deepens with depth
   const vig=0.2+0.42*Math.min(1,G.depth/700);
   const vg=ctx.createRadialGradient(W/2,H/2,H*0.32,W/2,H/2,H*0.78);
   vg.addColorStop(0,"rgba(0,0,4,0)");vg.addColorStop(1,"rgba(0,0,4,"+vig.toFixed(3)+")");
-  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=vg;ctx.fillRect(-8,-8,W+16,H+16);
   // lamp cone accent (geometry unchanged)
   if(G.lamp){ctx.fillStyle="rgba(255,240,180,.06)";
     ctx.beginPath();ctx.moveTo(G.x,dy);ctx.arc(G.x,dy,lr,(-0.7),0.7);ctx.closePath();ctx.fill();}
   if(G.msgT>0){ctx.save();ctx.shadowColor="rgba(0,0,0,0.8)";ctx.shadowBlur=4;
     ctx.fillStyle="#d7e3f0";ctx.font="700 14px system-ui";ctx.textAlign="center";
     ctx.fillText(G.msg,G.x,dy-24);ctx.restore();}
+  // b6: hit flash — collision cooldown spaces hits ≤2/s (within flash limits); skipped under RM
+  if(hitFlashT>0&&!RM){ctx.fillStyle="rgba(226,89,63,"+(0.16*hitFlashT/.18).toFixed(3)+")";ctx.fillRect(-8,-8,W+16,H+16);}
+  // b6: lights-out fade on death (overlay arrives ~0.7 s later via die())
+  if(G.dead){const a=Math.min(.85,(t-G.deadAt)/700)*.85;
+    ctx.fillStyle="rgba(2,5,10,"+a.toFixed(3)+")";ctx.fillRect(-8,-8,W+16,H+16);}
+  ctx.restore();
 }
 
 // ---------- sound ----------
@@ -428,6 +461,8 @@ const SFX=(()=>{let ac=null,on=true;
     // create/resume inside the Dive/Daily tap — iOS keeps a context born outside a gesture suspended
     unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();}catch(e){}},
     blip(f){b(f,.15,"sine",.08);},crunch(){b(90,.25,"sawtooth",.12);},
+    warn(){b(330,.09,"square",.05);setTimeout(()=>b(262,.1,"square",.05),110);},
+    mile(){b(880,.12,"sine",.07);setTimeout(()=>b(1175,.14,"sine",.06),90);},
     lose(){[330,262,196,147].forEach((f,i)=>setTimeout(()=>b(f,.4,"triangle",.09),i*180));}};
 })();
 
@@ -448,9 +483,15 @@ function frame(now){
   const dt=Math.min(0.05,(now-prev)/1000);prev=now;
   if(!screens.game.classList.contains("hidden")&&G){
     update(dt);render();
+    shakeT=Math.max(0,shakeT-dt);hitFlashT=Math.max(0,hitFlashT-dt); // b6 decay
     setMeter("#mO2",G.o2);setMeter("#mHull",G.hull);setMeter("#mLamp",G.lampB);
     document.getElementById("hDepth").textContent=Math.floor(G.depth);
     document.getElementById("hLamp").textContent=G.lamp?"lamp on":"lamp off";
+    // b6: dynamic salience — meters pulse while critical; depth digit pops on milestones
+    document.getElementById("mO2").classList.toggle("low",G.o2<25&&!G.dead);
+    document.getElementById("mHull").classList.toggle("low",G.hull<25&&!G.dead);
+    document.getElementById("mLamp").classList.toggle("low",G.lampB<20&&!G.dead);
+    document.getElementById("hDepth").classList.toggle("b6pop",performance.now()-G.milePopT<340);
   }
   requestAnimationFrame(frame);
 }
