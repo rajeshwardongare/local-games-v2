@@ -40,7 +40,7 @@ random pitch per play inside the tone/SFX helper (audio-only hunks; RNG draws
 must NOT enter seeded-daily paths — use `Math.random`). Candidates: all games
 with a synthesized-SFX helper except 06/20 (verify each).
 
-## Batch 3 — pointerdown guard review (bug class, 20 candidates)
+## Batch 3 — pointerdown guard review (bug class, 20 candidates) — DONE (2026-12-28): all 20 clean, no changes
 
 Games with a `pointerdown` listener but no `tagName==='BUTTON'` guard:
 01, 02, 03, 05, 06, 08, 09, 13, 14, 16, 17, 22, 23, 24, 25, 26, 37, 39, 41, 42.
@@ -49,13 +49,32 @@ menu/over screens** (would swallow button clicks); canvas drag handlers with
 `curScreen` guards are fine. Review each, fix only real swallow paths. (23 was
 reviewed this round: canvas-only handler, guarded by `curScreen!=="sPlay"` — clean.)
 
-## Batch 4 — UI easing & number feedback, 18 "static" games
+**Review verdict (read of every handler site):** canvas-only drag/tap handlers with
+screen-state guards — 01, 02, 03, 05, 08, 13, 14, 23, 24, 25, 37, 39, 42. Dedicated
+control-pad/button elements (not screen containers) — 06 (lane buttons), 17 (plunger/
+flipper pads), 22 (virtual pad buttons), 41 (Number Friends bar). Audio-unlock-only
+`{once:true}` document listeners — 09, 14. Guarded `#grid` container with the button
+overlay outside it — 16. **26 turned out already-guarded** — its `e.target.tagName ===
+'BUTTON'` uses spaced `===`, which the round-1 sweep regex missed. No swallow paths
+found; **zero code changes**. Lesson: the candidate list was pattern-derived; spaced
+comparison operators defeat naive greps — future sweeps should allow `\s*===?\s*`.
+
+## Batch 4 — UI easing & number feedback, 18 "static" games — overlay fade DONE (2026-12-28); number-pop → batch 5
 
 No CSS transition/keyframes/easing detected in: 01, 02, 03, 05, 08, 10, 13, 14,
 15, 17, 18, 20, 21, 22, 23, 24, 33, 34. Caveat: several are canvas games whose
 *gameplay* animation is JS-driven (01, 22, 24…) — what's missing is **UI-layer**
 easing: overlay fade/slide-in (250–500 ms), score/number pop on change, results
 screen settle. Per game add only what its DOM actually has.
+
+**Applied:** `tools/ui-ease-pass.js` (marker `data-uip-ease`, idempotent) injects a
+280 ms opacity-only fade on `#overlay:not(.hidden)` — **15 games** via script;
+**33/34** hide with `.hide` instead of `.hidden` and got the `:not(.hide)` variant
+by hand; **01** has no DOM overlay (canvas-drawn screens → batch 5). Opacity-only
+by design (a transform on the container would create a containing block and could
+break `position:fixed` children mid-animation); zero JS changes; scoped to games
+with no existing easing so nothing is overridden. Score/number pops and results
+settle need per-game JS — deferred to batch 5's per-game pass.
 
 ## Batch 5 — per-game juice priorities (genre-tiered, P-23)
 

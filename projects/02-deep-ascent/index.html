@@ -35,6 +35,10 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </style>
+<style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
+@keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
+#overlay:not(.hidden){animation:uipFadeIn .28s ease}
+</style>
 </head>
 <body>
 <h1>DEEP ASCENT</h1>
