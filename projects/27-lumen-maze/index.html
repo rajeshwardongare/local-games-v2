@@ -321,6 +321,33 @@ function glowSprite(color){ // pre-rendered radial halo per team colour, cached
   }
   return glowCache[color];
 }
+// b5 — ghost body sprite: dome + skirt + eyes baked once per colour/fright state (the body gradient is translation-invariant); the halo stays glowSprite
+const GHOST_BODY_SPR={};
+function ghostBodySpr(col,fright){
+  const key=col+'|'+(fright?1:0);let s=GHOST_BODY_SPR[key];if(s)return s;
+  const r=13,P=18;
+  const cv=document.createElement('canvas');cv.width=cv.height=P*2;
+  const g=cv.getContext('2d');g.translate(P,P);
+  const bg=g.createRadialGradient(-4,-8,2,0,-2,r*1.5); // shaded body volume
+  bg.addColorStop(0,shade(col,0.5)); bg.addColorStop(0.55,col); bg.addColorStop(1,shade(col,-0.45));
+  g.fillStyle=bg;
+  g.beginPath(); g.arc(0,-1,r,Math.PI,Math.PI*2); g.closePath(); g.fill();
+  g.fillRect(-r,-1,r*2,r+1);
+  g.fillStyle='#ffffff'; g.fillRect(-8,-7,6,7); g.fillRect(2,-7,6,7);
+  g.fillStyle=fright?'#ff4466':'#1a1a5e'; g.fillRect(-7,-6,3,4); g.fillRect(3,-6,3,4);
+  GHOST_BODY_SPR[key]={cv:cv,pad:P};return GHOST_BODY_SPR[key];
+}
+// b5 — lives-orb sprite: three identical fixed-position gradients per frame → one bake, three blits
+let orbCache=null;
+function orbSpr(){
+  if(orbCache)return orbCache;
+  const cv=document.createElement('canvas');cv.width=cv.height=18;
+  const g=cv.getContext('2d');g.translate(9,9);
+  const lg=g.createRadialGradient(-2,-2,1,0,0,7);
+  lg.addColorStop(0,'#fff6cf'); lg.addColorStop(.5,'#ffd24d'); lg.addColorStop(1,'#b8811a');
+  g.beginPath(); g.arc(0,0,7,0,Math.PI*2); g.fillStyle=lg; g.fill();
+  orbCache=cv;return cv;
+}
 function makeSprites(){
   // lumen dot: gold glowing sphere + soft halo (sphere r~4.6 inside an 18px sprite)
   dotSprite=document.createElement('canvas'); dotSprite.width=dotSprite.height=18;
@@ -393,13 +420,8 @@ function draw(now){
     const col=fright?'#5566ff':GHOST_COLORS[gh.i];
     ctx.globalAlpha=gh.released?1:0.35;
     ctx.drawImage(glowSprite(col),cx-30,cy-30); // team-colour glow halo
-    const bg=ctx.createRadialGradient(cx-4,cy-8,2,cx,cy-2,r*1.5); // shaded body volume
-    bg.addColorStop(0,shade(col,0.5)); bg.addColorStop(0.55,col); bg.addColorStop(1,shade(col,-0.45));
-    ctx.fillStyle=bg;
-    ctx.beginPath(); ctx.arc(cx,cy-1,r,Math.PI,Math.PI*2); ctx.closePath(); ctx.fill();
-    ctx.fillRect(cx-r,cy-1,r*2,r+1);
-    ctx.fillStyle='#ffffff'; ctx.fillRect(cx-8,cy-7,6,7); ctx.fillRect(cx+2,cy-7,6,7);
-    ctx.fillStyle=fright?'#ff4466':'#1a1a5e'; ctx.fillRect(cx-7,cy-6,3,4); ctx.fillRect(cx+3,cy-6,3,4);
+    const gb=ghostBodySpr(col,fright); // b5 — body dome/skirt/eyes blitted from the baked sprite; same alpha flow as before
+    ctx.drawImage(gb.cv,cx-gb.pad,cy-gb.pad);
     ctx.globalAlpha=1;
   }
   const pp=entXY(G.player); const pcx=pp.px, pcy=pp.py; const pr=13;
@@ -421,9 +443,7 @@ function draw(now){
   for(let i=0;i<3;i++){ // lives as little glowing orbs (same positions/radius); lost lives stay visible as hollow rings (m8)
     const lx=CW/2+16+i*20, ly=36;
     if(i>=G.lives){ ctx.beginPath(); ctx.arc(lx,ly,6,0,Math.PI*2); ctx.strokeStyle='rgba(255,210,77,0.28)'; ctx.lineWidth=2; ctx.stroke(); continue; }
-    const lg=ctx.createRadialGradient(lx-2,ly-2,1,lx,ly,7);
-    lg.addColorStop(0,'#fff6cf'); lg.addColorStop(0.5,'#ffd24d'); lg.addColorStop(1,'#b8811a');
-    ctx.beginPath(); ctx.arc(lx,ly,7,0,Math.PI*2); ctx.fillStyle=lg; ctx.fill();
+    ctx.drawImage(orbSpr(),lx-9,ly-9); // b5 — lives-orb sprite blit (fixed geometry) replaces the per-orb gradient
   }
   ctx.textAlign='right'; ctx.fillStyle='#7a7890'; ctx.fillText('BEST '+curBest(),CW-12,40);
   if(G.mode==='daily'){ ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#7a7890'; ctx.fillText('DAILY RUN',132,56); } // x clear of the home pill (pill bottom reaches ~y91 internal at phone scale)

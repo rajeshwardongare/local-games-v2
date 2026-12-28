@@ -115,3 +115,14 @@ Render-only gating: explosion bursts and debris particles are skipped under
 player's engine glow holds steady instead of flickering per-frame, and the
 parallax starfield drift and twinkle freeze. Formation logic, collisions,
 scoring and the Python twin are untouched.👾
+
+## Mobile-perf pass (b5, 2026-12-29) — HTML5 version, closes campaign B
+Render-only bake: `drawNebula` filled the full 800×600 canvas **twice per
+frame** with two large radial gradients (r=320/r=280) at completely static
+geometry — the two-gradient composite bakes once into an offscreen canvas (the
+01 road-cache pattern) and the frame cost drops to a single blit. Source-over
+compositing is associative, so the only possible delta is ≤1/255 rounding on a
+soft glow. Kept as-is: the bullet glow (blur 10 on 4×12 rects — rate-limited
+spawns keep it to a handful per frame, the "few, tiny regions" call from 22 in
+B1) and the starfield (plain fillRects, live twinkle). Formation logic,
+collisions, scoring and the Python twin are untouched.

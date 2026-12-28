@@ -578,13 +578,22 @@ function updateUI(ctx) {
 }
 
 // Nebula backdrop: two soft colored glows give the void depth behind the starfield.
+// b5 — baked once into an offscreen canvas (static geometry; the 01 road-cache pattern): two full-canvas gradient fills per frame → one blit
+let nebulaCache = null;
 function drawNebula(ctx) {
-    let g = ctx.createRadialGradient(CANVAS_WIDTH * 0.25, CANVAS_HEIGHT * 0.3, 0, CANVAS_WIDTH * 0.25, CANVAS_HEIGHT * 0.3, 320);
-    g.addColorStop(0, 'rgba(70,20,140,0.20)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    g = ctx.createRadialGradient(CANVAS_WIDTH * 0.8, CANVAS_HEIGHT * 0.62, 0, CANVAS_WIDTH * 0.8, CANVAS_HEIGHT * 0.62, 280);
-    g.addColorStop(0, 'rgba(0,90,140,0.16)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    if (!nebulaCache) {
+        const cv = document.createElement('canvas');
+        cv.width = CANVAS_WIDTH; cv.height = CANVAS_HEIGHT;
+        const g2 = cv.getContext('2d');
+        let g = g2.createRadialGradient(CANVAS_WIDTH * 0.25, CANVAS_HEIGHT * 0.3, 0, CANVAS_WIDTH * 0.25, CANVAS_HEIGHT * 0.3, 320);
+        g.addColorStop(0, 'rgba(70,20,140,0.20)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        g2.fillStyle = g; g2.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        g = g2.createRadialGradient(CANVAS_WIDTH * 0.8, CANVAS_HEIGHT * 0.62, 0, CANVAS_WIDTH * 0.8, CANVAS_HEIGHT * 0.62, 280);
+        g.addColorStop(0, 'rgba(0,90,140,0.16)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        g2.fillStyle = g; g2.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        nebulaCache = cv;
+    }
+    ctx.drawImage(nebulaCache, 0, 0);
 }
 
 // Parallax starfield: near stars are bigger/brighter and drift faster (forward-motion depth).
