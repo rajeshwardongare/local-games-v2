@@ -23,3 +23,9 @@ steering are unchanged.
 **Saved:** best score `gr_best`, longest weed run `gr_weeds`, sound `gr_sound`.
 Today's meadow is seeded from the date (`hashStr("graze:"+date)`) — everyone gets the
 same fence order.
+
+## Mobile-first pass (m1, 2026-12-29)
+- Drag-steer was already mobile-solid (threshold in *screen* px via the canvas rect, one-cell chainable swipes, window-level `pointerup`/`pointercancel`, `touch-action:none`, canvas capped by `128vh`) — this pass adds feel only.
+- **Haptics (guarded `buzz`, brief):** buzz(10) weed eaten, buzz([15,30,15]) fence-warning shimmer, buzz(40) fence closes, buzz(90) death / buzz([25,45,25]) new best (captured before `best` updates).
+- **Rotate hint:** portrait-only footer line (the 4:3 meadow gets narrow in portrait; swipe threshold shrinks with it).
+- Render/audio-only: grid, movement, shrink order, daily seed (`Math.random` never touches the seeded rng) and storage keys untouched.
