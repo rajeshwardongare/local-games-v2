@@ -97,6 +97,24 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 function hashStr(s){let h=2166136261>>>0;for(let i=0;s[i]!==undefined;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 
 const CW=24,CH=18,CS=24;
+// b4 — snake segment sprites: contact shadow + gradient sphere + highlight arc baked once (head adds its blur-10 glow via save/restore); eyes stay live
+const SEG_SPR={};
+function segSpr(head){
+  const key=head?1:0;let s=SEG_SPR[key];if(s)return s;
+  const r=head?10:8.5,P=head?24:16;
+  const cv=document.createElement("canvas");cv.width=cv.height=P*2;
+  const g=cv.getContext("2d");g.translate(P,P);
+  g.fillStyle="rgba(0,0,0,.3)";g.beginPath();g.ellipse(1.5,3,r*.85,4,0,0,7);g.fill();
+  const sg=g.createRadialGradient(-r*.35,-r*.45,r*.15,0,0,r);
+  if(head){sg.addColorStop(0,"#e8ffc0");sg.addColorStop(.5,"#a8e070");sg.addColorStop(1,"#3f7030")}
+  else{sg.addColorStop(0,"#b8e898");sg.addColorStop(.5,"#68a850");sg.addColorStop(1,"#2c5828")}
+  if(head){g.save();g.shadowColor="rgba(168,224,112,.55)";g.shadowBlur=10}
+  g.fillStyle=sg;g.beginPath();g.arc(0,0,r,0,7);g.fill();
+  if(head)g.restore();
+  g.strokeStyle=head?"rgba(255,255,220,.5)":"rgba(220,255,190,.3)";g.lineWidth=1.5;
+  g.beginPath();g.arc(0,0,r-1,Math.PI*1.05,Math.PI*1.95);g.stroke();
+  SEG_SPR[key]={cv:cv,pad:P};return SEG_SPR[key];
+}
 const cv=$("#cv"),c2=cv.getContext("2d");
 let rng=Math.random,snake=[],dir={x:1,y:0},nextDir={x:1,y:0},weed=null;
 let x0=0,y0=0,x1=CW-1,y1=CH-1;   // inclusive safe rectangle
@@ -230,16 +248,9 @@ function draw(){
   const wg=c2.createRadialGradient(wx-2,wy-3,1,wx,wy,r);
   wg.addColorStop(0,"#c8ffb0");wg.addColorStop(.55,"#7de07d");wg.addColorStop(1,"#2f7f3f");
   c2.fillStyle=wg;c2.beginPath();c2.arc(wx,wy,r,0,7);c2.fill()}
- for(let i=snake.length-1;i>=0;i--){const p=snake[i];const sx=p.x*CS+CS/2,sy=p.y*CS+CS/2,r=i===0?10:8.5;
-  c2.fillStyle="rgba(0,0,0,.3)";c2.beginPath();c2.ellipse(sx+1.5,sy+3,r*.85,4,0,0,7);c2.fill();
-  const sg=c2.createRadialGradient(sx-r*.35,sy-r*.45,r*.15,sx,sy,r);
-  if(i===0){sg.addColorStop(0,"#e8ffc0");sg.addColorStop(.5,"#a8e070");sg.addColorStop(1,"#3f7030")}
-  else{sg.addColorStop(0,"#b8e898");sg.addColorStop(.5,"#68a850");sg.addColorStop(1,"#2c5828")}
-  if(i===0){c2.save();c2.shadowColor="rgba(168,224,112,.55)";c2.shadowBlur=10}
-  c2.fillStyle=sg;c2.beginPath();c2.arc(sx,sy,r,0,7);c2.fill();
-  if(i===0)c2.restore();
-  c2.strokeStyle=i===0?"rgba(255,255,220,.5)":"rgba(220,255,190,.3)";c2.lineWidth=1.5;
-  c2.beginPath();c2.arc(sx,sy,r-1,Math.PI*1.05,Math.PI*1.95);c2.stroke();
+ for(let i=snake.length-1;i>=0;i--){const p=snake[i];const sx=p.x*CS+CS/2,sy=p.y*CS+CS/2;
+  const ss=segSpr(i===0); // b4 — segment sprite blit replaces per-segment gradient creation + head glow fill; tail→head order unchanged
+  c2.drawImage(ss.cv,sx-ss.pad,sy-ss.pad);
   if(i===0){c2.fillStyle="#1c2e1c";c2.beginPath();c2.arc(sx+dir.x*4,sy+dir.y*4,2.5,0,7);c2.fill();
    c2.fillStyle="rgba(255,255,255,.35)";c2.beginPath();c2.arc(sx-3,sy-4,2,0,7);c2.fill()}}
  // vignette for depth focus

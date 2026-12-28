@@ -48,3 +48,12 @@ noted: any-finger pointerup clears steering (same multi-touch class as 18).
 CSS-only gating: the overlay fade-in and press-scale snap under
 `prefers-reduced-motion:reduce`. The cloud/star parallax is climb-camera-linked
 and stays (house call from 18); platform drift/crumble and physics untouched.
+
+## Mobile-perf pass (b4, 2026-12-29) — no change (audited)
+Full glow audit: exactly one live `shadowBlur` site — the player ember's glow
+(blur 14, one blurred gradient fill per frame, single entity; sibling pattern
+to 18's kept ember). Platform slabs use plain drop-shadow-free lips and
+`shade()` fills; sky gradient is one per-frame creation. Sprite-baking a
+single moving entity would add cache machinery for one draw — kept as-is per
+house convention. Physics, platform spawning (incl. the daily seed) and touch
+steering untouched.

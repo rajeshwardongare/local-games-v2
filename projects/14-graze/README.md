@@ -35,3 +35,14 @@ Render-only gating: the fence-warning shimmer pulsed at roughly 8 Hz — under
 `prefers-reduced-motion:reduce` it now holds a steady alpha, and the weed wobble
 radius stops oscillating; the overlay fade-in and press-scale snap. Grid,
 movement, shrink order, daily seed and storage keys untouched.
+
+## Mobile-perf pass (b4, 2026-12-29)
+Render-only sprite bake: the snake redraws every segment every frame — a
+radial gradient per segment plus a blurred glow on the head, for up to ~30
+segments. Segments sit on grid cells with no interpolation, so head (r=10,
+glow blur 10) and body (r=8.5) bake once into two `segSpr` sprites: contact
+shadow + gradient sphere + highlight arc, head glow wrapped in save/restore
+exactly as before. The tail→head draw order is unchanged; the eyes stay live
+draws (two plain arcs, direction-dependent). Weed gradients (1/frame) and the
+fence kept as-is. Grid, movement, shrink order, daily seed and storage keys
+untouched.

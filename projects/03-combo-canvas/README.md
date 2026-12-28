@@ -19,3 +19,11 @@ star scoring unchanged; spark randomness is `Math.random`-only, capped (120).
 - **Star ceremony:** results stars pop in staggered (CSS keyframes); clearing at or under
   par titles the card `PERFECT` in teal.
 - All motion gated behind `prefers-reduced-motion`.
+
+## Mobile-perf pass (b4, 2026-12-29)
+Render-only sprite bake: the live enclosure preview (teal wash + blurred rim
+stroke, blur 12) is drawn per preview cell — an enclosure can span dozens of
+cells, each re-rasterizing its glow every frame. The wash+stroke pair bakes
+once per cell size (`previewSpr`, keyed on `w|rad`; `w = s−6` varies by level,
+`rad` is 8), and the preview block is now a single blit. Tile faces, capture
+stagger pops, home rings, stroke and enclosure math untouched.
