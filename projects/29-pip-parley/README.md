@@ -52,3 +52,9 @@ Experience-engine workflow-2 audit + haptics/deny-cue pass. Render-only changes:
 - **Dead taps get a voice:** hold before first roll → "ROLL FIRST — THEN HOLD"; hold with no rolls left → "NO ROLLS LEFT — BANK A CATEGORY"; bank before first roll → "ROLL FIRST"; forced-bank deny (click/R/Space/Enter paths) → flash + `buzz(30)`.
 - **Haptics** (`navigator.vibrate`, guarded, sparing): hold 8, bank `[15,30,15]`, Yahtzee bonus `[25,45,25]`, end-game as above. Turn-based game — per-action buzz is fatigue-safe.
 - L (by design, unchanged): ESC mid-run discards the run; bests count completed games only.
+
+## Reduced-motion pass (p5, 2026-12-29)
+Render-only gating: under `prefers-reduced-motion:reduce` the dice tumble
+flicker is skipped (committed faces show immediately — the flicker was always
+presentation-only), dust motes hold still, and press-scale snaps. Dice logic,
+hold/reroll rules, scoring, RNG order and hit boxes untouched.

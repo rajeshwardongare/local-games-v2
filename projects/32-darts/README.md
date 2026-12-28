@@ -33,3 +33,8 @@ Sports arcade throwing game. Aim with the pointer, hold to charge a steadiness m
 - **Single-pointer tracking:** `aimId`/`chargeId` — only the finger that claims the canvas aims; extra fingers are ignored; window-level `pointerup` releases aim and fires the throw only for the charging pointer; `pointercancel` resets charge without forcing a throw.
 - **Haptics (guarded `buzz`, brief):** buzz(8) hold press, buzz(12) throw, buzz([20,40,20]) bull/treble, buzz([15,30,15]) double.
 - Render-only: geometry, scoring, RNG order and storage keys untouched.
+
+## Reduced-motion pass (p5, 2026-12-29)
+CSS-only gating: press-scale snaps under `prefers-reduced-motion:reduce`.
+Dart flight lerp, board geometry, scoring and input untouched — everything
+else in this game is gameplay motion.

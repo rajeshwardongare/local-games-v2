@@ -30,6 +30,7 @@
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
+@media(prefers-reduced-motion:reduce){button:active,a:active{transform:none}}
 </style>
 </head>
 <body>
@@ -49,6 +50,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </div>
 <script>
 'use strict';
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 /* ===== CONSTANTS ===== */
 const COLS=7, CELL=60, CW=420, CH=580, HUD=40, ROWS=9;
 const PBOX=40; // frog collision box size
@@ -272,7 +274,7 @@ function chip(x,y,w,h){
   ctx.fillStyle='rgba(255,255,255,0.08)'; rr(x+2,y+1.5,w-4,1.5,1); ctx.fill();
 }
 function draw(now){
-  const T=now/1000;
+  const T=RM?0:now/1000; // p1 — ambient decor clock frozen under reduced motion (gameplay uses its own clocks)
   ctx.clearRect(0,0,CW,CH);
   /* --- backgrounds: banks, river lanes (layered depth gradients), road lanes --- */
   // far bank (row 0 — goal side)

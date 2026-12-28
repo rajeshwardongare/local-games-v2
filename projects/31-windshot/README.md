@@ -43,3 +43,9 @@ Archery range shooter — charge the bow, read the wind, ring the target.
 - **Haptics (guarded `buzz`, brief):** buzz(8) charge start, buzz(12) release, buzz(10) hit, buzz([20,40,20]) bullseye, buzz(40) miss, buzz([15,30,15]) level up, buzz(90) game over / buzz([25,45,25]) new best (`nb` captured before `maybeSave`).
 - **Rotate hint:** portrait-only footer line for the 640×600 range.
 - Render/audio-only: physics, wind, scoring, seeded-RNG order (dailies deterministic) and storage keys untouched.
+
+## Reduced-motion pass (p5, 2026-12-29)
+Render-only gating: wind-streak lines are skipped under
+`prefers-reduced-motion:reduce` (the wind arrow readout still conveys
+direction/strength), star twinkle and target pulse hold steady. Physics, wind
+rolls, scoring, seeded-RNG order and storage untouched.

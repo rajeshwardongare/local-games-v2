@@ -30,6 +30,7 @@
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
+@media(prefers-reduced-motion:reduce){button:active,a:active{transform:none}}
 </style>
 <style data-uip-m1="1">/* mobile-first pass m1 — rotate hint (render-only) */
 #rotate-hint{display:none}
@@ -55,6 +56,7 @@ text-align:center;font-size:.75rem;color:#7a7890;pointer-events:none;z-index:40}
 <div id="rotate-hint">↻ Turn sideways for a wider range</div>
 <script>
 'use strict';
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); // p1 — reduced-motion gate (render-only)
 /* ===== CONSTANTS ===== */
 const CW=640, CH=600, HUD=48, GROUND=CH-30;
 const BOW_X=56, BOW_Y=GROUND-52;
@@ -266,7 +268,8 @@ function draw(now){
   sky.addColorStop(0,'#0c0c1a'); sky.addColorStop(0.7,'#14142c'); sky.addColorStop(1,'#1e1e40');
   ctx.fillStyle=sky; ctx.fillRect(0,0,CW,GROUND);
   // faint stars in the upper sky (twinkle is time-based, visual only)
-  for(const s of G.decor.stars){ const tw=0.5+0.5*Math.sin(now*0.002+s.ph); ctx.fillStyle='rgba(232,230,240,'+(0.06+0.16*tw).toFixed(3)+')'; ctx.fillRect(s.x,s.y,s.r,s.r); }
+  for(const s of G.decor.stars){ const tw=RM?0.5:0.5+0.5*Math.sin(now*0.002+s.ph); // p1 — twinkle steady under reduced motion
+   ctx.fillStyle='rgba(232,230,240,'+(0.06+0.16*tw).toFixed(3)+')'; ctx.fillRect(s.x,s.y,s.r,s.r); }
   // parallax clouds drifting behind the range
   for(const c of G.decor.clouds) drawCloud(c,now);
   // parallax hills: far ridge hazier (blends to sky), near ridge darker — layered depth
@@ -288,13 +291,13 @@ function draw(now){
   const wa=Math.min(0.35, 0.10+w.speed*0.002), sl=8+w.speed*0.16;
   ctx.strokeStyle='rgba(68,215,255,'+wa.toFixed(3)+')'; ctx.lineWidth=1.5;
   const wx=Math.cos(w.ang)*sl, wy=Math.sin(w.ang)*sl;
-  for(const s of G.streaks){ ctx.beginPath(); ctx.moveTo(s.x-wx, s.y-wy); ctx.lineTo(s.x, s.y); ctx.stroke(); }
+  if(!RM) for(const s of G.streaks){ ctx.beginPath(); ctx.moveTo(s.x-wx, s.y-wy); ctx.lineTo(s.x, s.y); ctx.stroke(); } // p1 — wind streaks skipped under reduced motion
   // target stand: ground shadow, pole down to the range floor, base plate (render-only — hit geometry is the circle at t.x,t.y)
   ctx.fillStyle='rgba(0,0,0,0.30)'; ctx.beginPath(); ctx.ellipse(t.x,GROUND+5,17,4,0,0,Math.PI*2); ctx.fill();
   ctx.fillStyle='#23233c'; ctx.fillRect(t.x-2.5,t.y,5,GROUND-t.y+2);
   ctx.fillStyle='rgba(255,255,255,0.07)'; ctx.fillRect(t.x-2.5,t.y,1.5,GROUND-t.y+2); // pole catch-light
   ctx.fillStyle='#1a1a30'; ctx.beginPath(); ctx.ellipse(t.x,GROUND+3,13,4,0,0,Math.PI*2); ctx.fill();
-  const pulse=0.5+0.5*Math.sin(now*0.004);
+  const pulse=RM?0.5:0.5+0.5*Math.sin(now*0.004); // p1 — target pulse steady under reduced motion
   // rim thickness: dark disc peeking behind/below the face (extrusion, darts-style)
   ctx.fillStyle='#08080f'; ctx.beginPath(); ctx.arc(t.x+3,t.y+4,t.r+3,0,Math.PI*2); ctx.fill();
   // face: domed radial gradient disc

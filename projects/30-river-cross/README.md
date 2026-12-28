@@ -55,3 +55,10 @@ Experience-engine workflow-2 audit + haptics/persistence pass. Render-only chang
 - **Menu best readout** is mode-aware: daily runs were showing the normal-mode best (always 0 after a daily start).
 - **Haptics** (guarded, sparing): goal `[15,30,15]`, all-across `[25,45,25]`, life lost 40 (hit + drown), game over as above. **No per-hop buzz** — real-time hopping is too frequent (fatigue exclusion precedent).
 - L (unchanged): hop into an occupied goal slot stays silently blocked (the slot ring already reads as occupied).
+
+## Reduced-motion pass (p5, 2026-12-29)
+Render-only gating: the ambient decor clock freezes under
+`prefers-reduced-motion:reduce` — reed sway, flow streaks, ripple arcs, goal
+rings and fireflies hold their offsets; gameplay clocks (hop lerp, vehicle
+drift, ride carry) are untouched. Press-scale snaps. Spawn logic, speeds,
+collision/ride rules and RNG order unchanged.
