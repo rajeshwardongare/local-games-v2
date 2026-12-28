@@ -44,3 +44,17 @@ seed are unchanged (decor uses Math.random only).
 ## Ideas if extended
 Per-lane strum patterns, a "hot streak" section that doubles the loot bar,
 shareable daily seed strings.
+
+## Hybrid audit pass (m5, 2026-12-29)
+Experience-engine Workflow 2 audit + fixes. **Miss cue (was H):** a miss was a
+faint gray fade + clank + silent heart decrement — now a red MISS pop in the
+missed lane (reuses the pop system) so the 3-miss bust rule is legible.
+**Multiplier-up cue:** ×N pop when the combo multiplier climbs (was HUD-only).
+**Haptics, deliberately sparing:** NO per-note buzz (rhythm game = vibration
+fatigue); miss 40, cache [15,30,15], bust flat 60 or [25,45,25] on NEW BEST.
+**NEW BEST detectability:** `frame()` live-raises `best` in memory, so `bust()`
+compares against a run-start snapshot (`G.startBest`) instead.
+Design-doc deviations noted, NOT implemented (gameplay changes are out of
+scope for an audit pass): the doc promises a 2–3 min run end, a conductor
+rating and combo-driven density; the build ends on bust, has bar-driven
+density, and no rating.

@@ -111,6 +111,7 @@ function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=M
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function loadNum(k,d){try{const v=localStorage.getItem(k);const n=Number(v);return Number.isFinite(n)&&n>=0?n:d;}catch(e){return d;}}
 function putStr(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m5 — turn-based: per-action buzz is safe
 let wins=loadNum("sc_wins",0),best=loadNum("sc_best",0);
 let mode="classic";try{const m=localStorage.getItem("sc_mode");if(m&&MODES[m])mode=m;}catch(e){}
 let S=null,hist=[],sel=null,hintObj=null,autoId=null,autoN=0,dealStart=Date.now(),lastAction="";
@@ -127,11 +128,11 @@ function canTrail(c){return c.r===needsRank()&&colorOK(c);}
 function canCol(c,top){return !top||c.r===top.r-1;}
 function getSel(){if(!sel)return null;if(sel.zone==="hand")return S.hand;const col=S.cols[sel.i];return col.length?col[col.length-1]:null;}
 function tryMove(target){const c=getSel();if(!c)return false;
-  if(target.zone==="col"){const col=S.cols[target.i];if(!canCol(c,col[col.length-1]))return false;pushHist();if(sel.zone==="hand")S.hand=null;else S.cols[sel.i].pop();col.push(c);S.moves++;S.score+=2;lastAction="col";}
-  else if(target.zone==="trail"){if(!canTrail(c))return false;pushHist();if(sel.zone==="hand")S.hand=null;else S.cols[sel.i].pop();S.trail.push(c);S.moves++;S.score+=25;lastAction="trail";}
+  if(target.zone==="col"){const col=S.cols[target.i];if(!canCol(c,col[col.length-1]))return false;pushHist();if(sel.zone==="hand")S.hand=null;else S.cols[sel.i].pop();col.push(c);S.moves++;S.score+=2;lastAction="col";buzz(8);} // m5
+  else if(target.zone==="trail"){if(!canTrail(c))return false;pushHist();if(sel.zone==="hand")S.hand=null;else S.cols[sel.i].pop();S.trail.push(c);S.moves++;S.score+=25;lastAction="trail";buzz(15);} // m5 — trail placement is the good event
   else return false;
   sel=null;save();render();if(S.trail.length===40)win();return true;}
-function drawFromReserve(){if(S.hand||!S.reserve.length)return false;pushHist();S.hand=S.reserve.pop();S.moves++;lastAction="draw";sel=null;save();render();return true;}
+function drawFromReserve(){if(S.hand){flashMsg("HAND IS FULL — PLAY IT FIRST","#e0455a");buzz(30);return false;}if(!S.reserve.length)return false;pushHist();S.hand=S.reserve.pop();S.moves++;lastAction="draw";buzz(8);sel=null;save();render();return true;}
 function clickCard(zone,i){autoStop();if(sel&&sel.zone===zone&&sel.i===i){sel=null;render();return;}if(tryMove({zone,i}))return;if(zone==="col"){const col=S.cols[i];if(col.length)sel={zone:"col",i};}else if(zone==="hand"&&S.hand)sel={zone:"hand",i:0};render();}
 // ---------- hint ----------
 function findMoves(){const out=[];const srcs=[];if(S.hand)srcs.push({zone:"hand",i:0,c:S.hand});S.cols.forEach((col,i)=>{if(col.length)srcs.push({zone:"col",i,c:col[col.length-1]});});
@@ -148,7 +149,7 @@ function flashMsg(msg,color){const el=document.getElementById("hMsg");if(!el)ret
 function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
 function elapsed(){return Math.max(0,Math.floor((Date.now()-dealStart)/1000));}
 // ---------- win ----------
-function win(){autoStop();hintObj=null;const secs=elapsed();const mult=(MODES[S.mode]||MODES.classic).mult;const timeBonus=Math.max(0,600-secs);const final=Math.round((S.score+timeBonus)*mult);wins++;putStr("sc_wins",String(wins));const isBest=final>best;if(isBest){best=final;putStr("sc_best",String(best));}try{localStorage.removeItem("sc_run");}catch(e){}document.getElementById("ovInfo").textContent="40 cards · "+S.moves+" moves · "+fmt(secs)+" · "+MODES[S.mode].name+"\nfinal score "+final+(isBest?"  — NEW BEST!":"  · best "+best);document.getElementById("overlay").classList.remove("hidden");SFX.win();}
+function win(){autoStop();hintObj=null;const secs=elapsed();const mult=(MODES[S.mode]||MODES.classic).mult;const timeBonus=Math.max(0,600-secs);const final=Math.round((S.score+timeBonus)*mult);wins++;putStr("sc_wins",String(wins));const isBest=final>best;if(isBest){best=final;putStr("sc_best",String(best));}try{localStorage.removeItem("sc_run");}catch(e){}document.getElementById("ovInfo").textContent="40 cards · "+S.moves+" moves · "+fmt(secs)+" · "+MODES[S.mode].name+"\nfinal score "+final+(isBest?"  — NEW BEST!":"  · best "+best);document.getElementById("overlay").classList.remove("hidden");SFX.win();buzz([30,50,30]);} // m5
 // ---------- render ----------
 function cardDiv(c,opts){opts=opts||{};const d=document.createElement("div");d.className="card "+(SUITS[c.s][1]?"red":"blk")+(opts.top?" top":"")+(opts.sel?" sel":"")+(opts.hint?" hint":"")+(opts.anim?" "+opts.anim:"");d.innerHTML="<span class='r'>"+c.r+"</span><span class='s'>"+SUITS[c.s][0]+"</span>";return d;}
 function render(){if(!S)return;const colsEl=document.getElementById("cols");colsEl.innerHTML="";const hintOn=hintObj&&Date.now()<hintObj.until;
@@ -178,7 +179,7 @@ return{init(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
 const menu=document.getElementById("menu"),board=document.getElementById("board");
 function show(n){menu.classList.toggle("hidden",n!=="menu");board.classList.toggle("hidden",n!=="board");syncSoundUI("muteBtn",!SFX.isOn());document.getElementById("mWins").textContent=wins;document.getElementById("mBest").textContent=best;document.querySelectorAll(".modeBtn").forEach(b=>b.classList.toggle("modeOn",b.dataset.mode===mode));}
 document.getElementById("resSlot").addEventListener("click",()=>drawFromReserve());
-document.getElementById("trailSlot").addEventListener("click",()=>{if(sel)tryMove({zone:"trail"});});
+document.getElementById("trailSlot").addEventListener("click",()=>{if(sel&&!tryMove({zone:"trail"})){flashMsg("CAN'T PLACE THERE — NEXT RANK IS "+needsRank(),"#e0455a");buzz(30);}}); // m5 — M1: invalid trail tap was silent; now names the needed rank
 document.getElementById("btnUndo").addEventListener("click",undo);
 document.getElementById("btnHint").addEventListener("click",hint);
 document.getElementById("btnAuto").addEventListener("click",autoStart);

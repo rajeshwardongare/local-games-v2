@@ -70,6 +70,11 @@
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 </style>
+<style data-uip-m5="1">/* m5 — damage flash on the HP readout (was log-only) */
+#sHp.hurt{animation:obdHpFlash .45s ease}
+@keyframes obdHpFlash{0%{color:var(--red);text-shadow:0 0 10px rgba(181,55,42,.8);transform:scale(1.12)}100%{color:var(--red);text-shadow:none;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#sHp.hurt{animation:none;color:var(--red);text-shadow:0 0 8px rgba(181,55,42,.6)}}
+</style>
 </head>
 <body>
 <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
@@ -219,7 +224,7 @@ function newRun(seedNum, clsIdx){
 // ---------- helpers ----------
 function logLine(t,cls){ run.log.push({t,cls}); if(run.log.length>14) run.log.shift(); }
 function heal(n){ run.hp=Math.min(run.maxHp, run.hp+n); }
-function hurt(n){ run.hp-=n; }
+function hurt(n){ run.hp-=n; const el=document.getElementById("sHp"); if(el){el.classList.remove("hurt");void el.offsetWidth;el.classList.add("hurt");} } // m5 — HP flash retrigger idiom
 function totalAtk(){ return run.atk + (run.combat?run.atkBuff:0); }
 function startCombat(boss){
   const m = boss ? MONSTERS[MONSTERS.length-1] : pick(rng, MONSTERS.slice(0, MONSTERS.length-1));
@@ -256,6 +261,7 @@ function attack(){
     tickPoison(); if(!alive()){ death(); return; }
     let d=Math.max(1, totalAtk() - run.combat.armor + (ri(rng,5)-2));
     run.combat.hp-=d;
+    buzz(10); // m5
     logLine(run.combat.name+" takes "+d+".");
     if (run.combat.hp<=0){ winCombat(); afterAction(); return; }
     enemyAct();
@@ -280,6 +286,7 @@ function enemyAct(){
     c.heavy=false;
     let d=Math.max(1, atk - run.def - (c.defending?run.block:0));
     hurt(d);
+    buzz(25); // m5 — being hit
     logLine(c.name+" hits you for "+d+".","red");
     if (c.poison && rng()<0.4){ run.poison++; logLine("Something festers. poison +"+run.poison+".","dim"); }
   }
@@ -289,6 +296,7 @@ function enemyAct(){
 }
 function winCombat(){
   run.combat.over=true; run.combat.won=true; run.phase="travel"; run.atkBuff=0;
+  buzz(15); // m5 — foe downed
   logLine(run.combat.name+" falls.","big");
 }
 function tickPoison(){
@@ -354,6 +362,7 @@ function loadSavedRun(){ try{ const r=JSON.parse(localStorage.getItem("obd_run")
      && r.phase!=="dead" && r.phase!=="won") return r; }catch(e){} return null; }
 
 // ---------- sound ----------
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m5 — turn-based game: per-action buzz is safe (no rhythm fatigue)
 const SFX=(()=>{ let ctx=null,on=true; try{on=localStorage.getItem("obd_sound")!=="off";}catch(e){}
   function b(f,d,ty,v){ if(!on)return; try{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==="suspended")ctx.resume();
     const o=ctx.createOscillator(),g=ctx.createGain(); o.type=ty||"sine"; o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/
@@ -402,16 +411,17 @@ function renderEnd(won){
     ? "The Gardener is compost. Seed <b>"+run.seed+"</b> — run it again and go faster."
     : "Seed <b>"+run.seed+"</b> — the dungeon is exactly the same next time. That's the whole point.";
   if(won)SFX.winS(); else SFX.end();
+  buzz(won?[25,45,25]:60); // m5 — run end: celebration vs flat death cue
 }
 function keyPress(kind){
   if(!run || screens.run.classList.contains("hidden")) return;
   if(run.phase==="combat"){
     if(kind==="primary"){ SFX.hit(); attack(); }
     else if(kind==="defend"){ defend(); }
-    else if(kind==="item"){ SFX.step(); useItem(); }
+    else if(kind==="item"){ if(run.items.length)buzz(8); SFX.step(); useItem(); } // m5 — quiet press only when an item actually exists (deny path stays silent + log cue)
     else if(kind==="flee"){ tryFlee(); }
   } else if (kind==="primary"){ SFX.step(); proceed(); }
-  else if (kind==="item"){ SFX.step(); useItem(); }
+  else if (kind==="item"){ if(run.items.length)buzz(8); SFX.step(); useItem(); }
 }
 document.addEventListener("keydown",e=>{
   if(e.repeat) return;
