@@ -38,6 +38,11 @@ A fast-paced reaction and recognition game for kids aged 3-6. Tap moles that pop
 ## Design Document
 See [`ideas/37-whack-mole.md`](../../ideas/37-whack-mole.md) for complete game design and mechanics.
 
+## Mobile-first pass (m4, 2026-12-29)
+- **Haptics** (`navigator.vibrate`, guarded `buzz()`): good mole `12`, helmet-mole crack `10`, bomb `60`, miss `30`; results screen buzzes `[25,45,25]` on a new best vs flat `60` otherwise.
+- **Rotate hint**: landscape 4:3 board — a portrait-phone nudge (fixed bottom strip, `pointer:coarse` + portrait media query only).
+- Render/controls-only: grid geometry, mole state machine, combo/score logic and rect-mapped taps untouched.
+
 ## Status
 - **Type**: Reaction/Arcade
 - **Age Range**: 3-6 years

@@ -171,6 +171,10 @@ canvas{
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 </style>
+<style data-uip-m4="1">/* m4 — landscape 4:3 board: nudge portrait phones sideways */
+#rotate-hint{display:none}
+@media(pointer:coarse)and (orientation:portrait){#rotate-hint{display:block;position:fixed;left:0;right:0;bottom:6px;text-align:center;font-size:.75rem;color:#1f5a75;pointer-events:none;z-index:40}}
+</style>
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>
@@ -279,6 +283,7 @@ let selectedHole = 0; // keyboard selection
 // ---------- guarded storage (house pattern: CLAUDE.md "Guarded storage") ----------
 function loadNum(k,d){try{const v=+(localStorage.getItem(k)||0);return Number.isFinite(v)&&v>=0?v:d;}catch(e){return d;}}
 function putNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m4 — brief, sparing haptics
 function bestKey(){return 'wm_best_'+difficulty;}
 function showBest(){
   const el=document.getElementById('best-line');
@@ -531,7 +536,7 @@ function handlePointerDown(e) {
     // Clicked empty space - miss
     attempts++;
     combo = 0;
-    showFeedback('Miss!', '#FF6B6B');
+    showFeedback('Miss!', '#FF6B6B');buzz(30);
   }
 }
 
@@ -540,7 +545,7 @@ function whackMole(hole) {
     // Hit empty hole
     attempts++;
     combo = 0;
-    showFeedback('Miss!', '#FF6B6B');
+    showFeedback('Miss!', '#FF6B6B');buzz(30);
     return;
   }
 
@@ -553,7 +558,7 @@ function whackMole(hole) {
   if (hole.health > 0) {
     // Helmet mole - first hit
     showFeedback('Crack!', '#FFA500');
-    playSound('crack');
+    playSound('crack');buzz(10);
     return;
   }
 
@@ -563,7 +568,7 @@ function whackMole(hole) {
     score += config.value;
     combo = 0;
     showFeedback('Bomb! -2', '#FF0000');
-    playSound('explosion');
+    playSound('explosion');buzz(60);
     screenShake();
   } else {
     // Good mole
@@ -584,7 +589,7 @@ function whackMole(hole) {
       showFeedback('+' + points, '#4CAF50');
     }
 
-    playSound(hole.kind);
+    playSound(hole.kind);buzz(12);
     createHitParticles(hole.x, hole.y, config.color);
   }
 
@@ -981,6 +986,7 @@ function endGame() {
   const prevBest = loadNum(bestKey(), 0);
   const newBest = score > prevBest;
   if (newBest) putNum(bestKey(), score);
+  buzz(newBest ? [25,45,25] : 60); // m4 — celebration vs. flat time-up cue
 
   // Show result screen
   const statsHTML = `
@@ -1020,5 +1026,6 @@ function updateHUD() {
 // ========== START ==========
 window.addEventListener('DOMContentLoaded', init);
 </script>
+<div id="rotate-hint">↻ Turn sideways for the full meadow</div>
 </body>
 </html>
