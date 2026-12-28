@@ -88,13 +88,43 @@ cues). Audio-only hunks — combo state is read, never mutated; seeded RNG
 untouched. **31 Windshot excluded**: its 9 "streak" hits are all wind-streak
 *particles* (visual decor), not a combo mechanic — adding one would be a
 gameplay change, out of scope for a juice pass. Remaining ladder candidates
-for later tiers: 11 Seedwords, 36 Brain Lab, 40 Word Garden, 06 Rhythm Cache
-(melody — ladder would fight the tune; percussive cues only), 04 Signal Lost.
+(RESOLVED in 5b): 11 Seedwords ✓ applied; 27 Lumen Maze ✓ applied (missed by
+the 5a grep — its combo variable is named `chain`; sweeps must include
+`chain|multiplier`); 39 Rainbow Blocks ✓ applied (clear-size ladder, not a
+streak); 36 Brain Lab and 04 Signal Lost ✗ (streak = localStorage daily
+streak, not in-session); 40 Word Garden ✗ (real streak, but audio is
+speechSynthesis-only — pitch-shifting spoken words is unacceptable for kids);
+06 Rhythm Cache ✗ (the per-catch sound IS the melodic pluck; kick/snare/hat
+are sequencer background — no percussive channel fires on catch).
 
-- **Action** (01,05,08,13,14,17,22,23,24,26,27,30,31,37,39): confirm every hit/
-  score/fail has ≥2 agreeing channels (visual+audio); add combo/streak pitch
-  ladder from 3rd success (cap +4 semitones); killing-blow feedback not cut by
-  the results swap.
+**5b DONE (2026-12-28): action-tier two-channel verification + remaining
+ladders.** Ladders (same P-09/P-11 spec, audio-only, state read-never-mutated):
+**11 Seedwords** — Quick-Streak win arpeggio climbs +1 semitone/round
+(`streakRound` read before its increment; practice/daily pass 0; lose cue
+never ladders); **27 Lumen Maze** — `sfx.hunt()` two-note cue scales with
+`G.chain` (+1 semitone/wraith, chain caps 3 → cap +2; resets on hit/flare
+expiry, matching the doubling point award); **39 Rainbow Blocks** —
+`playSound('clear', lines)` scales the clear cue +1 semitone/extra line,
+cap +4 (a tetris now sounds bigger than a single). **01 Neon Drift** —
+batch-4 carry-over resolved: it has NO game-over screen (endless time trial;
+the `"over"` phase guards are dead code), so the fade went on its `#menu`/
+`#game` section toggles instead (`data-uip-ease` block, opacity-only).
+**Two-channel verdict** — every hit/score/fail has visual+audio: 05 (overlay
++ win/lose), 08 (sink → results overlay; thud/launch → physics visuals),
+13/37 (5a), 14 (overlay + SFX.over; eat → weed removal + HUD), 17 (`ev()`
+text + bumpFlash + SFX on every scoring event), 22 (`explode()` particles +
+boom/die + score), 23 (`ev()` text + brick/crack visuals), 24 (`ev()` +
+fall → overlay), 30 (`flash()` text pairs goal/bonus/miss; over → showOver),
+31 (`flash()` + `pulseT` + SFX on every hit/miss), 01 (no fail states;
+countdown + offroad warning are visual). **26 Space Invaders: zero audio
+confirmed** (no AudioContext/oscillator/speech anywhere in the file) —
+visual-only is by design; adding an SFX layer is a feature, not a juice
+pass — accepted as-is. Audit: 0 broken / 0 warnings / 42 OK.
+
+- **Action** (01,05,08,13,14,17,22,23,24,26,27,30,31,37,39) — **DONE
+  (5a+5b, 2026-12-28)**: two-channel verified game-by-game (verdict above);
+  ladders in 13/37 (5a) + 11/27/39 (5b); killing-blow cues fire before the
+  results overlay in every game checked.
 - **Board/dice** (09,29,33,34,35,42): staged resolution (~100 ms/item, biggest
   last), turn-handoff banner, dice roll ease+settle. Presentation goals, not
   control goals.

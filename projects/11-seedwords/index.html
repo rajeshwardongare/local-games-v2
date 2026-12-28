@@ -258,7 +258,7 @@ const SFX = (() => {
     submit(){ blip(440, .08, "triangle", .08); },
     bad(){ blip(180, .18, "sawtooth", .08); },
     flip(i){ setTimeout(() => blip(520 + i * 60, .12, "sine", .07), i * 90); },
-    win(){ [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, .25, "sine", .12), i * 130)); },
+    win(ladder){ const L = Math.pow(2, Math.min(Math.max(ladder || 0, 0), 4) / 12); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f * L, .25, "sine", .12), i * 130)); }, /*uip-ladder: P-09/P-11 streak ladder, Quick-Streak rounds*/
     lose(){ [330, 262, 196].forEach((f, i) => setTimeout(() => blip(f, .3, "triangle", .1), i * 160)); }
   };
 })();
@@ -370,7 +370,7 @@ if (typeof document !== "undefined") (() => {
 
   function endGame(won){
     over = true;
-    if (won) SFX.win();
+    if (won) SFX.win(mode === "streak" && streakActive ? streakRound : 0); /*uip-ladder*/
     const finishedMode = mode;
     if (finishedMode !== "practice"){
       stats.played++;
