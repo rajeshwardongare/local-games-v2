@@ -86,6 +86,7 @@ const SFX=(()=>{
   isMuted(){return muted}
  };
 })();
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m1 — brief, sparing haptics
 
 const cv=$("#cv"),c2=cv.getContext("2d");
 const W=420,H=560,PADH=12,PADY=532,BR=7;
@@ -116,12 +117,12 @@ function launch(){
  const sp=beamSpeed(),a=(50+Math.random()*40)*Math.PI/180,dir=Math.random()<.5?-1:1;
  ball.vx=dir*sp*Math.cos(a)*.7;ball.vy=-sp*Math.sin(a);
  const m=Math.hypot(ball.vx,ball.vy);ball.vx*=sp/m;ball.vy*=sp/m;
- state="play";SFX.bounce();ev("")}
+ state="play";SFX.bounce();buzz(10);ev("")}
 function startGame(){lives=3;score=0;tier=1;broken=0;wideT=0;slowT=0;paused=false;
  pad.w=70;pad.x=W/2-pad.w/2;buildTier();serve();show("sPlay");hud()}
 
 function applyDrop(d){
- score+=50;SFX.power();
+ score+=50;SFX.power();buzz([15,30,15]); // m1
  if(d.type==="W"){pad.w=110;pad.x=Math.max(0,Math.min(W-pad.w,pad.x));wideT=12;ev("Wide paddle! +50")}
  else if(d.type==="S"){if(slowT<=0&&ball){const m=Math.hypot(ball.vx,ball.vy);if(m>0){ball.vx*=.75;ball.vy*=.75}}slowT=10;ev("Slow beam! +50")}
  else{lives=Math.min(5,lives+1);ev("Extra life! +50")}
@@ -146,7 +147,7 @@ function physics(dt){
    if(ball.vy>0&&ball.y+BR>=PADY&&ball.y<PADY+PADH+BR&&ball.x>=pad.x-BR&&ball.x<=pad.x+pad.w+BR){
     const off=Math.max(-1,Math.min(1,(ball.x-(pad.x+pad.w/2))/(pad.w/2)));
     const ang=off*60*Math.PI/180,sp=Math.hypot(ball.vx,ball.vy);
-    ball.vx=sp*Math.sin(ang);ball.vy=-sp*Math.cos(ang);ball.y=PADY-BR;SFX.bounce()}
+    ball.vx=sp*Math.sin(ang);ball.vy=-sp*Math.cos(ang);ball.y=PADY-BR;SFX.bounce();buzz(8)} // m1 paddle-save cue
    // bricks
    let broke=false;
    for(const bk of bricks){
@@ -162,7 +163,7 @@ function physics(dt){
     const vn=ball.vx*nx+ball.vy*ny;
     if(vn<0){ball.vx-=2*vn*nx;ball.vy-=2*vn*ny}
     bk.hp--;
-    if(bk.hp<=0){score+=10*tier;broken++;maybeDrop(bk);SFX.brick(bk.row);ev("+"+(10*tier));broke=true}
+    if(bk.hp<=0){score+=10*tier;broken++;maybeDrop(bk);SFX.brick(bk.row);buzz(10);ev("+"+(10*tier));broke=true}
     else{SFX.crack();ev("Cracked")}
    }
    if(broke)bricks=bricks.filter(b2=>b2.hp>0);
@@ -175,14 +176,15 @@ function physics(dt){
    drops=drops.filter(d=>!d.dead);
    // drain
    if(ball.y>H+BR*2){
-    lives--;SFX.drain();
+    lives--;SFX.drain();buzz(40); // m1
     if(lives<=0){state="over";
+     const nb=score>best; // m1 — captured before best updates, for the haptic celebration
      if(score>best){best=score;try{localStorage.setItem("pb_best",String(best))}catch(e){}}
-     SFX.over();showOverlay("Game over","Score "+score+" · Best "+best);hud()}
+     SFX.over();buzz(nb?[25,45,25]:90);showOverlay("Game over","Score "+score+" · Best "+best);hud()}
     else{serve();hud();ev("Beam lost — "+lives+" left")}
     break}
    // tier cleared
-   if(bricks.length===0){score+=250;SFX.clear();tier++;broken=0;buildTier();serve();hud();ev("Tier cleared! +250")}
+   if(bricks.length===0){score+=250;SFX.clear();buzz([20,40,60]);tier++;broken=0;buildTier();serve();hud();ev("Tier cleared! +250")}
   }
  }
 }

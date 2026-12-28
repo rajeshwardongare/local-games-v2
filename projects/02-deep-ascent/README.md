@@ -66,3 +66,10 @@ new decorative randomness is `Math.random`-only.
 - **Death beat:** 700 ms fade-to-black before the overlay, so the loss reads
   instead of snapping; overlay show is guarded (`G.dead` still true).
 - All motion gated behind `prefers-reduced-motion`.
+
+## Mobile-first pass (m1, 2026-12-29)
+- Drag-steer was already single-pointer with client-px thresholds and window-level release; the lamp already has a toolbar button.
+- **Readable toasts on phones:** the 14px canvas toast text now scales up (cached `cvS`, house 01/26 pattern) as the 720px canvas CSS-scales down — "OXYGEN LOW" was ~6.7px on a 360px phone.
+- **Haptics (guarded `buzz`, brief):** buzz(10) pickup, buzz(20) wall scrape (0.25 s cooldown throttles), buzz(30) rock hit, buzz(15) 100 m milestone, buzz(8) lamp toggle, buzz(90) death / buzz([25,45,25]) new best (`nb` captured before `best` updates).
+- **Rotate hint:** portrait-only footer line for the 720×480 trench view.
+- Render/audio-only: trench generation, collision, scoring, seeded-RNG order (dailies deterministic) and storage keys untouched.

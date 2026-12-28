@@ -46,6 +46,11 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #hDepth.b6pop{display:inline-block;animation:b6Pop .32s ease}
 @media(prefers-reduced-motion:reduce){.meter.low i b,#hDepth.b6pop{animation:none}.meter.low i b{filter:brightness(1.5)}}
 </style>
+<style data-uip-m1="1">/* mobile-first pass m1 — rotate hint (render-only) */
+#rotate-hint{display:none}
+@media(pointer:coarse)and (orientation:portrait){#rotate-hint{display:block;position:fixed;left:0;right:0;bottom:6px;
+text-align:center;font-size:.75rem;color:#6d7f92;pointer-events:none;z-index:40}}
+</style>
 </head>
 <body>
 <h1>DEEP ASCENT</h1>
@@ -90,6 +95,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
   <div class="row"><button id="ovAgain">Dive again</button><button id="ovMenu">Menu</button></div>
 </div></div>
 <footer>Deep Ascent — one file, zero network, no assets.</footer>
+<div id="rotate-hint">↻ Turn sideways for a wider trench view</div>
 
 <script>
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
@@ -102,6 +108,7 @@ function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;
   let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;
   return((t^t>>>14)>>>0)/4294967296;};}
 let best=0;try{best=+(localStorage.getItem("da_best")||0)||0;}catch(e){}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m1 — brief, sparing haptics
 let G=null,seedStr="",rngBase=0;
 // b6 (render-only): hit shake / flash timers, decayed in the frame loop; RM gates all motion
 const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches);
@@ -135,6 +142,7 @@ function newRun(daily){
      o2Warn:false,hullWarn:false,nextMile:100,alarmT:0,milePopT:0,deadAt:0}; // b6 feedback-only fields
   bandCache={};paused=false; // fresh trench, fresh item flags
   shakeT=0;hitFlashT=0; // b6 render-only timers
+  updCvS(); // m1 — canvas is visible from here on; refresh the text-scale cache
 }
 let paused=false;
 
@@ -180,7 +188,7 @@ function update(dt){
   if(G.hull>32)G.hullWarn=false;
   G.alarmT=Math.max(0,G.alarmT-dt);
   if((G.o2<25||G.hull<25)&&G.alarmT<=0){G.alarmT=1.5;SFX.warn();}
-  if(G.depth>=G.nextMile){toast(G.nextMile+" m");SFX.mile();G.milePopT=performance.now();G.nextMile+=100;}
+  if(G.depth>=G.nextMile){toast(G.nextMile+" m");SFX.mile();G.milePopT=performance.now();G.nextMile+=100;buzz(15);} // m1
   // walls
   const [xl,xr]=wallXs(G.y);
   G.hitCd=Math.max(0,G.hitCd-dt);
@@ -197,6 +205,7 @@ function update(dt){
         if(it.kind==="air"){G.o2=Math.min(100,G.o2+20);toast("+20 O₂");SFX.blip(520);}
         if(it.kind==="cell"){G.lampB=Math.min(100,G.lampB+35);toast("+35 lamp");SFX.blip(660);}
         if(it.kind==="scrap"){G.hull=Math.min(100,G.hull+18);toast("+18 hull");SFX.blip(440);}
+        buzz(10); // m1 (kinds are exclusive — one buzz per pickup)
       }
     }
     for(const it of bandItems(b)){
@@ -206,7 +215,7 @@ function update(dt){
         const nx=dx/(d||1),ny=dy/(d||1);
         G.x=it.x+nx*(it.r+R);G.y=it.y+ny*(it.r+R);
         G.vx=nx*120;G.vy=ny*120;G.hitCd=0.5;G.hull-=14;SFX.crunch();
-        shakeT=.22;hitFlashT=.18; // b6 render-only impact feedback
+        shakeT=.22;hitFlashT=.18;buzz(30); // b6 render-only impact feedback; m1 haptic
       }
     }
   }
@@ -218,17 +227,18 @@ function update(dt){
   if(G.o2<=0)return die("OXYGEN OUT");
   if(G.hull<=0)return die("HULL BREACH");
 }
-function scrape(){if(G.hitCd<=0){G.hull-=2.5;G.hitCd=0.25;}}
+function scrape(){if(G.hitCd<=0){G.hull-=2.5;G.hitCd=0.25;buzz(20);}} // m1 wall-contact cue (0.25 s cooldown throttles it)
 function toast(m){G.msg=m;G.msgT=1.2;}
 function die(why){
   G.dead=true;G.deadAt=performance.now(); // b6: fade-to-black beat runs first
   const d=Math.floor(G.depth);
+  const nb=d>best; // m1 — captured before best updates, for the haptic celebration
   if(d>best){best=d;try{localStorage.setItem("da_best",best);}catch(e){}}
   document.getElementById("ovTitle").textContent=why;
   document.getElementById("ovInfo").textContent="reached "+d+" m · deepest "+best+" m";
   // b6: guarded delay — Menu during the fade nulls G, so the card never lands on the menu
   setTimeout(()=>{if(G&&G.dead)document.getElementById("overlay").classList.remove("hidden");},700);
-  SFX.lose();
+  SFX.lose();buzz(nb?[25,45,25]:90); // m1
 }
 
 // ---------- render ----------
@@ -241,6 +251,11 @@ function die(why){
    footprint, and the lamp-punch radius formula is unchanged. All decorative
    randomness is Math.random()-only (fx), never the seeded/daily rng. */
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+// m1 (render-only): canvas-text scale — the 720px-wide canvas CSS-scales down on phones,
+// so toast text scales up to stay readable; cached on resize/orientationchange (house pattern)
+let cvS=1;
+function updCvS(){try{const r=cv.getBoundingClientRect();if(r.width>0)cvS=Math.min(2,Math.max(1,0.8*W/r.width));}catch(e){}}
+addEventListener("resize",updCvS);addEventListener("orientationchange",updCvS);updCvS();
 function lerp(a,b,t){return a+(b-a)*t;}
 function mixc(c1,c2,t){return [Math.round(lerp(c1[0],c2[0],t)),Math.round(lerp(c1[1],c2[1],t)),Math.round(lerp(c1[2],c2[2],t))];}
 function rgba(c,a){return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")";}
@@ -440,7 +455,7 @@ function render(){
   if(G.lamp){ctx.fillStyle="rgba(255,240,180,.06)";
     ctx.beginPath();ctx.moveTo(G.x,dy);ctx.arc(G.x,dy,lr,(-0.7),0.7);ctx.closePath();ctx.fill();}
   if(G.msgT>0){ctx.save();ctx.shadowColor="rgba(0,0,0,0.8)";ctx.shadowBlur=4;
-    ctx.fillStyle="#d7e3f0";ctx.font="700 14px system-ui";ctx.textAlign="center";
+    ctx.fillStyle="#d7e3f0";ctx.font="700 "+Math.round(14*cvS)+"px system-ui";ctx.textAlign="center"; // m1: readable on phones
     ctx.fillText(G.msg,G.x,dy-24);ctx.restore();}
   // b6: hit flash — collision cooldown spaces hits ≤2/s (within flash limits); skipped under RM
   if(hitFlashT>0&&!RM){ctx.fillStyle="rgba(226,89,63,"+(0.16*hitFlashT/.18).toFixed(3)+")";ctx.fillRect(-8,-8,W+16,H+16);}
@@ -473,7 +488,7 @@ function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!=
 document.getElementById("btnDive").addEventListener("click",()=>{SFX.unlock();show("game");newRun(false);});
 document.getElementById("btnDaily").addEventListener("click",()=>{SFX.unlock();show("game");newRun(true);});
 document.getElementById("btnMenu").addEventListener("click",()=>{G=null;show("menu");});
-document.getElementById("btnLamp").addEventListener("click",()=>{if(G&&!G.dead)G.lamp=!G.lamp;});
+document.getElementById("btnLamp").addEventListener("click",()=>{if(G&&!G.dead){G.lamp=!G.lamp;buzz(8);}}); // m1
 document.getElementById("ovAgain").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");newRun(false);});
 document.getElementById("ovMenu").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");G=null;show("menu");});
 document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
