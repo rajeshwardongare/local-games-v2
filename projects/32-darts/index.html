@@ -125,7 +125,7 @@ function throwDart(){
   const tx=G.aimX+Math.cos(ang)*mag, ty=G.aimY+Math.sin(ang)*mag;
   G.mark=null;
   G.dart={x:TX, y:TY, tx:tx, ty:ty, t:0, dur:0.55};
-  G.charging=false; G.chargeT=0; sfx.throw();
+  G.charging=false; G.chargeT=0; chargeId=null; sfx.throw(); buzz(12); // m1
 }
 function updateDart(dt){
   const d=G.dart; if(!d) return;
@@ -137,9 +137,9 @@ function updateDart(dt){
   const sc=ringScore(d.tx,d.ty);
   G.dart=null; G.mark={x:d.tx, y:d.ty, pts:sc.pts};
   if(sc.pts===0){ flash('MISS'); sfx.miss(); }
-  else if(sc.ring==='bull'&&sc.pts===50){ flash('BULL 50!'); sfx.bull(); }
-  else if(sc.ring==='treble'){ flash('TREBLE '+sc.pts+'!'); sfx.hit(60); }
-  else if(sc.ring==='double'){ flash('DOUBLE '+sc.pts+'!'); sfx.hit(40); }
+  else if(sc.ring==='bull'&&sc.pts===50){ flash('BULL 50!'); sfx.bull(); buzz([20,40,20]); } // m1
+  else if(sc.ring==='treble'){ flash('TREBLE '+sc.pts+'!'); sfx.hit(60); buzz([20,40,20]); } // m1
+  else if(sc.ring==='double'){ flash('DOUBLE '+sc.pts+'!'); sfx.hit(40); buzz([15,30,15]); } // m1
   else { flash('+'+sc.pts); sfx.hit(sc.pts); }
   if(G.mode==='1p') G.score+=sc.pts; else G.scores[G.turn]+=sc.pts;
   G.throws++;
@@ -323,17 +323,37 @@ document.addEventListener('keyup',function(e){ if(e.code==='Space') throwDart();
    finger so the target ring isn't occluded); charging starts on the HOLD button and throws on release.
    Mouse keeps the classic hover-aim / press-hold-charge / release-throw path. */
 const TOUCH_AIM_LIFT=50; // client px the reticle sits above a touch point (finger occlusion)
+// m1 mobile-first: single-pointer tracking — a second finger can no longer steal the
+// aim mid-drag or trigger a stray throw (window pointerup used to fire for ANY pointer).
+// Mouse hover-aim is untouched (aimId stays null for mouse).
+let aimId=null, chargeId=null;
+function buzz(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} } // m1 haptics — guarded, sparing
 function setAimFromEvent(e){
   const r=canvas.getBoundingClientRect();
   let x=(e.clientX-r.left)*CW/r.width, y=(e.clientY-r.top)*CH/r.height;
   if(e.pointerType==='touch') y-=TOUCH_AIM_LIFT*CH/r.height;
   G.aimX=x; G.aimY=y; clampAim();
 }
-canvas.addEventListener('pointermove',function(e){ if(G.screen!=='play') return; setAimFromEvent(e); });
-canvas.addEventListener('pointerdown',function(e){ if(G.screen!=='play') return; setAimFromEvent(e); if(e.pointerType!=='touch'&&!G.dart&&!G.charging){ G.charging=true; G.chargeT=0; } });
-holdBtn.addEventListener('pointerdown',function(e){ e.preventDefault(); if(G.screen==='play'&&!G.dart&&!G.charging){ G.charging=true; G.chargeT=0; } });
-window.addEventListener('pointerup',function(){ throwDart(); });
-window.addEventListener('pointercancel',function(){ if(G.charging){ G.charging=false; G.chargeT=0; } }); // cancelled touch: reset charge, never force a throw
+canvas.addEventListener('pointermove',function(e){
+  if(G.screen!=='play') return;
+  if(e.pointerType==='touch'&&(aimId===null||e.pointerId!==aimId)) return; // only the aiming finger steers
+  setAimFromEvent(e);
+});
+canvas.addEventListener('pointerdown',function(e){
+  if(G.screen!=='play') return;
+  if(e.pointerType==='touch'){
+    if(aimId!==null) return; // a finger is already aiming — ignore extras
+    aimId=e.pointerId;
+  }
+  setAimFromEvent(e);
+  if(e.pointerType!=='touch'&&!G.dart&&!G.charging){ G.charging=true; G.chargeT=0; chargeId=e.pointerId; }
+});
+holdBtn.addEventListener('pointerdown',function(e){ e.preventDefault(); if(G.screen==='play'&&!G.dart&&!G.charging){ G.charging=true; G.chargeT=0; chargeId=e.pointerId; buzz(8); } });
+window.addEventListener('pointerup',function(e){ if(e.pointerId===aimId) aimId=null; if(chargeId!==null&&e.pointerId===chargeId) throwDart(); });
+window.addEventListener('pointercancel',function(e){
+  if(e.pointerId===aimId) aimId=null;
+  if(chargeId!==null&&e.pointerId===chargeId&&G.charging){ G.charging=false; G.chargeT=0; chargeId=null; } // cancelled touch: reset charge, never force a throw
+});
 btn1.addEventListener('click',function(){ startGame('1p'); });
 btn2.addEventListener('click',function(){ startGame('2p'); });
 menuBtn.addEventListener('click',function(){ showMenu(); }); // same path as ESC — touch-reachable exit

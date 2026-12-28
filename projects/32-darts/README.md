@@ -27,3 +27,9 @@ Sports arcade throwing game. Aim with the pointer, hold to charge a steadiness m
 - Charge meter renders the sweet band as a translucent green overlay; fill turns green while inside it.
 - dt clamped; wrap `pointerdown` guards BUTTON/A so the home link navigates.
 - All audio synthesized via `tone()` (throw whoosh, hit pitch by value, bull sting, miss, win).
+
+## Mobile-first pass (m1, 2026-12-29)
+- The game already shipped a full touch system (drag-aim with `TOUCH_AIM_LIFT=50` reticle-above-finger, bottom-right `#hold-btn` charge-and-release, wrap-tap to start) — this pass hardened input rather than adding controls.
+- **Single-pointer tracking:** `aimId`/`chargeId` — only the finger that claims the canvas aims; extra fingers are ignored; window-level `pointerup` releases aim and fires the throw only for the charging pointer; `pointercancel` resets charge without forcing a throw.
+- **Haptics (guarded `buzz`, brief):** buzz(8) hold press, buzz(12) throw, buzz([20,40,20]) bull/treble, buzz([15,30,15]) double.
+- Render-only: geometry, scoring, RNG order and storage keys untouched.

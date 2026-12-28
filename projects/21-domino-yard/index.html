@@ -37,6 +37,11 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
 </style>
+<style data-uip-m1="1">/* mobile-first pass m1 — rotate hint (render-only) */
+#rotate-hint{display:none}
+@media(pointer:coarse)and (orientation:portrait){#rotate-hint{display:block;position:fixed;left:0;right:0;bottom:6px;
+text-align:center;font-size:.75rem;color:var(--dim);pointer-events:none;z-index:40}}
+</style>
 </head>
 <body>
 <div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>DOMINO YARD</b><span style="flex:1"></span><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></div>
@@ -65,6 +70,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
  <p id="ovMsg" class="dim"></p>
  <button id="btnRetry">Keep editing</button> <button id="btnNext">Next level ▶</button> <button id="btnBackMenu">Menu</button>
 </div></div>
+<div id="rotate-hint">↻ Turn sideways for a bigger yard</div>
 
 <script>
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
@@ -86,6 +92,7 @@ const SFX=(()=>{
   isMuted(){return muted}
  };
 })();
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m1 — brief, sparing haptics
 
 const GW=14,GH=9,CS=40;
 // levels: start, goal, par, barrels[[x,y]...], puddles[[x,y]...]
@@ -171,7 +178,7 @@ function runSim(){
  }
  simLen=Math.max(.4,tot)+.35;
  $("#btnGo").disabled=true;
- say("Toppling…");
+ say("Toppling…");buzz(10); // m1
 }
 function endSim(){
  phase="edit";$("#btnGo").disabled=false;
@@ -181,13 +188,13 @@ function endSim(){
  const n=chain.length;
  stars=won?(n<=LEVELS[cur].par?3:n<=LEVELS[cur].par+2?2:1):0;
  if(won){
-  SFX.win();
+  SFX.win();buzz([20,40,60]); // m1
   if((best[cur+1]||0)<stars)best[cur+1]=stars;
   try{localStorage.setItem("dy_best",JSON.stringify(best))}catch(e){}
   if(cur+2>done){done=Math.min(LEVELS.length,cur+2);try{localStorage.setItem("dy_done",String(done))}catch(e){}}
   showOverlay("Chain fell!","Dominoes used: "+n+" · par "+LEVELS[cur].par,stars);
  }else{
-  SFX.fail();
+  SFX.fail();buzz(60); // m1
   const stopAt=deepest;
   let why="";
   if(stopAt+1<chain.length)why="The chain broke at domino "+(stopAt+2)+" — too far, or out of line. Red domino stopped the fall.";
@@ -205,9 +212,9 @@ cv.addEventListener("click",e=>{
  const y=Math.floor((e.clientY-r.top)*(cv.height/r.height)/CS);
  if(!inGrid(x,y))return;
  const p=placedAt(x,y);
- if(p>=0){chain.length=p;SFX.cut();hud();say("Removed that domino and everything after it.");return}
- if(isBarrel(x,y)||isStart(x,y)||isGoal(x,y))return;
- chain.push([x,y]);SFX.place();hud();
+ if(p>=0){chain.length=p;SFX.cut();hud();buzz(15);say("Removed that domino and everything after it.");return} // m1
+ if(isBarrel(x,y)||isStart(x,y)||isGoal(x,y)){say("Barrels and the start/goal pads can't hold dominoes — pick an empty tile.");buzz(40);return} // m1 deny cue
+ chain.push([x,y]);SFX.place();hud();buzz(8); // m1
 });
 
 /* ===== PSEUDO-3D RENDER (render-only: grid geometry, hit-testing, topple timing,

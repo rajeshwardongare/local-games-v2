@@ -34,6 +34,11 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
 </style>
+<style data-uip-m1="1">/* mobile-first pass m1 — rotate hint (render-only) */
+#rotate-hint{display:none}
+@media(pointer:coarse)and (orientation:portrait){#rotate-hint{display:block;position:fixed;left:0;right:0;bottom:6px;
+text-align:center;font-size:.75rem;color:var(--dim);pointer-events:none;z-index:40}}
+</style>
 </head>
 <body>
 <div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>GRAZE</b><span style="flex:1"></span><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></div>
@@ -60,6 +65,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
  <p id="ovMsg" class="dim"></p>
  <button id="btnAgain">Play again</button> <button id="btnOverMenu">Menu</button>
 </div></div>
+<div id="rotate-hint">↻ Turn sideways for a wider meadow</div>
 
 <script>
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
@@ -83,6 +89,7 @@ const SFX=(()=>{
   isMuted(){return muted}
  };
 })();
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m1 — brief, sparing haptics
 
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hashStr(s){let h=2166136261>>>0;for(let i=0;s[i]!==undefined;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -113,7 +120,7 @@ function shrinkSide(side){
  else if(side==="R"){for(const p of snake)if(p.x===x1&&p.y>=y0&&p.y<=y1){endGame();return}x1--}
  else if(side==="T"){for(const p of snake)if(p.y===y0&&p.x>=x0&&p.x<=x1){endGame();return}y0++}
  else{for(const p of snake)if(p.y===y1&&p.x>=x0&&p.x<=x1){endGame();return}y1--}
- shrinks++;SFX.shrink();
+ shrinks++;SFX.shrink();buzz(40); // m1
  if(x1-x0<2||y1-y0<2){endGame();return}}
 
 function tick(){
@@ -122,16 +129,17 @@ function tick(){
  if(!inSafe(h.x,h.y)||onSnake(h.x,h.y)){endGame();return}
  snake.unshift(h);
  if(weed&&h.x===weed.x&&h.y===weed.y){
-  weeds++;score+=10+shrinks;SFX.eat();
-  if(weeds>=nextAt&&!shimmerSide){const sides=["L","R","T","B"];shimmerSide=sides[Math.floor(rng()*4)];shimmerT=2;SFX.warn()}
+  weeds++;score+=10+shrinks;SFX.eat();buzz(10); // m1
+  if(weeds>=nextAt&&!shimmerSide){const sides=["L","R","T","B"];shimmerSide=sides[Math.floor(rng()*4)];shimmerT=2;SFX.warn();buzz([15,30,15])} // m1
   placeWeed();
  }else snake.pop();
  hud()}
 
 function endGame(){if(dead)return;dead=true;
+ const nb=score>best; // m1 — captured before best updates, for the haptic celebration
  if(score>best){best=score;putStr("gr_best",String(best))}
  if(weeds>weedsBest){weedsBest=weeds;putStr("gr_weeds",String(weedsBest))}
- SFX.over();showOverlay("Fed up!","Score "+score+" · "+weeds+" weeds · Best "+best);hud()}
+ SFX.over();buzz(nb?[25,45,25]:90);showOverlay("Fed up!","Score "+score+" · "+weeds+" weeds · Best "+best);hud()}
 
 function startGame(daily){
  if(daily){const d=new Date();const ds=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();rng=mulberry32(hashStr("graze:"+ds))}

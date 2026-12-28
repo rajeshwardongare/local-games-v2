@@ -55,7 +55,7 @@
     background:#0d1420; border:1px solid var(--edge); border-radius:10px; padding:8px 10px; }
   .statbar .hp{ color:var(--green); font-weight:700; }
   .statbar .hd{ color:var(--gold); font-weight:700; }
-  #cv{ display:block; width:100%; border-radius:12px; background:#0d1420; border:1px solid var(--edge); }
+  #cv{ display:block; width:100%; height:auto; aspect-ratio:700/380; border-radius:12px; background:#0d1420; border:1px solid var(--edge); } /* m1: lock the intrinsic 700×380 ratio so the canvas never distorts on narrow screens */
   .ctlrow{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:10px; }
   .sbox{ display:flex; flex-direction:column; gap:2px; min-width:130px; }
   .sbox label{ font-size:.75rem; color:var(--dim); font-family:ui-monospace,Consolas,monospace; }
@@ -140,6 +140,11 @@
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
+</style>
+<style data-uip-m1="1">/* mobile-first pass m1 — rotate hint (render-only) */
+#rotate-hint{display:none}
+@media(pointer:coarse)and (orientation:portrait){#rotate-hint{display:block;position:fixed;left:0;right:0;bottom:6px;
+text-align:center;font-size:.75rem;color:var(--dim);pointer-events:none;z-index:40}}
 </style>
 </head>
 <body>
@@ -228,6 +233,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
   </div>
 </div>
 <footer>Brain Lab — single file, no network, ever.</footer>
+<div id="rotate-hint">↻ Turn sideways for the bigger lab view</div>
 <script>
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
 function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=" "+(muted?"off":"on");}
@@ -249,6 +255,7 @@ function ensureProg(track,n){const p=prog[track];while(p.length<n)p.push(0);}
 const SFX=(()=>{let ctx=null,on=true;try{on=localStorage.getItem("bl_sound")!=="off";}catch(e){}
 function tone(f,d,ty,v){if(!on)return;try{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type=ty||"sine";o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/g.gain.setValueAtTime(v||0.12,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d+0.02);}catch(e){}}
 return{tone:tone,toggle(){on=!on;putStr("bl_sound",on?"on":"off");return on;}};})();
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m1 — brief, sparing haptics
 const TRACKS=["physics","math","sci"];
 const TNAME={physics:"Physics Launch Lab",math:"Math Number Run",sci:"Science Match Lab"};
 const prog={physics:loadArr("bl_physics"),math:loadArr("bl_math"),sci:loadArr("bl_sci")};
@@ -425,7 +432,7 @@ if(!P||P.phase!=="aim")return;
 const a=P.cfg.a*Math.PI/180;
 P.ph=(performance.now()-P.t0)/1000*(P.moving?P.moving.freq:0);
 P.flight={x:LX,y:0,vx:P.cfg.v*Math.cos(a),vy:P.cfg.v*Math.sin(a),t:0,ph:P.ph,trail:[[LX,0]]};
-P.phase="flight";P.shots++;SFX.tone(150,0.18,"square",0.16);
+P.phase="flight";P.shots++;SFX.tone(150,0.18,"square",0.16);buzz(10); // m1
 }
 function renderPhysics(){
 if(!P)return;
@@ -490,13 +497,13 @@ if(f.x>13.2||f.x<0||f.y>7.5){P.phase="aim";physicsMiss("out");return;}
 renderPhysics();
 }
 function physicsHit(){
-SFX.tone(880,0.12,"triangle",0.14);SFX.tone(1318,0.18,"triangle",0.1);
+SFX.tone(880,0.12,"triangle",0.14);SFX.tone(1318,0.18,"triangle",0.1);buzz([20,40,20]); // m1
 if(P.remix){msgSet('<span class="ok">Nice arc!</span>');bitSay(pick(SAY.physics.win));return;}
 msgSet('<span class="ok">Direct hit!</span>');
 finishLevel("physics");
 }
 function physicsMiss(kind){
-const f=P.flight;P.ghost=f.trail.slice();SFX.tone(110,0.2,"sawtooth",0.09);
+const f=P.flight;P.ghost=f.trail.slice();SFX.tone(110,0.2,"sawtooth",0.09);buzz(30); // m1
 if(kind==="wall"){msgSet('<span class="bad">Blocked by the wall!</span>');bitSay(pick(SAY.physics.failWall));return;}
 if(kind==="out"){msgSet('<span class="bad">That flew off the map!</span>');bitSay(pick(SAY.physics.failOut));return;}
 const d=f.x-P.tx;
@@ -682,7 +689,7 @@ const slots=mathSlots();
 if(ok){mathComplete();}
 else{
 slots.forEach(s=>s.classList.add("bad"));
-SFX.tone(150,0.18,"sawtooth",0.09);
+SFX.tone(150,0.18,"sawtooth",0.09);buzz(40); // m1
 msgSet('<span class="bad">Not that combination — try again!</span>');
 bitSay(pick(SAY.math.fail));
 setTimeout(mathResetSlots,450);
@@ -721,7 +728,7 @@ else{btn.classList.add("wrong");SFX.tone(150,0.18,"sawtooth",0.09);msgSet('<span
 }
 function mathComplete(){
 if(M.done)return;M.done=true;
-SFX.tone(660,0.1,"triangle",0.12);SFX.tone(880,0.14,"triangle",0.12);SFX.tone(1318,0.2,"triangle",0.1);
+SFX.tone(660,0.1,"triangle",0.12);SFX.tone(880,0.14,"triangle",0.12);SFX.tone(1318,0.2,"triangle",0.1);buzz([20,40,20]); // m1
 bitSay(pick(SAY.math.win));
 finishLevel("math");
 }
@@ -856,7 +863,7 @@ area.innerHTML=html;
 function sciBoardDone(){
 if(S.roundIdx>=S.rounds.length-1){sciComplete();return;}
 S.roundIdx++;
-SFX.tone(660,0.1,"triangle",0.1);SFX.tone(880,0.12,"triangle",0.09);
+SFX.tone(660,0.1,"triangle",0.1);SFX.tone(880,0.12,"triangle",0.09);buzz([15,30,15]); // m1
 bitSay("Board cleared! Board "+(S.roundIdx+1)+" of "+S.rounds.length+" — "+pick(SAY.sci.mission));
 msgSet('<span class="ok">Board cleared — next board dealt!</span>');
 buildSciBoard(S.roundIdx);
@@ -878,8 +885,8 @@ if(S.sel===card){card.classList.remove("sel");S.sel=null;S.selSide=null;return;}
 if(S.selSide!==card.dataset.side){
 const a=S.sel.dataset.v,b=card.dataset.v,c1=S.sel,c2=card;
 const ok=S.selSide==="L"?S.map[a]===b:S.rmap[b]===a;
-if(ok){c1.classList.remove("sel");c1.classList.add("matched");c2.classList.add("matched");S.sel=null;S.selSide=null;S.matched++;SFX.tone(700,0.1,"triangle",0.1);SFX.tone(1050,0.12,"triangle",0.09);msgSet('<span class="ok">Matched: '+c1.textContent+" = "+c2.textContent+"</span>");if(S.matched*2===S.totalCards)sciBoardDone();}
-else{c1.classList.remove("sel");c1.classList.add("wrong");c2.classList.add("wrong");S.sel=null;S.selSide=null;SFX.tone(150,0.18,"sawtooth",0.09);msgSet('<span class="bad">Not that pair — try again!</span>');bitSay(pick(SAY.sci.fail));setTimeout(()=>{c1.classList.remove("wrong");c2.classList.remove("wrong");},400);}
+if(ok){c1.classList.remove("sel");c1.classList.add("matched");c2.classList.add("matched");S.sel=null;S.selSide=null;S.matched++;SFX.tone(700,0.1,"triangle",0.1);SFX.tone(1050,0.12,"triangle",0.09);buzz(15);msgSet('<span class="ok">Matched: '+c1.textContent+" = "+c2.textContent+"</span>");if(S.matched*2===S.totalCards)sciBoardDone();}
+else{c1.classList.remove("sel");c1.classList.add("wrong");c2.classList.add("wrong");S.sel=null;S.selSide=null;SFX.tone(150,0.18,"sawtooth",0.09);buzz(40);msgSet('<span class="bad">Not that pair — try again!</span>');bitSay(pick(SAY.sci.fail));setTimeout(()=>{c1.classList.remove("wrong");c2.classList.remove("wrong");},400);}
 return;
 }
 msgSet('<span class="info">Pick one card from each column.</span>');
@@ -900,7 +907,7 @@ it.classList.remove("sel");it.classList.add("matched");
 if(inBox.innerHTML)inBox.innerHTML+="<br>";
 inBox.innerHTML+=it.textContent;
 S.left--;S.sel=null;
-SFX.tone(700,0.1,"triangle",0.1);SFX.tone(1050,0.12,"triangle",0.09);
+SFX.tone(700,0.1,"triangle",0.1);SFX.tone(1050,0.12,"triangle",0.09);buzz(15); // m1
 msgSet('<span class="ok">'+it.textContent+" belongs in "+cat+".</span>");
 if(S.left<=0)sciBoardDone();
 return;
@@ -908,13 +915,13 @@ return;
 const good=$("#sciArea").querySelector('.bin[data-cat="'+ic+'"]');
 it.classList.add("wrong");
 if(good)good.classList.add("hover");
-SFX.tone(150,0.18,"sawtooth",0.09);
+SFX.tone(150,0.18,"sawtooth",0.09);buzz(40); // m1
 msgSet('<span class="bad">That one is a '+ic+' thing — watch the glowing bin!</span>');
 setTimeout(()=>{it.classList.remove("wrong");if(good)good.classList.remove("hover");it.classList.remove("sel");if(S.sel===it)S.sel=null;},500);
 }
 function sciComplete(){
 if(S.done)return;S.done=true;
-SFX.tone(660,0.1,"triangle",0.12);SFX.tone(880,0.14,"triangle",0.12);SFX.tone(1318,0.2,"triangle",0.1);
+SFX.tone(660,0.1,"triangle",0.12);SFX.tone(880,0.14,"triangle",0.12);SFX.tone(1318,0.2,"triangle",0.1);buzz([30,50,30]); // m1
 bitSay(pick(SAY.sci.win));
 finishLevel("sci");
 }

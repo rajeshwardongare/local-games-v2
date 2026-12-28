@@ -32,3 +32,10 @@ sites are unchanged.
 - `dy_best` — best stars per level
 - `dy_done` — unlocked level count
 - `dy_sound` — sound preference
+
+## Mobile-first pass (m1, 2026-12-29)
+- Tap-to-place was already correct (canvas `max-width:100%;height:auto`, rect-scaled tap coords, 44px buttons, wrapping toolbar) — this pass adds feel, not controls.
+- **Deny cue:** tapping a barrel / start / goal used to do nothing silently; now one line in the message strip explains why ("Barrels and the start/goal pads can't hold dominoes…") with a soft buzz(40).
+- **Haptics (guarded `buzz`, brief):** buzz(8) place, buzz(15) cut/undo, buzz(10) topple start, buzz([20,40,60]) win, buzz(60) chain stopped.
+- **Rotate hint:** portrait-only footer line nudging sideways (tiles get small in portrait).
+- Render-only: grid geometry, reach/angle rules, topple timing, unlock/star logic and storage keys untouched.
