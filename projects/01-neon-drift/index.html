@@ -73,6 +73,146 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #helpCard .dim{color:#728099;font-size:.82rem;}
 #helpClose{align-self:center;margin-top:6px;min-width:150px;}
 </style>
+<style data-uip-mux="1">/* mobile UX validation pass (render-only + one input bugfix): touch indicator,
+   landscape-phone fit, safe-area Drift button, HUD compression, no double-tap zoom */
+body{touch-action:manipulation;}
+#btnHb{-webkit-touch-callout:none;}
+@media (pointer:coarse){
+  #btnHb{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));}
+}
+@media (max-width:480px){
+  #hud{gap:10px;font-size:.78rem;}
+  .trackcard{min-width:150px;padding:10px 12px;margin:4px;}
+  #hud .mg{display:none;} /* ghost chip redundant on a phone: menu shows ghost ✓, Δ shows pace */
+}
+/* landscape phone (short + coarse): title/sub/footer eat the race viewport → page scrolled
+   mid-race. Hide chrome, tighten gaps, rebalance the vh reserve so the canvas fits 100vh. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  body{padding:6px;}
+  h1,body>.sub,footer{display:none;}
+  .toolbar{margin-bottom:2px;}
+  #hud{margin-bottom:2px;}
+  canvas{width:min(960px,96vw,calc((100vh - 92px)*1.538));}
+}
+</style>
+<style data-uip-mux2="1">/* mux2 — space-utilization pass (render-only): HUD floats over the canvas as
+   chips (pointer-events:none so drags pass through), canvas cap raised, fullscreen mode. */
+#game{position:relative;}
+#hud{position:absolute;top:8px;left:8px;right:8px;z-index:5;pointer-events:none;
+  justify-content:flex-start;gap:6px;font-size:.8rem;margin-bottom:0;}
+#hud > span{background:rgba(11,14,20,.62);border:1px solid rgba(35,42,56,.9);border-radius:8px;
+  padding:2px 8px;}
+canvas{width:min(1160px,96vw,calc((100vh - 120px)*1.538));}
+@media(max-height:900px){canvas{width:min(1160px,96vw,calc((100vh - 96px)*1.538));}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  canvas{width:min(960px,96vw,calc((100vh - 66px)*1.538));}
+}
+@media(max-width:480px){#hud{top:6px;left:6px;gap:4px;font-size:.72rem;}#hud > span{padding:1px 6px;}}
+/* fullscreen: title/sub/footer would just eat the race viewport */
+:fullscreen h1,:fullscreen body>.sub,:fullscreen footer{display:none;}
+#btnFs{min-width:44px;padding:8px 10px;line-height:1;display:inline-flex;align-items:center;justify-content:center;}
+.trackthumb{display:block;margin:0 auto 6px;border-radius:8px;background:#0e131d;border:1px solid var(--line);}
+</style>
+<style data-uip-mux3="1">/* mux3 — portrait race guard: the world is landscape-designed (800×520, wide track
+   bboxes), so a phone in portrait gets a rotate prompt with a fullscreen+orientation-lock
+   attempt (Android) and a "play anyway" escape. Render-only; race auto-pauses while shown. */
+#portraitOv{position:fixed;inset:0;z-index:1600;background:rgba(8,10,16,.94);display:flex;align-items:center;justify-content:center;padding:20px;}
+#portraitCard{background:#131926;border:1px solid var(--line);border-radius:14px;max-width:420px;width:100%;padding:22px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;}
+#portraitCard .por-ic{font-size:2.6rem;color:var(--cy);animation:porTilt 2.4s ease-in-out infinite;}
+@keyframes porTilt{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
+#portraitCard h2{color:var(--cy);font-size:1.15rem;letter-spacing:.06em;}
+#portraitCard p{font-size:.9rem;line-height:1.5;color:#9fb0c8;}
+#portraitCard button{min-width:230px;}
+@media (prefers-reduced-motion:reduce){#portraitCard .por-ic{animation:none;}}
+/* icon alignment pass: ⏸/♪ rendered at the button's .85rem while ❓ is 1.05rem and the
+   fullscreen icon is an 18px SVG — mixed sizes read as misalignment. Unify icon-only
+   glyphs to 1.05rem on flex-centered buttons (home keeps the house 1.4rem). */
+.pause-ic,.mute-ic{font-size:1.05rem;line-height:1;}
+#btnPause,#muteBtn,#btnHelp{display:inline-flex;align-items:center;justify-content:center;}
+</style>
+<style data-uip-mux7="1">/* mux7 — race chrome truly hides (supersedes mux4's 22% dim): during live play the
+   top bar/title/sub collapse away and the canvas expands into the freed strip; a floating
+   pause button keeps touch access. The thumb-zone Drift button survives the collapsed
+   toolbar because position:fixed elements are not clipped by a height:0 overflow:visible
+   parent (and no transform/filter creates a containing block there). Pause/menu restore
+   everything; countdown keeps the chrome visible so controls can be read before GO. */
+body.racing-dim h1,body.racing-dim>.sub{display:none;}
+body.racing-dim .toolbar{height:0;margin:0;gap:0;overflow:visible;}
+body.racing-dim .toolbar>*{display:none;}
+@media (pointer:coarse){body.racing-dim .toolbar>#btnHb{display:block;}}
+canvas{transition:width .25s ease;}
+body.racing-dim canvas{width:min(1160px,96vw,calc((100vh - 44px)*1.538));}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  body.racing-dim canvas{width:min(960px,96vw,calc((100vh - 30px)*1.538));}
+}
+body.racing-dim #hud{right:60px;} /* chips stay clear of the floating pause button */
+/* mux8 — HUD row splits to the screen sides: lap+best hug the left, Δ+ghost+spd hug the
+   right; the flexible gap keeps the top-centre (countdown, OFF ROAD pill, lap toasts) and
+   the track under it clear. Purely presentational — same chips, same writers. */
+#hud .hudGap{flex:1 1 auto;min-width:8px;background:none;border:0;padding:0;}
+#btnPF{display:none;position:fixed;top:10px;right:12px;z-index:30;min-width:44px;min-height:44px;
+  padding:8px 10px;border-radius:50%;background:rgba(19,25,38,.72);border:1px solid var(--line);
+  color:var(--ink);font-size:1.05rem;line-height:1;align-items:center;justify-content:center;}
+body.racing-dim #btnPF{display:inline-flex;}
+@media (prefers-reduced-motion:reduce){canvas{transition:none;}}
+</style>
+<style data-uip-mux8="1">/* mux8 — menu order + explicit pick rows: PLAY on top, track cards next, then a
+   "Pick your run:" question with segmented options (both choices always visible, tap to
+   pick) instead of single-state toggle pills. Render-only DOM/CSS + the opt setters. */
+#pickHead{margin:14px 0 4px;text-align:center;color:#9fb0c8;font-size:.85rem;letter-spacing:.08em;}
+#modeRow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+.pick{display:inline-flex;gap:6px;align-items:center;background:#0e131d;border:1px solid var(--line);
+  border-radius:12px;padding:5px 8px;flex-wrap:wrap;justify-content:center;}
+.pickLbl{font-size:.64rem;font-weight:700;letter-spacing:.16em;color:#728099;margin:0 2px;}
+.pickBtn{min-height:44px;padding:6px 12px;font-size:.78rem;border-radius:9px;}
+.pickBtn.on{border-color:var(--cy);color:var(--cy);background:rgba(55,213,224,.10);}
+</style>
+<style data-uip-mux9="1">/* mux9 — one-step-at-a-time menu wizard: PLAY → pick your run → pick track → race.
+   Steps are .hidden sections swapped by showStep(); the track card itself is the tap
+   target (whole card ≥44px), so nothing else competes with the choice on screen. */
+#runNav{display:flex;gap:10px;justify-content:center;align-items:center;margin:12px 0 4px;flex-wrap:wrap;}
+.nextBtn{min-height:48px;padding:10px 22px;font-size:.95rem;border-color:var(--cy);color:var(--cy);}
+.trackcard{cursor:pointer;transition:border-color .15s ease;}
+.trackcard:hover{border-color:var(--cy);}
+#pickHead2{margin:6px 0 6px;text-align:center;color:#9fb0c8;font-size:.85rem;letter-spacing:.08em;}
+/* every wizard step is a centred column: question, buttons and messages on one axis */
+#stepPlay,#stepRun,#stepTrack{display:flex;flex-direction:column;align-items:center;
+  text-align:center;width:100%;}
+</style>
+<style data-uip-mux5="1">/* mux5 — play options: big PLAY button, mode/controls toggles, practice-mode HUD
+   swaps. Option logic is input/HUD/storage-only; physics, lap-advance and RNG untouched. */
+#playRow{display:flex;justify-content:center;margin:12px 0 8px;}
+.playbtn{min-height:56px;font-size:1.2rem;font-weight:900;letter-spacing:.14em;padding:12px 44px;
+  border:2px solid var(--cy);color:var(--cy);background:rgba(55,213,224,.08);
+  box-shadow:0 0 18px rgba(55,213,224,.22);}
+.playbtn:hover{background:rgba(55,213,224,.16);}
+#modeRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+.modeBtn{min-height:44px;font-size:.8rem;padding:8px 14px;}
+.modeBtn.on{border-color:var(--cy);color:var(--cy);}
+.pp-only{display:none;}
+body.practice .pp-only{display:inline-block;color:var(--mg);}
+body.practice .pp-hide{display:none;}
+</style>
+<style data-uip-mux6="1">/* mux6 — wide-screen side rails: on roomy desktops the HUD numbers move off the
+   canvas into left/right rails that claim the dead side space (rails sit at the screen
+   edges via auto margins); narrow screens keep the canvas chips. One writer (hudSet /
+   hudDelta in the loop) feeds both homes, so values can never diverge. Render-only. */
+#game{width:100%;}
+#raceWrap{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;}
+#cvBox{position:relative;display:flex;flex-direction:column;align-items:center;}
+.rail{display:none;flex:0 0 132px;flex-direction:column;justify-content:center;gap:16px;width:132px;}
+#railL{margin-right:auto;text-align:right;}
+#railR{margin-left:auto;text-align:left;}
+.rail .lbl{display:block;font-size:.66rem;font-weight:700;letter-spacing:.18em;color:#728099;}
+.rail .val{display:block;font-size:1.45rem;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums;}
+.rail .big .val{font-size:2.3rem;}
+.rail .cy{color:var(--cy);} .rail .mg{color:var(--mg);}
+#rDeltaWrap.ahead .val{color:var(--cy);} #rDeltaWrap.behind .val{color:var(--mg);}
+@media (min-width:1480px){ /* 132+1160+132+2×gap+body padding ≈ 1468 — first safe width */
+  .rail{display:flex;}
+  #hud{display:none;} /* chips retire on wide screens — the rails carry the numbers */
+}
+</style>
 </head>
 <body>
 <h1>NEON DRIFT</h1>
@@ -84,24 +224,68 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
   <button id="btnPause" aria-label="Pause (P)" title="Pause (P)"><span class="pause-ic">&#9208;</span> <span class="pause-tx">Pause (P)</span></button>
   <button id="btnHb">&#128400; Drift</button>
   <span class="tb-right">
+  <button id="btnFs" aria-label="Fullscreen" title="Fullscreen (F)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <button id="btnHelp" aria-label="How to play" title="How to play">&#10067;</button>
   <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
   </span>
 </div>
 
 <section id="menu">
-  <div id="tracks"></div>
-  <div class="sub" style="max-width:640px;text-align:center;">Tap <b>&#10067; How to play</b> in the top bar for controls &amp; rules.</div>
+  <div id="stepPlay">
+    <div id="playRow"><button id="btnPlay" class="playbtn">&#9654;&nbsp; PLAY</button></div>
+    <div class="sub" style="text-align:center;">one step at a time: run &rarr; track &rarr; race</div>
+  </div>
+  <div id="stepRun" class="hidden">
+    <div class="sub" id="pickHead">Pick your run:</div>
+    <div id="modeRow">
+      <div class="pick"><span class="pickLbl">MODE</span>
+        <button class="pickBtn" data-mode="tt">Time Trial</button>
+        <button class="pickBtn" data-mode="practice">Practice</button>
+      </div>
+      <div class="pick"><span class="pickLbl">CONTROLS</span>
+        <button class="pickBtn" data-ctl="easy">Easy · auto-gas</button>
+        <button class="pickBtn" data-ctl="normal">Normal</button>
+      </div>
+    </div>
+    <div class="sub" id="ctlSummary" style="max-width:640px;text-align:center;"></div>
+    <div id="runNav">
+      <button id="btnBack1" class="modeBtn">&#8592; Back</button>
+      <button id="btnNext1" class="nextBtn">Next: pick track &#10142;</button>
+    </div>
+  </div>
+  <div id="stepTrack" class="hidden">
+    <div class="sub" id="pickHead2">Pick your track:</div>
+    <div id="tracks"></div>
+    <div id="runNav">
+      <button id="btnBack2" class="modeBtn">&#8592; Back</button>
+    </div>
+  </div>
 </section>
 
 <section id="game" class="hidden">
-  <div id="hud"><span class="cy">lap <span id="hLap">0.000</span></span>
-    <span>best <span id="hBest">—</span></span>
-    <span id="hDeltaWrap">Δ <span id="hDelta">—</span></span>
-    <span class="mg">ghost <span id="hGhost">—</span></span>
-    <span>spd <span id="hSpd">0</span></span></div>
-  <canvas id="cv" width="800" height="520"></canvas>
-  <div id="rotate-hint">&#8635; rotate your phone for the full-width track</div>
+  <div id="raceWrap">
+    <aside class="rail" id="railL">
+      <div class="stat"><span class="lbl">LAP</span><span class="val cy" id="rLap">0.000</span></div>
+      <div class="stat pp-hide"><span class="lbl">BEST</span><span class="val" id="rBest">—</span></div>
+      <div class="stat pp-hide" id="rDeltaWrap"><span class="lbl">DELTA</span><span class="val" id="rDelta">—</span></div>
+    </aside>
+    <div id="cvBox">
+      <div id="hud"><span class="cy">lap <span id="hLap">0.000</span></span>
+        <span class="pp-hide">best <span id="hBest">—</span></span>
+        <span class="hudGap" aria-hidden="true"></span><!-- mux8: split the row — left group vs right group -->
+        <span class="pp-hide" id="hDeltaWrap">Δ <span id="hDelta">—</span></span>
+        <span class="mg pp-hide">ghost <span id="hGhost">—</span></span>
+        <span>spd <span id="hSpd">0</span></span>
+        <span class="pp-only">practice</span></div>
+      <canvas id="cv" width="800" height="520"></canvas>
+      <div id="rotate-hint">&#8635; rotate your phone for the full-width track</div>
+    </div>
+    <aside class="rail" id="railR">
+      <div class="stat big"><span class="lbl">SPEED</span><span class="val cy" id="rSpd">0</span></div>
+      <div class="stat pp-hide"><span class="lbl">GHOST</span><span class="val mg" id="rGhost">—</span></div>
+      <div class="stat pp-only"><span class="lbl">MODE</span><span class="val mg">practice</span></div>
+    </aside>
+  </div>
 </section>
 <footer>Neon Drift — one file, zero network, no assets.</footer>
 
@@ -111,8 +295,21 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
     <p>↑/W thrust · ↓/S brake+reverse · ←→/AD steer · <b>Space = handbrake</b> (the Drift button).</p>
     <p>Touch: drag on the track — sideways steers, up accelerates, down brakes; hold the <b>Drift</b> button for the handbrake.</p>
     <p>Every completed lap faster than your best becomes your new ghost. Off the road costs you grip and speed.</p>
-    <p class="dim">P / Pause button = pause · ❓ opens this help anytime.</p>
+    <p class="dim">P / Pause button = pause (tap the track to resume) · F key or the fullscreen button = fullscreen · ❓ opens this help anytime.</p>
+    <p class="dim">Menu wizard: <b>PLAY</b> → pick your run (<b>Time Trial</b> records bests &amp; ghosts, <b>Practice</b> runs free) → pick your controls (<b>Easy</b> auto-accelerates) → pick a track → race.</p>
     <button id="helpClose">Got it</button>
+  </div>
+</div>
+
+<button id="btnPF" aria-label="Pause" title="Pause (P)"><span class="pause-ic">&#9208;</span></button>
+
+<div id="portraitOv" class="hidden" role="dialog" aria-modal="true" aria-label="Rotate your phone">
+  <div id="portraitCard">
+    <div class="por-ic">&#8635;</div>
+    <h2>Rotate your phone</h2>
+    <p>Neon Drift races in <b>landscape</b> — the track needs the width. Turn your phone sideways, or go fullscreen and let it lock.</p>
+    <button id="porFs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Fullscreen landscape</button>
+    <button id="porDismiss">Play in portrait anyway</button>
   </div>
 </div>
 
@@ -158,10 +355,17 @@ TRACKS.forEach(t=>{t.built=buildTrack(t.cp);
   // script at load — menu renders from static HTML, every button dead.
   try{t.best=+(localStorage.getItem("nd_best_"+t.name)||0)||null;}catch(e){t.best=null;}
   try{const g=JSON.parse(localStorage.getItem("nd_ghost_"+t.name)||"null");t.ghost=(g&&typeof g==="object")?g:null;}catch(e){t.ghost=null;}});
+// mux5 — play options (same guarded-storage pattern; corrupt/blocked values fall back to defaults)
+let easyMode=false,practiceMode=false,lastTrack=0;
+try{easyMode=localStorage.getItem("nd_easy")==="1";}catch(e){}
+try{practiceMode=localStorage.getItem("nd_mode")==="practice";}catch(e){}
+try{const n=parseInt(localStorage.getItem("nd_last"),10);if(Number.isFinite(n))lastTrack=n;}catch(e){}
 
 let R=null,curTrack=0,paused=false;
 // b6 (render-only feel pass): dust/smoke particles, lap toast, reduced-motion flag — decor randomness is Math.random only
 const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+// mux: touch-device flag for the countdown control hint (render-only)
+const COARSE=!!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches);
 let dust=[],lapToast=null;
 function newRace(ti){
   curTrack=ti;const tr=TRACKS[ti];
@@ -182,25 +386,42 @@ document.addEventListener("keydown",e=>{
     syncPauseUI();}
 });
 document.addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false;});
-const up=()=>keys["ArrowUp"]||keys["w"],down=()=>keys["ArrowDown"]||keys["s"],
+// mux5: Easy controls inject auto-throttle during a live run (brake drag cancels it so
+// ↓ still slows down; countdown/menu phases are unaffected). Physics untouched — up()
+// feeds the exact same THR term the drag-up keyboard path uses.
+const up=()=>(easyMode&&R&&R.phase==="run"&&!down())||keys["ArrowUp"]||keys["w"],down=()=>keys["ArrowDown"]||keys["s"],
       left=()=>keys["ArrowLeft"]||keys["a"],right=()=>keys["ArrowRight"]||keys["d"],
       hb=()=>keys[" "];
 // Touch steering: drag on the canvas — sideways steers, up accelerates,
 // down brakes. The flags clear when the finger lifts. Mouse-drag works too.
 let tId=null,tX=0,tY=0;
+// mux: touch indicator state (render-only) — origin + current finger in canvas-internal px
+let tVis=null;
 const ndCv=document.getElementById("cv");
-ndCv.addEventListener("pointerdown",e=>{if(!R||R.phase==="over")return;tId=e.pointerId;tX=e.clientX;tY=e.clientY;e.preventDefault()});
+function ndPt(cx,cy){const r=ndCv.getBoundingClientRect();
+  return r.width>0?[(cx-r.left)*(W/r.width),(cy-r.top)*(H/r.height)]:[cx,cy];}
+ndCv.addEventListener("pointerdown",e=>{if(!R||R.phase==="over")return;
+  // mux4: tap/click the track to resume a paused race. The help & portrait overlays
+  // cover the canvas (higher z-index), so this can't fire while they're open; the
+  // resuming tap itself doesn't start a steer-drag (we return before setting tId).
+  if(paused){paused=false;syncPauseUI();return;}
+  tId=e.pointerId;tX=e.clientX;tY=e.clientY;
+  const p=ndPt(tX,tY);tVis={ox:p[0],oy:p[1],cx:p[0],cy:p[1],dx:0,dy:0};e.preventDefault()});
 ndCv.addEventListener("pointermove",e=>{if(e.pointerId!==tId||!R||R.phase==="over")return;
   const dx=e.clientX-tX,dy=e.clientY-tY;
   keys["ArrowLeft"]=dx<-24;keys["ArrowRight"]=dx>24;
-  keys["ArrowUp"]=dy<-24;keys["ArrowDown"]=dy>24;});
-function ndTouchEnd(e){if(e.pointerId!==tId)return;tId=null;
+  keys["ArrowUp"]=dy<-24;keys["ArrowDown"]=dy>24;
+  if(tVis){const p=ndPt(e.clientX,e.clientY);tVis.cx=p[0];tVis.cy=p[1];tVis.dx=dx;tVis.dy=dy;}});
+function ndTouchEnd(e){if(e.pointerId!==tId)return;tId=null;tVis=null;
   keys["ArrowLeft"]=keys["ArrowRight"]=keys["ArrowUp"]=keys["ArrowDown"]=false;}
 addEventListener("pointerup",ndTouchEnd);addEventListener("pointercancel",ndTouchEnd);
 // On-screen handbrake (keyboard: Space) — hold to drift, window-level release.
 const hbBtn=document.getElementById("btnHb");
-hbBtn.addEventListener("pointerdown",e=>{e.preventDefault();keys[" "]=true;buzz(10);}); // m1 haptic tick
-function hbEnd(){keys[" "]=false}
+let hbId=null;
+hbBtn.addEventListener("pointerdown",e=>{e.preventDefault();hbId=e.pointerId;keys[" "]=true;buzz(10);}); // m1 haptic tick
+// mux bugfix: release the handbrake only when THE drift pointer lifts — any pointerup
+// (e.g. lifting the steering finger) used to cancel a held drift (same-finger exclusivity).
+function hbEnd(e){if(e&&hbId!==null&&e.pointerId!==hbId)return;hbId=null;keys[" "]=false}
 addEventListener("pointerup",hbEnd);addEventListener("pointercancel",hbEnd);
 // b6: rAF stops on a hidden tab — silence the engine hum so it never drones in the background
 document.addEventListener("visibilitychange",()=>{if(document.hidden)SFX.engineOff();});
@@ -258,7 +479,9 @@ function update(dt){
   if(R.prog>=R.N){
     const lapT=R.t-R.lapStart;
     R.lapSamples.push([lapT,c.x,c.y,c.a]);
-    if(lapT>0.5){
+    if(lapT>0.5&&practiceMode){ // mux5: practice laps never touch bests/ghosts/storage
+      lapToast={text:"LAP  "+fmt(lapT),col:"#37d5e0",t0:performance.now()};
+    }else if(lapT>0.5){
       const tr=R.tr,prev=tr.best; // b6: capture prior best for the toast (storage logic untouched)
       if(!prev||lapT<prev){
         tr.best=lapT;tr.ghost={lap:lapT,s:R.lapSamples.map(s=>[+s[0].toFixed(3),Math.round(s[1]),Math.round(s[2]),+s[3].toFixed(3)])};
@@ -310,8 +533,24 @@ function drawCar(x,y,a,col,alpha,glow){
   ctx.restore();ctx.globalAlpha=1;
 }
 let bgGrad=null,roadGrad=null,vgGrad=null,roadCache=null,roadCacheKey=null; // cached gradients + road layer (visuals only)
+// mux2: per-track view zoom — fit the track's bounding box (+ road-width margin) to the
+// canvas instead of leaving world-space dead margins. Render-only: world coordinates,
+// physics, input and lap logic untouched; overlays draw in screen space afterwards.
+let zoom=1,zoomOX=0,zoomOY=0,zoomKey=null;
+function fitZoom(tr){
+  const B=tr.built;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const p of B.pts){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}
+  const pad=(ROAD_HALF+8)*2;
+  zoom=Math.min(1.6,Math.max(1,Math.min(W/((x1-x0)+pad),H/((y1-y0)+pad))));
+  zoomOX=(W-(x1-x0)*zoom)/2-x0*zoom;
+  zoomOY=(H-(y1-y0)*zoom)/2-y0*zoom;
+  zoomKey=tr;roadCache=null;
+}
 function render(){
   const B=R.tr.built,N=R.N;
+  if(zoomKey!==R.tr)fitZoom(R.tr);
+  // world pass — everything below draws in world coordinates under the zoom transform
+  ctx.setTransform(zoom,0,0,zoom,zoomOX,zoomOY);
   // backdrop: deep gradient + faint neon grid
   if(!bgGrad){bgGrad=ctx.createLinearGradient(0,0,0,H);
     bgGrad.addColorStop(0,"#0a0d14");bgGrad.addColorStop(1,"#0e1420");}
@@ -326,8 +565,9 @@ function render(){
   // offscreen cache keyed on the track object, blitted per frame instead of 4 full-perimeter
   // strokes (2 shadow-blurred) every frame.
   if(!roadCache||roadCacheKey!==R.tr){
-    roadCache=document.createElement("canvas");roadCache.width=W;roadCache.height=H;
-    const rc=roadCache.getContext("2d");
+    roadCache=document.createElement("canvas");
+    roadCache.width=Math.max(1,Math.round(W*zoom));roadCache.height=Math.max(1,Math.round(H*zoom));
+    const rc=roadCache.getContext("2d");rc.scale(zoom,zoom); // raster at view-zoom → crisp
     rc.beginPath();
     for(let i=0;i<=N;i++){const p=B.pts[i%N];i?rc.lineTo(p[0],p[1]+4):rc.moveTo(p[0],p[1]+4);}
     rc.closePath();rc.lineWidth=ROAD_HALF*2;rc.lineJoin="round";
@@ -349,7 +589,7 @@ function render(){
     }
     roadCacheKey=R.tr;
   }
-  ctx.drawImage(roadCache,0,0);
+  ctx.drawImage(roadCache,0,0,W,H); // dest in world units; raster is zoom-resolution
   // checkpoint dots
   for(let k=0;k<R.cpCount;k++){
     const i=Math.round(k*N/R.cpCount)%N,p=B.pts[i],t=B.tang[i];
@@ -369,21 +609,58 @@ function render(){
   for(const d of dust){const u=d.age/d.life;
     ctx.fillStyle="rgba("+d.c+","+(0.45*(1-u)).toFixed(3)+")";
     ctx.beginPath();ctx.arc(d.x,d.y,d.r*(1+u*1.5),0,7);ctx.fill();}
-  // ghost
-  const gp=ghostPos(R.phase==="count"?0:R.t-R.lapStart);
+  // ghost (mux5: hidden in practice — no chase-the-ghost pressure)
+  const gp=practiceMode?null:ghostPos(R.phase==="count"?0:R.t-R.lapStart);
   if(gp&&R.phase!=="count")drawCar(gp[0],gp[1],gp[2],"#e05a8a",0.45,false);
   // player
   drawCar(R.car.x,R.car.y,R.car.a,R.offroad?"#f0a53c":"#37d5e0",1,true);
+  // overlay pass — screen space (logical canvas px): indicators and text stay crisp and
+  // anchored regardless of the view zoom
+  ctx.setTransform(1,0,0,1,0,0);
+  // mux: touch indicator — origin ring + vector to the finger, colored by the active axis
+  // (render-only; mirrors the 24-client-px thresholds of the steering input so the visual
+  // and the physics never disagree). Cyan = steering, green = thrust, orange = brake.
+  if(tVis){const s=Math.max(1,cvScale);
+    let col="rgba(223,231,242,.65)";
+    if(Math.abs(tVis.dx)>24)col="#37d5e0";
+    if(tVis.dy<-24)col="#7ddf9a";else if(tVis.dy>24)col="#f0a53c";
+    ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2;ctx.globalAlpha=.85;
+    ctx.beginPath();ctx.arc(tVis.ox,tVis.oy,11*s,0,7);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(tVis.ox,tVis.oy);ctx.lineTo(tVis.cx,tVis.cy);ctx.stroke();
+    ctx.beginPath();ctx.arc(tVis.cx,tVis.cy,5.5*s,0,7);ctx.fill();
+    ctx.restore();}
   // countdown / paused overlay text
   ctx.textAlign="center";ctx.font="700 "+Math.round(34*cvScale)+"px system-ui"; // m1
   if(R.phase==="count"){
     const n=3-Math.floor(R.t);
     ctx.fillStyle="#dfe7f2";ctx.fillText(n>0?String(n):"GO",W/2,H/2-40);
+    // mux: first-race onboarding — controls are visible during the 3s countdown, not just
+    // in the ❓ overlay (invisible training; touch devices only)
+    if(COARSE){ctx.save();ctx.font="600 "+Math.round(12.5*cvScale)+"px system-ui";
+      ctx.fillStyle="#9fb0c8";
+      ctx.fillText("drag ⟷ steer · ↑ gas · ↓ brake",W/2,H-Math.round(14*cvScale));
+      ctx.restore();}
   }
   if(paused){ctx.fillStyle="rgba(11,14,20,.6)";ctx.fillRect(0,0,W,H);
-    ctx.fillStyle="#dfe7f2";ctx.fillText("PAUSED",W/2,H/2);}
-  if(R.offroad&&R.phase==="run"){ctx.fillStyle="#f0a53c";ctx.font="700 "+Math.round(13*cvScale)+"px system-ui"; // m1
-    ctx.fillText("OFF ROAD",W/2,Math.round(13*cvScale)+12);}
+    // mux4: optical centering (alphabetic baseline sat high) + resume affordance —
+    // touch users have no P key, so the message tells them to tap the track
+    ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillStyle="#dfe7f2";ctx.font="900 "+Math.round(30*cvScale)+"px system-ui";
+    ctx.fillText("PAUSED",W/2,H/2-Math.round(14*cvScale));
+    ctx.font="600 "+Math.round(12.5*cvScale)+"px system-ui";ctx.fillStyle="#9fb0c8";
+    ctx.fillText(COARSE?"tap the track to resume":"press P or ▶ to resume",W/2,H/2+Math.round(14*cvScale));
+    ctx.restore();}
+  if(R.offroad&&R.phase==="run"&&!paused){ // mux10: screen-centre like every other message
+    // (PAUSED owns the centre while paused — the warning waits for resume)
+    const ofS=Math.round(14*cvScale); // m1
+    ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 "+ofS+"px system-ui";
+    const ofW=ctx.measureText("OFF ROAD").width,ofX=W/2,ofY=H/2;
+    const ofPW=ofW+ofS*1.8,ofPH=ofS*2;
+    ctx.fillStyle="rgba(11,14,20,.78)";ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(ofX-ofPW/2,ofY-ofPH/2,ofPW,ofPH,ofPH/2);
+    else ctx.rect(ofX-ofPW/2,ofY-ofPH/2,ofPW,ofPH);
+    ctx.fill();
+    ctx.fillStyle="#f0a53c";ctx.fillText("OFF ROAD",ofX,ofY);ctx.restore();}
   // b6: lap toast — NEW BEST / delta vs best (fades upward)
   if(lapToast){const age=(performance.now()-lapToast.t0)/1000;
     if(age>1.8)lapToast=null;
@@ -426,32 +703,113 @@ const SFX=(()=>{let ac=null,on=true;
 // ---------- screens ----------
 const screens={menu:document.getElementById("menu"),game:document.getElementById("game")};
 function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!==n);
-  syncSoundUI("muteBtn",!SFX.isOn());}
+  syncSoundUI("muteBtn",!SFX.isOn());
+  if(n==="game")porDismissed=false; // mux3: fresh race → portrait guard re-arms
+  updatePortrait();}
 function fmt(t){if(t==null)return "—";const m=Math.floor(t/60),s=(t%60).toFixed(3);
   return m?m+":"+s.padStart(6,"0"):s;}
+// mux2: track thumbnail — the spline drawn as a mini route-map preview (render-only:
+// reads built geometry, mutates nothing, no RNG)
+function trackThumb(tr,w,h){
+  const c=document.createElement("canvas");c.className="trackthumb";
+  c.width=w*2;c.height=h*2;c.style.width=w+"px";c.style.height=h+"px";
+  const g=c.getContext("2d");g.scale(2,2);
+  const B=tr.built,N=B.N;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const p of B.pts){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}
+  const s=Math.min((w-12)/(x1-x0),(h-12)/(y1-y0));
+  const ox=(w-(x1-x0)*s)/2-x0*s,oy=(h-(y1-y0)*s)/2-y0*s;
+  g.beginPath();
+  for(let i=0;i<=N;i++){const p=B.pts[i%N],x=p[0]*s+ox,y=p[1]*s+oy;i?g.lineTo(x,y):g.moveTo(x,y);}
+  g.closePath();g.lineJoin="round";
+  g.strokeStyle="#1c2536";g.lineWidth=Math.max(4,ROAD_HALF*2*s);g.stroke(); // asphalt
+  g.strokeStyle="rgba(55,213,224,.8)";g.lineWidth=1.4;g.stroke();            // neon route
+  const p0=B.pts[0],t0=B.tang[0];                                             // start tick
+  g.strokeStyle="#dfe7f2";g.lineWidth=2;g.beginPath();
+  g.moveTo((p0[0]-t0[1]*ROAD_HALF)*s+ox,(p0[1]+t0[0]*ROAD_HALF)*s+oy);
+  g.lineTo((p0[0]+t0[1]*ROAD_HALF)*s+ox,(p0[1]-t0[0]*ROAD_HALF)*s+oy);g.stroke();
+  return c;
+}
 function renderMenu(){
   const el=document.getElementById("tracks");el.innerHTML="";
   TRACKS.forEach((tr,i)=>{
     const d=document.createElement("div");d.className="trackcard";
-    d.innerHTML="<h3>"+tr.name+"</h3><div class='best'>best "+fmt(tr.best)+
-      (tr.ghost?" · ghost ✓":"")+"</div>";
-    const rb=document.createElement("button");rb.textContent="Race";
-    rb.addEventListener("click",()=>{SFX.unlock();show("game");newRace(i);});
-    d.appendChild(rb);
-    if(tr.best){const cb=document.createElement("button");cb.textContent="clear";cb.style.marginLeft="6px";
-      cb.addEventListener("click",()=>{tr.best=null;tr.ghost=null;
-        try{localStorage.removeItem("nd_best_"+tr.name);localStorage.removeItem("nd_ghost_"+tr.name);}catch(e){}
+    d.appendChild(trackThumb(tr,150,96));
+    const h3=document.createElement("h3");h3.textContent=tr.name;d.appendChild(h3);
+    const bs=document.createElement("div");bs.className="best";
+    bs.textContent="best "+fmt(tr.best)+(tr.ghost?" · ghost ✓":"");d.appendChild(bs);
+    // mux9: the whole card is the tap target — tapping it starts the race (wizard step 3)
+    d.addEventListener("click",()=>{SFX.unlock();lastTrack=i;
+      try{localStorage.setItem("nd_last",String(i));}catch(e){}
+      show("game");newRace(i);});
+    if(tr.best){const cb=document.createElement("button");cb.textContent="clear";cb.style.marginTop="6px";
+      cb.addEventListener("click",ev=>{ev.stopPropagation();tr.best=null;tr.ghost=null; // clear must not start a race
+        try{localStorage.removeItem("nd_best_"+tr.name);localStorage.removeItem("nd_ghost_"+tr.name);}catch(_){}
         renderMenu();});
       d.appendChild(cb);}
     el.appendChild(d);
   });
 }
-document.getElementById("btnMenu").addEventListener("click",()=>{renderMenu();show("menu");});
+document.getElementById("btnMenu").addEventListener("click",()=>{renderMenu();showStep(0);show("menu");});
+// mux5/mux8 — play-options UI: PLAY button, segmented pick rows, dynamic controls summary
+function syncOptUI(){
+  for(const b of document.querySelectorAll("[data-mode]"))
+    b.classList.toggle("on",(b.dataset.mode==="practice")===practiceMode);
+  for(const b of document.querySelectorAll("[data-ctl]"))
+    b.classList.toggle("on",(b.dataset.ctl==="easy")===easyMode);
+  document.body.classList.toggle("practice",practiceMode);
+  document.getElementById("ctlSummary").textContent=
+    COARSE?(easyMode?"Auto-gas on · drag ⟷ to steer · drag ↓ to brake · hold 🖐 Drift to slide"
+                    :"Drag ⟷ steer · drag ↑ gas · drag ↓ brake · hold 🖐 Drift to slide")
+           :(easyMode?"Auto-gas on · ←→ steer · ↓ brake · Space = handbrake"
+                     :"↑↓←→ / WASD drive · Space = handbrake (the Drift button)");
+}
+function setMode(v){practiceMode=(v==="practice");
+  try{localStorage.setItem("nd_mode",practiceMode?"practice":"tt");}catch(e){}
+  syncOptUI();}
+function setCtl(v){easyMode=(v==="easy");
+  try{localStorage.setItem("nd_easy",easyMode?"1":"0");}catch(e){}
+  syncOptUI();}
+for(const b of document.querySelectorAll("[data-mode]"))
+  b.addEventListener("click",()=>setMode(b.dataset.mode));
+for(const b of document.querySelectorAll("[data-ctl]"))
+  b.addEventListener("click",()=>setCtl(b.dataset.ctl));
+// mux9 — menu wizard: one step on screen at a time (play → run → track → race)
+function showStep(n){
+  document.getElementById("stepPlay").classList.toggle("hidden",n!==0);
+  document.getElementById("stepRun").classList.toggle("hidden",n!==1);
+  document.getElementById("stepTrack").classList.toggle("hidden",n!==2);
+}
+document.getElementById("btnPlay").addEventListener("click",()=>{SFX.unlock();showStep(1);});
+document.getElementById("btnBack1").addEventListener("click",()=>showStep(0));
+document.getElementById("btnNext1").addEventListener("click",()=>{renderMenu();showStep(2);});
+document.getElementById("btnBack2").addEventListener("click",()=>showStep(1));
 document.getElementById("btnPause").addEventListener("click",()=>{
   if(!R)return;paused=!paused;syncPauseUI();});
+document.getElementById("btnPF").addEventListener("click",()=>{ // mux7: floating pause while race chrome is hidden
+  if(!R)return;paused=!paused;syncPauseUI();});
 document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
+// mux2: fullscreen (F key / ⛶ button) — true edge-to-edge racing on desktop; iOS doesn't
+// support element fullscreen, so every call site is guarded to a no-op there.
+function fsToggle(){
+  const d=document;
+  if(d.fullscreenElement||d.webkitFullscreenElement){
+    (d.exitFullscreen||d.webkitExitFullscreen||function(){}).call(d);
+  }else{
+    const el=d.documentElement;
+    (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);
+  }
+}
+document.getElementById("btnFs").addEventListener("click",fsToggle);
+document.addEventListener("fullscreenchange",updateCvScale);
+document.addEventListener("webkitfullscreenchange",updateCvScale);
+document.addEventListener("keydown",e=>{if((e.key==="f"||e.key==="F")&&!e.repeat)fsToggle();});
 // help overlay (campaign G1 — render-only; auto-pauses a live race while open)
-function syncPauseUI(){var b=document.getElementById("btnPause");if(!b)return;var ic=b.querySelector(".pause-ic"),tx=b.querySelector(".pause-tx");if(ic)ic.textContent=paused?"▶":"⏸";if(tx)tx.textContent=paused?"Resume (P)":"Pause (P)";}
+function syncPauseUI(){var icTxt=paused?"▶":"⏸"; // mux7: mirrors into the floating race pause too
+  for(var i of["btnPause","btnPF"]){var el=document.getElementById(i);
+    if(el){var ic=el.querySelector(".pause-ic");if(ic)ic.textContent=icTxt;}}
+  var b=document.getElementById("btnPause");
+  if(b){var tx=b.querySelector(".pause-tx");if(tx)tx.textContent=paused?"Resume (P)":"Pause (P)";}}
 (function(){
   const ov=document.getElementById("helpOv"),hbtn=document.getElementById("btnHelp"),hclose=document.getElementById("helpClose");
   let wasPaused=false;
@@ -461,34 +819,72 @@ function syncPauseUI(){var b=document.getElementById("btnPause");if(!b)return;va
   ov.addEventListener("click",e=>{if(e.target===ov)closeHelp();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeHelp();});
 })();
+// mux3 — portrait race guard logic. The web cannot force orientation (iOS has no API);
+// this guides instead: overlay while racing in portrait, auto-pause (help-overlay pattern),
+// Android gets a real fullscreen + screen.orientation.lock('landscape') attempt, and the
+// "play anyway" escape downgrades to the small rotate hint for the rest of the race.
+let porDismissed=false,porPaused=false;
+function updatePortrait(){
+  const portrait=!!(window.matchMedia&&window.matchMedia("(orientation:portrait)").matches);
+  const inGame=!screens.game.classList.contains("hidden");
+  const showOv=COARSE&&portrait&&inGame&&!porDismissed;
+  document.getElementById("portraitOv").classList.toggle("hidden",!showOv);
+  document.getElementById("rotate-hint").style.display=
+    (COARSE&&portrait&&inGame&&porDismissed)?"block":"none";
+  if(showOv&&R&&R.phase!=="over"&&!paused){porPaused=true;paused=true;syncPauseUI();}
+  else if(!showOv&&porPaused){porPaused=false;paused=false;syncPauseUI();}
+}
+document.getElementById("porFs").addEventListener("click",()=>{
+  fsToggle(); // fullscreen first — Android only allows orientation lock inside it
+  setTimeout(()=>{try{const o=screen.orientation;
+    if(o&&o.lock)o.lock("landscape").catch(function(){});}catch(e){}},350);
+});
+document.getElementById("porDismiss").addEventListener("click",()=>{
+  porDismissed=true;updatePortrait();});
 
 // ---------- loop ----------
+// mux6: side rails mirror the canvas HUD chips — one writer, two homes
+function hudSet(hid,txt){const a=document.getElementById(hid);if(a)a.textContent=txt;
+  const b=document.getElementById("r"+hid.slice(1));if(b)b.textContent=txt;}
+function hudDelta(txt,behind,ahead){
+  const d=document.getElementById("hDelta");if(d)d.textContent=txt;
+  const rd=document.getElementById("rDelta");if(rd)rd.textContent=txt;
+  for(const w of["hDeltaWrap","rDeltaWrap"]){const el=document.getElementById(w);if(!el)continue;
+    el.classList.toggle("behind",!!behind);el.classList.toggle("ahead",!!ahead);}
+}
 let lastT=performance.now();
+// mux4: dim the top bar during live play (phase "run", unpaused); cleared on menu/pause
+let dimOn=false;
+function setDim(on){if(on!==dimOn){dimOn=on;document.body.classList.toggle("racing-dim",on);
+  // mux7: canvas width animates when the chrome hides/returns — refresh the cached
+  // text scale immediately and again once the transition settles
+  updateCvScale();setTimeout(updateCvScale,320);}}
 function frame(now){
   const dt=Math.min(0.033,(now-lastT)/1000);lastT=now;
   if(!screens.game.classList.contains("hidden")&&R){
+    setDim(R.phase==="run"&&!paused);
     update(dt);render();
     const lap=R.phase==="count"?0:R.t-R.lapStart;
-    document.getElementById("hLap").textContent=lap.toFixed(3);
-    document.getElementById("hBest").textContent=fmt(R.tr.best);
-    document.getElementById("hGhost").textContent=R.tr.ghost?fmt(R.tr.ghost.lap):"—";
-    document.getElementById("hSpd").textContent=Math.round(Math.hypot(R.car.vx,R.car.vy));
+    hudSet("hLap",lap.toFixed(3)); // mux6: also mirrors into the wide-screen side rails
+    hudSet("hBest",fmt(R.tr.best));
+    hudSet("hGhost",R.tr.ghost?fmt(R.tr.ghost.lap):"—");
+    hudSet("hSpd",String(Math.round(Math.hypot(R.car.vx,R.car.vy))));
     // b6: live delta vs best pace (estimate: lap time - best*progress; display-only)
-    const dw=document.getElementById("hDeltaWrap"),dl=document.getElementById("hDelta");
     if(R.phase==="run"&&!paused&&R.tr.best){
       const est=(R.t-R.lapStart)-R.tr.best*(R.prog/R.N);
-      dl.textContent=(est>=0?"+":"-")+Math.abs(est).toFixed(2);
-      dw.classList.toggle("behind",est>0);dw.classList.toggle("ahead",est<0);
-    }else if(R.phase==="count"){dl.textContent="—";dw.classList.remove("ahead","behind");}
+      hudDelta((est>=0?"+":"-")+Math.abs(est).toFixed(2),est>0,est<0);
+    }else if(R.phase==="count"){hudDelta("—",false,false);}
     // b6: engine hum follows speed; silence on pause / leaving the game
     if(paused)SFX.engineOff();else SFX.engineSet(Math.hypot(R.car.vx,R.car.vy),up());
-  }else SFX.engineOff();
+  }else{SFX.engineOff();setDim(false);} // mux4: menu/pause screens keep the bar lit
   requestAnimationFrame(frame);
 }
 updateCvScale(); // m1
-window.addEventListener("resize",updateCvScale);
-window.addEventListener("orientationchange",updateCvScale);
-renderMenu();show("menu");
+function muxLayout(){updateCvScale();updatePortrait();}
+window.addEventListener("resize",muxLayout);
+// orientationchange fires before the new metrics settle — re-run once after it settles
+window.addEventListener("orientationchange",()=>{muxLayout();setTimeout(muxLayout,250);});
+renderMenu();syncOptUI();showStep(0);show("menu"); // boot: wizard opens on the PLAY step
 requestAnimationFrame(frame);
 </script>
 </body>
