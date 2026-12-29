@@ -45,21 +45,43 @@ button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @media(prefers-reduced-motion:reduce){#overlay:not(.hide){animation:none}button:active,a:active{transition:none}}
 </style>
+<style data-uip-help="1">/* campaign G2 — help pill bottom-left above the roll hint (top band is the HUD text strip, bottom-right owns the die + mute pill, so ❓ takes the quiet bottom-left corner — 35 stack precedent) + help overlay (render-only) */
+#btnHelp{position:absolute;bottom:60px;left:8px;z-index:5;min-height:44px;padding:0 12px;display:flex;align-items:center;font-size:1.1rem;color:#9a98b0;border:1px solid #2a2a44;border-radius:8px;background:rgba(14,14,24,0.7);cursor:pointer;font-family:inherit}
+#btnHelp:hover{color:#e0455a;border-color:#e0455a}
+#helpOv{position:fixed;inset:0;background:rgba(11,11,20,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px}
+#helpOv.hidden{display:none}
+#helpCard{background:#16162a;border:1px solid #2a2a44;border-radius:12px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;color:#e8e6f0}
+#helpCard h2{color:#ffd24d;font-size:1.1rem;letter-spacing:.04em}
+#helpCard p{font-size:.9rem;line-height:1.55}
+#helpCard .dim{color:#9a98b0;font-size:.82rem}
+#helpClose{align-self:center;margin-top:6px;min-width:150px;min-height:44px;background:#1a1a2c;border:1px solid #2a2a44;color:#e8e6f0;font-size:15px;font-weight:700;padding:10px 22px;border-radius:10px;cursor:pointer;font-family:inherit}
+#helpClose:hover{border-color:#ffd24d;color:#ffd24d}
+</style>
 </head>
 <body>
 <div id="wrap">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
+  <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
   <canvas id="game" width="640" height="680"></canvas>
   <div id="overlay">
     <h1 id="ov-title">SNAKES &amp; LADDERS</h1>
-    <div id="ov-sub">Race up 100 squares — ladders lift you, snakes drag you back.<br>Roll exactly 100 to win · a six rolls again.<br>Click or Space to roll · ESC for menu</div>
+    <div id="ov-sub">Tap <b>&#10067;</b> for rules &amp; controls.</div>
     <div id="ov-btns">
       <button id="btn-1p">&#9654; 1P vs CPU</button>
       <button id="btn-2p">&#9876; 2 PLAYER</button>
     </div>
     <div id="ov-score"></div>
     <div id="ov-hint"></div>
+  </div>
+</div>
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; How to play</h2>
+    <p>Race up 100 squares — ladders lift you, snakes drag you back. Roll exactly 100 to win · a six rolls again.</p>
+    <p>Click or Space to roll. In 1P vs CPU the CPU rolls on its own; 2 PLAYER is hot-seat — take turns on one device.</p>
+    <p class="dim">Enter — 1P vs CPU · 2 — hot-seat · ESC — menu · ❓ opens this help anytime.</p>
+    <button id="helpClose" type="button">Got it</button>
   </div>
 </div>
 <script>
@@ -97,6 +119,7 @@ function saveNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
 const overlay=document.getElementById('overlay'),ovTitle=document.getElementById('ov-title'),ovSub=document.getElementById('ov-sub'),btn1=document.getElementById('btn-1p'),btn2=document.getElementById('btn-2p'),ovScore=document.getElementById('ov-score'),ovHint=document.getElementById('ov-hint');
 /* ===== STATE ===== */
 const G={screen:'menu',mode:'1p',started:false,running:false,turn:0,pos:[0,0],disp:[{x:0,y:0},{x:0,y:0}],phase:'idle',pendingFace:1,dieFace:1,rollT:0,flick:0,path:null,stepT:0,linkTarget:0,linkT:0,chain:0,extra:false,cpuT:0,waitT:0,w1:0,w2:0,lastTime:0,flashMsg:'',flashColor:'#39ff88',flashT:0};
+let helpOpen=false; // G2 — true while the help overlay is open: loop() freezes the sim, which also gates the CPU's 0.8s roll timer (render-only gate)
 /* ===== HELPERS ===== */
 function flash(msg,color){G.flashMsg=msg;G.flashColor=color||'#39ff88';G.flashT=1.2;}
 function cellCenter(n){const row=Math.floor((n-1)/10),col=(n-1)%10,c=row%2===0?col:9-col;return{x:BX+c*CELL+CELL/2,y:BY+(9-row)*CELL+CELL/2};}
@@ -106,7 +129,7 @@ function showMenu(){
   G.screen='menu';G.running=false;
   overlay.classList.remove('hide');
   ovTitle.textContent='SNAKES & LADDERS';
-  ovSub.innerHTML='Race up 100 squares — ladders lift you, snakes drag you back.<br>Roll exactly 100 to win · a six rolls again.<br>Click or Space to roll · ESC for menu';
+  ovSub.innerHTML='Tap <b>&#10067;</b> for rules &amp; controls.';
   btn1.style.display='';btn2.style.display='';
   ovScore.style.display='';ovScore.textContent='Wins — '+(G.mode==='1p'?'You: '+G.w1+' · CPU: '+G.w2:'Player 1: '+G.w1+' · Player 2: '+G.w2);
   ovHint.textContent='Enter starts 1P vs CPU · 2 starts hot-seat';
@@ -362,7 +385,7 @@ function draw(now){
 function loop(now){
   const dt=Math.min(0.05,Math.max(0,(now-G.lastTime)/1000));
   G.lastTime=now;
-  if(G.running&&G.screen==='play')update(dt);
+  if(G.running&&G.screen==='play'&&!helpOpen)update(dt);
   if(G.started)draw(now);
   requestAnimationFrame(loop);
 }
@@ -388,6 +411,22 @@ document.getElementById('wrap').addEventListener('pointerdown',function(e){
   if(G.screen==='menu')startGame('1p');
   else if(G.screen==='over')startGame(G.mode);
 });
+/* help overlay (campaign G2 — render-only; capture-phase guard stops roll/restart keys leaking into onKey
+   while open. The update() freeze also gates the 1P CPU's 0.8s roll timer, so no CPU turn can run
+   (or burn its Math.random die face) behind the overlay — rng draw order untouched) */
+(function(){
+  const ov=document.getElementById('helpOv');
+  const open=()=>{helpOpen=true;ov.classList.remove('hidden');};
+  const shut=()=>{helpOpen=false;ov.classList.add('hidden');};
+  document.getElementById('btnHelp').addEventListener('click',open);
+  document.getElementById('helpClose').addEventListener('click',shut);
+  ov.addEventListener('click',e=>{if(e.target===ov)shut();});
+  document.addEventListener('keydown',function(e){
+    if(ov.classList.contains('hidden'))return;
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();shut();return;}
+    e.preventDefault();e.stopPropagation(); // help open: roll/restart/menu keys must not reach onKey below
+  },true);
+})();
 /* ===== INIT ===== */
 G.w1=loadNum('slr_p1wins',0);G.w2=loadNum('slr_p2wins',0);
 showMenu();

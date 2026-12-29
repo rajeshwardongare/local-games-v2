@@ -59,6 +59,19 @@ button{touch-action:manipulation}
 #ovTitle.b6perfect{color:var(--teal)}
 @media(prefers-reduced-motion:reduce){#ovStars span{animation:none}}
 </style>
+<style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only) */
+body>.toolbar{align-items:center;justify-content:flex-start;width:100%} /* G2: header top bar home-left / help+sound-right (menu toolbars keep their centering) */
+.tb-right{display:inline-flex;gap:8px;align-items:center;margin-left:auto}
+#btnHelp{min-width:44px;font-size:1.05rem;line-height:1;padding:8px 10px}
+#helpOv{position:fixed;inset:0;background:rgba(8,10,16,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px}
+#helpOv.hidden{display:none}
+#helpCard{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px}
+#helpCard h2{color:var(--teal);font-size:1.15rem;letter-spacing:.04em}
+#helpCard p{font-size:.9rem;line-height:1.55}
+#helpCard .dim{color:#7a776d;font-size:.82rem}
+#helpClose{align-self:center;margin-top:6px;min-width:150px}
+#menu .dim{color:#7a776d;font-size:.85rem;text-align:center;margin-top:10px}
+</style>
 </head>
 <body>
 <h1>COMBO <span>CANVAS</span></h1>
@@ -67,12 +80,16 @@ button{touch-action:manipulation}
   <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#muteBtn .mute-tx{display:none}#muteBtn{min-width:44px}}</style>
   <button id="btnLevels">Levels</button>
   <button id="btnRestart">Restart level</button>
-  <button id="btnHelp">How to play</button>
+  <button id="btnHelpMenu">How to play</button>
+  <span class="tb-right">
+  <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
   <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
+  </span>
 </div>
 
 <section id="menu">
   <div id="lvsel"></div>
+  <p class="dim">Tap <b>&#10067;</b> in the top bar for rules &amp; controls.</p>
 </section>
 
 <section id="game" class="hidden">
@@ -81,14 +98,6 @@ button{touch-action:manipulation}
   </div>
   <canvas id="cv" width="560" height="560"></canvas>
   <div id="hint">Drag from the <b>home</b> cell — the outlined shape shows what you would enclose. Release to claim it.</div>
-</section>
-
-<section id="helpsec" class="hidden">
-  <div class="howto">
-    <p>You live in the <b>home</b> cell. Drag a stroke outward through cell centers and back — when you release, everything your loop <b>encloses</b> flips to your color.</p>
-    <p>Claim every claimed-able cell in as few strokes as the <b>par</b> to earn 3 stars. Rock cells (grey) can never be claimed, but your line may cross them.</p>
-    <p>Drag back over your own line to erase the last few points. 30 levels, sizes grow. Progress and stars are saved in this browser.</p>
-  </div>
 </section>
 
 <div id="overlay" class="hidden">
@@ -101,6 +110,17 @@ button{touch-action:manipulation}
       <button id="ovNext">Next level</button>
       <button id="ovMenu">Levels</button>
     </div>
+  </div>
+</div>
+
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; How to play</h2>
+    <p>You live in the <b>home</b> cell. Drag a stroke outward through cell centers and back — when you release, everything your loop <b>encloses</b> flips to your color.</p>
+    <p>Claim every claimed-able cell in as few strokes as the <b>par</b> to earn 3 stars. Rock cells (grey) can never be claimed, but your line may cross them.</p>
+    <p>Drag back over your own line to erase the last few points. 30 levels, sizes grow.</p>
+    <p class="dim">Levels &amp; Restart level buttons live in the top bar · progress and stars are saved in this browser.</p>
+    <button id="helpClose" type="button">Got it</button>
   </div>
 </div>
 <footer>Combo Canvas — one file, zero network.</footer>
@@ -406,15 +426,27 @@ const SFX=(()=>{let ctxA=null,on=true;
 })();
 
 // ---------- screens ----------
-const screens={menu:document.getElementById("menu"),game:document.getElementById("game"),helpsec:document.getElementById("helpsec")};
+const screens={menu:document.getElementById("menu"),game:document.getElementById("game")}; // G2: helpsec screen replaced by the #helpOv overlay
 function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!==n);}
 document.getElementById("btnLevels").addEventListener("click",()=>{show("menu");buildMenu();});
 document.getElementById("btnRestart").addEventListener("click",()=>{loadLevel(lvl);updateBar();});
-document.getElementById("btnHelp").addEventListener("click",()=>show("helpsec"));
 document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 document.getElementById("ovReplay").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");loadLevel(lvl);updateBar();});
 document.getElementById("ovNext").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");loadLevel(Math.min(lvl+1,LEVEL_COUNT-1));updateBar();});
 document.getElementById("ovMenu").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");show("menu");buildMenu();});
+// help overlay (campaign G2 — render-only; turn-based puzzle, no freeze needed.
+// The old menu "How to play" button (#btnHelpMenu, was #btnHelp → show("helpsec")) now opens this overlay.)
+(function(){
+  const ov=document.getElementById("helpOv"),hbtn=document.getElementById("btnHelp"),hclose=document.getElementById("helpClose");
+  const hmenu=document.getElementById("btnHelpMenu");
+  function openHelp(){ov.classList.remove("hidden");}
+  function closeHelp(){if(ov.classList.contains("hidden"))return;ov.classList.add("hidden");}
+  hbtn.addEventListener("click",openHelp);
+  if(hmenu)hmenu.addEventListener("click",openHelp);
+  hclose.addEventListener("click",closeHelp);
+  ov.addEventListener("click",e=>{if(e.target===ov)closeHelp();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeHelp();}); // no gameplay key handlers in this game — nothing to leak-block
+})();
 
 // boot: start on first uncompleted level
 buildMenu();

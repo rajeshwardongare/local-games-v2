@@ -36,9 +36,8 @@ body{
   transition:all .2s;
 }
 #home-btn:hover{background:var(--sage-dark);color:#fff;}
-/* c4 — mute pill (house pattern), fixed light-sage pill stacked under the home pill (border-box home: bottom edge y=56 → 8px gap → top:64); page content (title/subtitle/tabs) is centered, so the left edge is clear. No transition — the p7 RM block gates the listed selectors only. */
+/* G2 — mute pill moved into the fixed top-right #tb-right group (was stacked under the home pill; page content (title/subtitle/tabs) is centered, so the top bar keeps clear fixed slots). Styling unchanged. No transition — the p7 RM block gates the listed selectors only. */
 #mute-btn{
-  position:fixed;top:64px;left:12px;
   background:rgba(255,255,255,0.9);
   border:2px solid var(--sage-dark);
   border-radius:999px;
@@ -46,7 +45,6 @@ body{
   font-size:1rem;
   color:var(--sage-dark);
   font-weight:700;
-  z-index:1000;
   min-height:44px;
   display:flex;align-items:center;gap:6px;
   cursor:pointer;
@@ -157,10 +155,25 @@ canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){#home-btn,#tabs button,.meadow-btn,#nf-flower,.tile,.pt-choice,#nf-left,#nf-right,#nf-divider{transition:none}#nf-flower.bloom,.tile.wobble,.unit{animation:none}}
 </style>
+<style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only) */
+#tb-right{position:fixed;top:12px;right:12px;z-index:1000;display:flex;gap:8px;align-items:center;}
+#btnHelp{background:rgba(255,255,255,0.9);border:2px solid var(--sage-dark);border-radius:999px;padding:8px 14px;font-size:1.35rem;color:var(--sage-dark);font-weight:700;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;}
+#btnHelp:hover{background:var(--sage-dark);color:#fff;}
+#helpOv{position:fixed;inset:0;background:rgba(52,64,50,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
+#helpOv.hidden{display:none;}
+#helpCard{background:var(--cream);border:2px solid var(--sage-dark);border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;color:var(--ink);}
+#helpCard h2{color:var(--sage-dark);font-size:1.3rem;}
+#helpCard p{font-size:1.05rem;line-height:1.6;}
+#helpCard .dim{color:#6b7568;font-size:.92rem;}
+#helpClose{align-self:center;margin-top:6px;}
+</style>
 </head>
 <body>
 <a href="../../index.html" id="home-btn">🏠<span>&nbsp;Launcher</span></a>
+<span id="tb-right">
+<button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
 <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
+</span>
 
 <h1>🌿 Math Meadow</h1>
 <div class="subtitle">A calm place where math exists naturally. No timers, no scores — just play, notice, and discover.</div>
@@ -209,6 +222,16 @@ button{touch-action:manipulation}
 
 <footer>Math Meadow — inspired by the calm-exploration spirit of Meadow Math (alsatian.co). Hidden page: open directly, not linked from the launcher.</footer>
 
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; How to play</h2>
+    <p>This is a calm place — no timers, no scores. The tabs at the top switch between three quiet activities.</p>
+    <p>🧱 <b>Number Friends</b>: numbers are blocks you can pull apart and snap together — tap the bar anywhere to split it, or nudge with ◀ ▶. 🔟 <b>Make Ten</b>: find two friends who together make 10 — tap one tile, then its partner. 🎨 <b>Pattern Trail</b>: look at the trail and tap the shape that comes next.</p>
+    <p class="dim">Keyboard: in Number Friends, ◀ ▶ arrows nudge the split and N picks a new number · in Pattern Trail, keys 1-3 pick an answer. ♪ turns sound on or off. Nothing is timed — take all the time you like. 🌿</p>
+    <button type="button" class="meadow-btn" id="helpClose">Got it</button>
+  </div>
+</div>
+
 <script>
 (function(){
 'use strict';
@@ -220,6 +243,22 @@ function syncSoundUI(){var b=document.getElementById("mute-btn");if(!b)return;va
 function toggleSound(){muted=!muted;try{localStorage.setItem("mm_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
 document.getElementById("mute-btn").addEventListener("click",toggleSound);
 syncSoundUI();
+// help overlay (campaign G2 — render-only). No freeze: calm playground, no timers/scores by
+// design (the one 420ms tile-replacement timeout is a harmless one-shot). The page's keydown
+// handler is ungated, so a capture-phase guard (07/26 precedent) swallows every key while
+// the overlay is open — Escape closes it.
+(function(){
+  var ov=document.getElementById("helpOv");
+  function shut(){ov.classList.add("hidden");}
+  document.getElementById("btnHelp").addEventListener("click",function(){ov.classList.remove("hidden");});
+  document.getElementById("helpClose").addEventListener("click",shut);
+  ov.addEventListener("click",function(e){if(e.target===ov)shut();});
+  document.addEventListener("keydown",function(e){
+    if(ov.classList.contains("hidden"))return;
+    if(e.key==="Escape"){shut();return;}
+    e.stopPropagation();e.preventDefault();
+  },true);
+})();
 function audio(){
   if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } }
   if(AC && AC.state==='suspended'){ try{AC.resume();}catch(e){} }

@@ -44,10 +44,22 @@ button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @media(prefers-reduced-motion:reduce){button:active,a:active{transform:none}}
 </style>
+<style data-uip-help="1">/* campaign G2 — help pill top-right mirroring the home pill (mute stays in the playtools row — it is play-screen chrome; relocating it would change when it is visible) + help overlay (render-only) */
+#btnHelp{position:absolute;top:8px;right:8px;z-index:5;width:44px;height:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;font-size:16px;color:#9a98b0;background:#1a1a2c;border:1px solid #2a2a44;border-radius:8px;cursor:pointer;font-family:inherit;}
+#btnHelp:hover{background:#7d6ff0;color:#fff;}
+#helpOv{position:fixed;inset:0;background:rgba(8,10,16,0.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
+#helpOv.hidden{display:none;}
+#helpCard{background:linear-gradient(165deg,#181830 0%,#0e0e1c 100%);border:1px solid #00d9ff;border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;color:#e8e6f0;}
+#helpCard h2{color:#00d9ff;font-size:1.15rem;}
+#helpCard p{font-size:.9rem;line-height:1.55;}
+#helpCard .dim{color:#9a98b0;font-size:.82rem;}
+#helpClose{align-self:center;margin-top:6px;min-width:150px;min-height:44px;}
+</style>
 </head>
 <body>
 <div id="wrap">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
+  <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
   <canvas id="game" width="560" height="600"></canvas>
   <div id="playtools">
     <button id="btn-restart" title="Regenerate level (R)" aria-label="Regenerate level">&#10227; Restart</button>
@@ -64,6 +76,15 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
     <div class="score-line" id="ov-score" style="display:none"></div>
     <div class="stars-line" id="ov-stars" style="display:none"></div>
     <div class="hint" id="ov-hint" style="display:none"></div>
+  </div>
+</div>
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; How to play</h2>
+    <p>Rotate the wire tiles until current reaches every node. Power flows only where pipe ends match — light up all nodes to clear the level.</p>
+    <p>Finish at or under par for stars. &#9733; DAILY serves the same board to everyone.</p>
+    <p class="dim">Tap a pipe to turn it · hold to turn it back · R restarts (normal mode) · ESC opens the menu · &#10067; opens this help anytime.</p>
+    <button id="helpClose" type="button">Got it</button>
   </div>
 </div>
 <script>
@@ -91,6 +112,21 @@ function syncSoundUI(){var b=document.getElementById("muteBtn");if(!b)return;var
 function toggleSound(){muted=!muted;try{localStorage.setItem("cf_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
 document.getElementById("muteBtn").addEventListener("click",toggleSound);
 syncSoundUI();
+// help overlay (campaign G2 — render-only; discrete puzzle, no sim to freeze; capture guard stops Enter/R/ESC leaking through while open)
+(function(){
+  const ov=document.getElementById("helpOv");
+  const open=()=>ov.classList.remove("hidden");
+  const shut=()=>ov.classList.add("hidden");
+  document.getElementById("btnHelp").addEventListener("click",open);
+  document.getElementById("helpClose").addEventListener("click",shut);
+  ov.addEventListener("click",e=>{if(e.target===ov)shut();});
+  document.addEventListener("keydown",e=>{
+    if(ov.classList.contains("hidden"))return;
+    if(e.key==="Escape")shut();
+    e.stopPropagation();
+    e.preventDefault();
+  },true);
+})();
 function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } return actx; }
 function tone(freq,dur,type,vol,slideTo){ if(muted)return; const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; const k=(0.95+Math.random()*0.10);o.frequency.setValueAtTime(freq*k,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo)*k,t0+dur);/*uip-pitch*/ g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
 const sfx={
@@ -368,7 +404,7 @@ function draw(now){
   ctx.font='13px Segoe UI, sans-serif'; ctx.fillStyle='#9a98b0';
   ctx.fillText('LEVEL '+G.level,120,24); // x=120 clears the absolute-positioned home pill over the canvas corner
   ctx.fillText('MOVES '+G.moves+'  ·  PAR '+G.par,CW/2-70,24);
-  ctx.fillText('LINKED '+G.sinksReached+'/'+G.sinks.length,CW-140,24);
+  ctx.fillText('LINKED '+G.sinksReached+'/'+G.sinks.length,CW-185,24); // G2: shifted left of the absolute-positioned help pill over the canvas corner (same reason as the LEVEL x=120 shift; render-only text position)
   if(G.mode==='daily'){ ctx.fillStyle='#ffd24d'; ctx.font='11px Segoe UI, sans-serif'; ctx.fillText('DAILY RUN',120,46); }
   const ox=(CW-G.cols*CELL)/2, oy=HUD+16; // same origin as hitTile — unchanged
   const bw=G.cols*CELL, bh=G.rows*CELL;
