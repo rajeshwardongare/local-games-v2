@@ -47,16 +47,25 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
 @media(prefers-reduced-motion:reduce){#overlay:not(.hidden){animation:none}button:active,a:active{transform:none}}
 </style>
+<style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only) */
+.tb-right{display:inline-flex;gap:8px;align-items:center;margin-left:auto;}
+#btnHelp{min-width:44px;font-size:1.05rem;line-height:1;padding:8px 10px;}
+#helpOv{position:fixed;inset:0;background:rgba(8,10,16,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
+#helpOv.hidden{display:none;}
+#helpCard{background:#131e28;border:1px solid #33506a;border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;}
+#helpCard h2{color:#8cebbe;font-size:1.15rem;letter-spacing:.06em;}
+#helpCard p{font-size:.9rem;line-height:1.55;}
+#helpCard .dim{color:var(--dim);font-size:.82rem;}
+#helpClose{align-self:center;margin-top:6px;min-width:150px;}
+</style>
 </head>
 <body>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>BOG LIGHTS</b><span style="flex:1"></span><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>BOG LIGHTS</b><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div>
 
 <section id="sMenu">
  <h1>Bog Lights</h1>
  <p class="dim">Sweep a moonlit bog. Each lantern number counts the will-o'-the-wisps lurking in the six surrounding hexes. Reveal every safe hex to cross — your first step is always safe. Tonight's bog is the same for everyone.</p>
- <ul class="keys">
-  <li><kbd>Left-click</kbd> reveal &nbsp; <kbd>Right-click</kbd> flag (or toggle Flag mode)</li>
- </ul>
+ <p class="dim">Tap <b>&#10067;</b> in the top bar for rules &amp; controls.</p>
  <p>Best times — Small <b id="mB3">–</b> · Medium <b id="mB4">–</b> · Large <b id="mB5">–</b></p>
  <button id="btn3">Small (37) · kids' pick</button> <button id="btn4">Medium (61)</button> <button id="btn5">Large (91)</button>
 </section>
@@ -74,6 +83,17 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
  <p id="ovMsg" class="dim"></p>
  <button id="btnAgain">Again</button> <button id="btnOverMenu">Menu</button>
 </div></div>
+
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+ <div id="helpCard">
+  <h2>&#10067; How to play</h2>
+  <p>Sweep a moonlit bog. Each lantern number counts the will-o'-the-wisps lurking in the six hexes around it. Reveal every safe hex to cross.</p>
+  <p>Your first step is always safe. Tonight's bog is seeded by the date — the same for everyone.</p>
+  <p>Left-click reveals a hex; right-click flags it. On touch, tap reveals, and the <b>Flag mode</b> button in the HUD places flags instead.</p>
+  <p class="dim">Three sizes — Small (37 hexes) is the kids' pick &middot; New bog reshuffles &middot; ❓ opens this help anytime.</p>
+  <button id="helpClose" type="button">Got it</button>
+ </div>
+</div>
 
 <script>
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
@@ -266,7 +286,7 @@ function pick(mx,my){
  const k=rq+","+rr;return idx[k]!==undefined?cells[idx[k]]:null}
 function updateHud(){$("#hFlags").textContent=SIZES[R].mines-flagged;$("#btnFlag").textContent="Flag mode: "+(flagMode?"on":"off");$("#btnFlag").classList.toggle("on",flagMode)}
 let timerIv=null;
-function startTimer(){if(timerIv)return;timerIv=setInterval(()=>{if(!ended)$("#hTime").textContent=Math.round((performance.now()-t0)/1000)},250)}
+function startTimer(){if(timerIv)return;timerIv=setInterval(()=>{if(!ended&&$("#helpOv").classList.contains("hidden"))$("#hTime").textContent=Math.round((performance.now()-t0)/1000)},250)} // G2: HUD time display also pauses while the help overlay is open
 function stopTimer(){$("#hTime").textContent=Math.round((performance.now()-t0)/1000);if(timerIv){clearInterval(timerIv);timerIv=null}}
 
 cv.addEventListener("click",e=>{const rc=cv.getBoundingClientRect();const c=pick((e.clientX-rc.left)*cv.width/rc.width,(e.clientY-rc.top)*cv.height/rc.height);if(!c||ended)return;
@@ -285,6 +305,20 @@ $("#btnMenu").addEventListener("click",()=>{stopTimer();show("sMenu")});
 const sndTx=$("#btnSound .mute-tx");
 $("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
 syncSoundUI("btnSound",SFX.isMuted());
+// help overlay (campaign G2 — render-only). Discrete turn-based game: no freeze needed.
+// This game has ZERO game-level keydown listeners, so no capture-phase guard is needed —
+// a plain Escape-to-close suffices.
+(function(){
+ const ov=$("#helpOv"),hbtn=$("#btnHelp"),hclose=$("#helpClose");
+ // G2 timer fairness: times are scored (per-size + daily bests), so reading help must not burn the run —
+ // t0 is shifted by the open duration on close (elapsed time excludes it), mirroring 09-solitaire-crawler.
+ let helpPausedAt=0;
+ function openHelp(){ov.classList.remove("hidden");if(placed&&!ended)helpPausedAt=performance.now();}
+ function closeHelp(){if(ov.classList.contains("hidden"))return;ov.classList.add("hidden");if(helpPausedAt){t0+=performance.now()-helpPausedAt;helpPausedAt=0;}}
+ hbtn.addEventListener("click",openHelp);hclose.addEventListener("click",closeHelp);
+ ov.addEventListener("click",e=>{if(e.target===ov)closeHelp();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeHelp();});
+})();
 </script>
 </body>
 </html>

@@ -44,11 +44,23 @@ button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @media(prefers-reduced-motion:reduce){button:active,a:active{transform:none}}
 </style>
+<style data-uip-help="1">/* campaign G2 — help pill stacked under the existing left home+mute column (canvas DAILY RUN label owns the top-right, bottom corners hit bank-row taps — same reasoning as the c1 mute placement; 35-zenga stacking precedent) + overlay (render-only) */
+#btnHelp{position:absolute;top:112px;left:8px;z-index:5;width:44px;height:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;font-size:16px;color:#9a98b0;background:#1a1a2c;border:1px solid #2a2a44;border-radius:8px;cursor:pointer;font-family:inherit;}
+#btnHelp:hover{background:#ff4466;color:#fff;}
+#helpOv{position:fixed;inset:0;background:rgba(8,10,16,0.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
+#helpOv.hidden{display:none;}
+#helpCard{background:linear-gradient(165deg,#16281f 0%,#0e0e1c 100%);border:1px solid #ff4466;border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;color:#e8e6f0;}
+#helpCard h2{color:#ffd24d;font-size:1.15rem;}
+#helpCard p{font-size:.9rem;line-height:1.55;}
+#helpCard .dim{color:#9a98b0;font-size:.82rem;}
+#helpClose{align-self:center;margin-top:6px;min-width:150px;min-height:44px;}
+</style>
 </head>
 <body>
 <div id="wrap">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span></button>
+  <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
   <canvas id="game" width="560" height="640"></canvas>
   <div id="overlay">
     <h1 id="ov-title">PIP PARLEY</h1>
@@ -60,6 +72,15 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
     <div class="score-line" id="ov-score" style="display:none"></div>
     <div class="stars-line" id="ov-stars" style="display:none"></div>
     <div class="hint" id="ov-hint" style="display:none"></div>
+  </div>
+</div>
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; How to play</h2>
+    <p>Roll five dice — up to three rolls per turn. Hold the dice you want to keep, then bank the turn into one of thirteen categories: ones through sixes, kinds, full house, straights, Yahtzee, or Chance.</p>
+    <p>Bank a Yahtzee for a +100 bonus. Fill every row to finish the sheet — &#9733; DAILY deals the same dice to everyone.</p>
+    <p class="dim">Tap dice to hold (or keys 1–5) · tap a table row to bank · Space / R rolls · ESC menu · &#10067; opens this help anytime.</p>
+    <button id="helpClose" type="button">Got it</button>
   </div>
 </div>
 <script>
@@ -95,6 +116,21 @@ function syncSoundUI(){var b=document.getElementById("mute-btn");if(!b)return;va
 function toggleSound(){muted=!muted;try{localStorage.setItem("pp_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
 document.getElementById("mute-btn").addEventListener("click",toggleSound);
 syncSoundUI();
+// help overlay (campaign G2 — render-only; discrete dice poker, no sim to freeze; capture guard stops Space/1-5/ESC leaking through while open)
+(function(){
+  const ov=document.getElementById("helpOv");
+  const open=()=>ov.classList.remove("hidden");
+  const shut=()=>ov.classList.add("hidden");
+  document.getElementById("btnHelp").addEventListener("click",open);
+  document.getElementById("helpClose").addEventListener("click",shut);
+  ov.addEventListener("click",e=>{if(e.target===ov)shut();});
+  document.addEventListener("keydown",e=>{
+    if(ov.classList.contains("hidden"))return;
+    if(e.key==="Escape")shut();
+    e.stopPropagation();
+    e.preventDefault();
+  },true);
+})();
 function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } return actx; }
 function tone(freq,dur,type,vol,slideTo){ if(muted)return; const a=audio(); if(!a) return; try{ const o=a.createOscillator(), g=a.createGain(); const t0=a.currentTime; o.type=type||'square'; const k=(0.95+Math.random()*0.10);o.frequency.setValueAtTime(freq*k,t0); if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo)*k,t0+dur);/*uip-pitch*/ g.gain.setValueAtTime(vol||0.12,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.05); }catch(e){} }
 const sfx={

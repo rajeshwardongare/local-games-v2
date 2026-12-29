@@ -49,8 +49,28 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #stMoney.uip-pop{display:inline-block;animation:uipPop .22s ease}
 @media(prefers-reduced-motion:reduce){#stMoney.uip-pop{animation:none}}
 </style>
+<style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only) */
+#tb-right{position:fixed;top:12px;right:12px;z-index:1000;display:flex;gap:8px;align-items:center;}
+#btnHelp{background:#fff;border:1.5px solid var(--brown);border-radius:999px;color:var(--brown);font-weight:700;
+  min-width:44px;min-height:44px;font-size:1.05rem;line-height:1;padding:8px 12px;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;}
+#btnHelp:hover{background:var(--brown);color:#fff;}
+#helpOv{position:fixed;inset:0;background:rgba(58,47,34,.55);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
+#helpOv.hidden{display:none;}
+#helpCard{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;
+  max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;}
+#helpCard h2{color:var(--brown);font-size:1.15rem;}
+#helpCard p{font-size:.9rem;line-height:1.55;}
+#helpCard .dim{color:#8b7a61;font-size:.82rem;}
+#helpClose{align-self:center;margin-top:6px;min-width:150px;}
+@media(max-width:840px){h1{margin-top:44px}} /* G2: keep the title clear of the fixed ❓+♪ pill group (bottom edge ~56px) — same clearance as 07-one-button-dungeon */
+</style>
 </head>
 <body>
+<span id="tb-right">
+<button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
+<button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> on</span></button>
+</span>
 <div class="wrap">
 <h1>CARAVAN IDLE</h1>
 <div class="sub">a trading route that keeps moving even when you don't &middot; the caravan earns while you're away</div>
@@ -65,8 +85,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
   <div class="statbar" id="stStats"></div>
   <div class="rowbtns">
     <button id="btnPrestige">Retire &amp; restart (prestige)</button>
-    <button id="btnHelp">How it works</button>
-    <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> on</span></button>
+    <button id="btnHowItWorks">How it works</button> <!-- G2: id renamed (btnHelp was taken by the top-bar ❓); handler now opens the help overlay -->
   </div>
 </div>
 
@@ -88,6 +107,17 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </div>
 </div>
 <footer>Caravan Idle — one file, zero network, earns offline (capped at 12h).</footer>
+
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; How to play</h2>
+    <p>Buy low in one town, sell high in another — the trade table shows each good's price and how much you hold. Upgrades raise capacity, speed, guard defense and haggling.</p>
+    <p>Choose a route branch each leg: <b>Direct</b> is faster but invites bandits; <b>Scenic</b> is slower and calmer. Upgraded guards turn bandits away.</p>
+    <p>The caravan keeps traveling while the tab is closed (offline progress capped at 12 hours). Finish the 10-town route, then <b>Retire &amp; restart</b>: your net worth multiplies your next run.</p>
+    <p class="dim">❓ (top bar) or “How it works” opens this help anytime · the journey log records every event · ♪ toggles sound.</p>
+    <button id="helpClose" type="button">Got it</button>
+  </div>
+</div>
 
 <script>
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
@@ -305,9 +335,8 @@ document.getElementById("btnPrestige").addEventListener("click",()=>{
   buzz([25,45,25]); // m6 — prestige moment
   newRun(mult);
 });
-document.getElementById("btnHelp").addEventListener("click",()=>{
-  alert("Buy low in one town, sell high in another. Upgrades raise capacity, speed, guard defense and haggling. Choose route branches each leg — direct is faster but invites bandits. The caravan keeps traveling while the tab is closed (offline progress capped at 12 hours). Finish the 10-town route, then retire: your net worth multiplies your next run.");
-});
+// G2: the old btnHelp "How it works" alert() is gone — its text now lives in the #helpCard overlay below;
+// the renamed #btnHowItWorks button and the top-bar ❓ both open it (wired in the G2 IIFE at the end of this script).
 const muteTx=document.querySelector("#muteBtn .mute-tx");
 document.getElementById("muteBtn").addEventListener("click",()=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
@@ -318,6 +347,20 @@ if(S){logLine("The caravan resumes its ledger.","dim");tick();}else{let pm=1;try
 renderAll();
 setInterval(tick,250);
 syncSoundUI("muteBtn",!SFX.isOn());
+
+// help overlay (campaign G2 — render-only). NO freeze: tick() is Date.now()-based and setInterval keeps
+// running, so the caravan/idle/offline progress continues while the overlay is open — correct for an idle game.
+// No capture-phase key guard needed: this game has no other keydown handlers, Escape only closes the overlay.
+(function(){
+  const ov=document.getElementById("helpOv");
+  const open=()=>ov.classList.remove("hidden");
+  const shut=()=>{if(!ov.classList.contains("hidden"))ov.classList.add("hidden");};
+  document.getElementById("btnHelp").addEventListener("click",open);
+  document.getElementById("btnHowItWorks").addEventListener("click",open);
+  document.getElementById("helpClose").addEventListener("click",shut);
+  ov.addEventListener("click",e=>{if(e.target===ov)shut();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")shut();});
+})();
 </script>
 </body>
 </html>

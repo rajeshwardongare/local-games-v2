@@ -45,15 +45,27 @@ button{touch-action:manipulation}
 button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @media(prefers-reduced-motion:reduce){button:active,a:active{transform:none}}
 </style>
+<style data-uip-help="1">/* campaign G2 — help pill stacked above the mute pill bottom-left (menu-btn owns the top-right in play, hold-btn the bottom-right, so ❓ joins mute in the bottom-left column — 35 stack precedent) + help overlay (render-only) */
+  #btnHelp{position:absolute;bottom:60px;left:8px;z-index:5;min-height:44px;padding:0 12px;display:flex;align-items:center;font-size:1.1rem;color:#9a98b0;background:#1a1a2c;border:1px solid #2a2a44;border-radius:8px;cursor:pointer;font-family:inherit;}
+  #btnHelp:hover{background:#e0455a;color:#fff;}
+  #helpOv{position:fixed;inset:0;background:rgba(8,8,16,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
+  #helpOv.hidden{display:none;}
+  #helpCard{background:#12121e;border:1px solid #7d6ff0;border-radius:12px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;color:#e8e6f0;}
+  #helpCard h2{color:#ffd24d;font-size:1.15rem;}
+  #helpCard p{font-size:.9rem;line-height:1.55;}
+  #helpCard .dim{color:#9a98b0;font-size:.82rem;}
+  #helpClose{align-self:center;margin-top:6px;min-width:150px;}
+</style>
 </head>
 <body>
 <div id="wrap">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
+  <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
   <canvas id="game" width="640" height="600"></canvas>
   <div id="overlay">
     <h1 id="ov-title">DARTS</h1>
-    <div class="sub" id="ov-sub">Steady your charge, ring the bull, chase the trebles.<br>Drag to aim · hold Click/Space or the HOLD button to charge · release to throw · ESC or ✕ to quit</div>
+    <div class="sub" id="ov-sub">Tap <b>&#10067;</b> for rules &amp; controls.</div>
     <div class="btnrow" id="ov-btns">
       <button id="btn-1p">&#9654; 1 PLAYER</button>
       <button id="btn-2p">&#9876; 2 PLAYER</button>
@@ -63,6 +75,16 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
   </div>
   <button id="hold-btn" aria-label="Hold to charge">&#9679; HOLD</button>
   <button id="menu-btn" title="Back to menu" aria-label="Back to menu">&#10005;</button>
+</div>
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="helpCard">
+    <h2>&#10067; How to play</h2>
+    <p>Steady your charge, ring the bull, chase the trebles. Each player throws 15 darts.</p>
+    <p>Drag to aim · hold Click / Space or the HOLD button to charge · release while the meter is in the green band for a steady throw — outside the band the dart scatters.</p>
+    <p>1 PLAYER chases the high score. 2 PLAYER is hot-seat — both players throw 15 darts, highest total wins.</p>
+    <p class="dim">ESC or ✕ — quit to menu · ❓ opens this help anytime.</p>
+    <button id="helpClose" type="button">Got it</button>
+  </div>
 </div>
 <script>
 'use strict';
@@ -113,6 +135,7 @@ const G={
   dart:null, mark:null, charging:false, chargeT:0, aimX:BCX, aimY:BCY-40,
   flashT:0, flashMsg:'', lastTime:0
 };
+let helpOpen=false; // G2 — true while the help overlay is open: loop() freezes the charge/flight sim (render-only gate)
 /* ===== HELPERS ===== */
 function flash(msg){ G.flashMsg=msg; G.flashT=1.2; }
 function clampAim(){ const dx=G.aimX-BCX, dy=G.aimY-BCY, d=Math.sqrt(dx*dx+dy*dy), mx=R*1.15; if(d>mx){ G.aimX=BCX+dx/d*mx; G.aimY=BCY+dy/d*mx; } }
@@ -313,7 +336,7 @@ function draw(now){
 function loop(now){
   const dt=Math.min(0.05,Math.max(0,(now-G.lastTime)/1000));
   G.lastTime=now;
-  if(G.running&&G.screen==='play') update(dt);
+  if(G.running&&G.screen==='play'&&!helpOpen) update(dt);
   if(G.started) draw(now);
   requestAnimationFrame(loop);
 }
@@ -380,6 +403,22 @@ document.getElementById('wrap').addEventListener('pointerdown',function(e){
   if(G.screen==='menu') startGame('1p');
   else if(G.screen==='over') startGame(G.mode);
 });
+/* help overlay (campaign G2 — render-only; capture-phase guard stops aim/charge keys leaking into onKey
+   while open, and a charge held when help opens is cancelled — same reset the pointercancel path uses —
+   so the pointerup that follows can't throw a stray dart while the meter is hidden behind the overlay) */
+(function(){
+  const ov=document.getElementById('helpOv');
+  const open=()=>{helpOpen=true;ov.classList.remove('hidden');if(G.charging){G.charging=false;G.chargeT=0;chargeId=null;}};
+  const shut=()=>{helpOpen=false;ov.classList.add('hidden');};
+  document.getElementById('btnHelp').addEventListener('click',open);
+  document.getElementById('helpClose').addEventListener('click',shut);
+  ov.addEventListener('click',e=>{if(e.target===ov)shut();});
+  document.addEventListener('keydown',function(e){
+    if(ov.classList.contains('hidden'))return;
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();shut();return;}
+    e.preventDefault();e.stopPropagation(); // help open: aim/charge/restart keys must not reach onKey below
+  },true);
+})();
 /* ===== INIT ===== */
 showMenu();
 G.lastTime=performance.now();

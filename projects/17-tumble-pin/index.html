@@ -53,17 +53,25 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #overlay:not(.hidden){animation:uipFadeIn .28s ease}
 @media(prefers-reduced-motion:reduce){#overlay:not(.hidden){animation:none}button:active,a:active{transform:none}}
 </style>
+<style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only) */
+.tb-right{display:inline-flex;gap:8px;align-items:center;margin-left:auto;}
+#btnHelp{min-width:44px;font-size:1.05rem;line-height:1;padding:8px 10px;}
+#helpOv{position:fixed;inset:0;background:rgba(8,10,16,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
+#helpOv.hidden{display:none;}
+#helpCard{background:#141a28;border:1px solid #34405c;border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;}
+#helpCard h2{color:#e0d050;font-size:1.15rem;}
+#helpCard p{font-size:.9rem;line-height:1.55;}
+#helpCard .dim{color:var(--dim);font-size:.82rem;}
+#helpClose{align-self:center;margin-top:6px;min-width:150px;}
+</style>
 </head>
 <body>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>TUMBLE PIN</b><span style="flex:1"></span><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>TUMBLE PIN</b><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div>
 
 <section id="sMenu">
  <h1>Tumble Pin</h1>
  <p class="dim">A hand-drawn table: two flippers, three bumpers, a slingshot pair and rollover lights under the top arch. Three balls, gravity that never lies.</p>
- <ul class="keys">
-  <li><kbd>&larr;</kbd> / <kbd>A</kbd> left flipper &nbsp; <kbd>&rarr;</kbd> / <kbd>L</kbd> right flipper</li>
-  <li>Hold <kbd>Space</kbd> or the big <b>LAUNCH</b> pad, release to plunge &mdash; a gauge fills as you charge</li>
- </ul>
+ <p class="dim">Tap <b>&#10067;</b> in the top bar for rules &amp; controls.</p>
  <p>Bumper 100 · rollover 50 · all rollovers +300 · slingshot 25. Best score: <b id="mBest">0</b></p>
  <button id="btnPlay">Play</button>
 </section>
@@ -85,6 +93,17 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
  <p id="ovMsg" class="dim"></p>
  <button id="btnAgain">Play again</button> <button id="btnOverMenu">Menu</button>
 </div></div>
+
+<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
+ <div id="helpCard">
+  <h2>&#10067; How to play</h2>
+  <p>Two flippers, three bumpers, a slingshot pair and rollover lights under the top arch. Three balls per game &mdash; gravity never lies.</p>
+  <p><kbd>&larr;</kbd> / <kbd>A</kbd> left flipper &nbsp; <kbd>&rarr;</kbd> / <kbd>L</kbd> right flipper &mdash; or tap the &#9664; FLIP / FLIP &#9654; pads on phones.</p>
+  <p>Hold <kbd>Space</kbd> or the big <b>LAUNCH</b> pad to fill the plunge gauge, release to fire. Bumper 100 &middot; rollover 50 &middot; all three rollovers +300 &middot; slingshot 25.</p>
+  <p class="dim">Opening &#10067; freezes the table; Esc or &ldquo;Got it&rdquo; closes. &#9834; toggles sound.</p>
+  <button id="helpClose" type="button">Got it</button>
+ </div>
+</div>
 
 <script>
 // sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
@@ -375,6 +394,7 @@ let last=0;
 function frame(t){requestAnimationFrame(frame);
  if(curScreen!=="sPlay")return;
  const dt=Math.min(.04,(t-last)/1000);last=t;
+ if(helpOpen)return; // G2 — freeze table while help open (last stays fresh, no dt spike on close)
  if(charging&&state==="ready")charge=Math.min(1,charge+dt*1.1);
  if(state==="play"||state==="ready")physics(dt);
  draw()}
@@ -421,6 +441,18 @@ $("#btnMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
 const sndTx=$("#btnSound .mute-tx");
 $("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
 syncSoundUI("btnSound",SFX.isMuted());
+// help overlay (campaign G2 — render-only; freezes the table while open, swallows stray keys)
+let helpOpen=false;
+(function(){
+ const ov=$("#helpOv");
+ function openHelp(){ov.classList.remove("hidden");helpOpen=true;charging=false;charge=0;FL.L.down=false;FL.R.down=false} // release any held input so the freeze isn't treated as "still holding"
+ function closeHelp(){if(ov.classList.contains("hidden"))return;ov.classList.add("hidden");helpOpen=false}
+ $("#btnHelp").addEventListener("click",openHelp);
+ $("#helpClose").addEventListener("click",closeHelp);
+ ov.addEventListener("click",e=>{if(e.target===ov)closeHelp()});
+ document.addEventListener("keydown",e=>{if(ov.classList.contains("hidden"))return;if(e.key==="Escape"){closeHelp();return}e.stopPropagation();e.preventDefault()},true);
+ document.addEventListener("keyup",e=>{if(ov.classList.contains("hidden"))return;e.stopPropagation();e.preventDefault()},true);
+})();
 </script>
 </body>
 </html>
