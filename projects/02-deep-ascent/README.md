@@ -74,6 +74,23 @@ new decorative randomness is `Math.random`-only.
 - **Rotate hint:** portrait-only footer line for the 720×480 trench view.
 - Render/audio-only: trench generation, collision, scoring, seeded-RNG order (dailies deterministic) and storage keys untouched.
 
+## Mobile UX mux (2026-12-30)
+Render/input-only pass; trench generation, collision, scoring, seeded-RNG
+order (dailies deterministic), drain rates and storage keys untouched.
+- **Pause/resume:** toolbar ❚❚ button (44px, in-game only) + `P` key; centered
+  PAUSED card with Resume button, tap-outside and `Escape` to resume. Shares the
+  G2 help-freeze contract (`helpOpen||paused` rAF gate — dt consumed, no spike
+  on close); lamp toggle and canvas drag-steer are frozen while paused and held
+  steer keys are dropped on pause so resume is clean.
+- **Auto-pause on tab/app blur:** `visibilitychange` pauses mid-dive — phones
+  background constantly and O₂ was draining off-screen.
+- **Safe areas:** `viewport-fit=cover` + `env(safe-area-inset-*)` padding on
+  body, help overlay and rotate hint; `100dvh` fallback after `100vh`.
+- **Overlay resilience:** death overlay gets padding + `overflow:auto` so the
+  card can never clip on short landscape screens.
+- Help overlay documents the pause key; verified in browser (pause freezes
+  depth, resume restores control, Menu-from-paused returns cleanly).
+
 ## Mobile-perf pass (b2, 2026-12-29) — no change (audited)
 Audited all three `shadowBlur` sites and kept them live: pickup glows are
 ≤6/frame (only visible bands draw) and each halo carries a per-item animated
