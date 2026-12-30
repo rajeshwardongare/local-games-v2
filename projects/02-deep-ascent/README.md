@@ -90,6 +90,10 @@ order (dailies deterministic), drain rates and storage keys untouched.
   card can never clip on short landscape screens.
 - Help overlay documents the pause key; verified in browser (pause freezes
   depth, resume restores control, Menu-from-paused returns cleanly).
+- **Narrow-screen guard:** `h1`/`.sub`/`.toolbar` capped at `max-width:96vw`
+  with centered text and `overflow-x:hidden` on body. Verified via headless
+  iframe probes at 320×568, 360×640, 390×844, 568×320 and 768×1024 —
+  `scrollWidth == innerWidth` at every size, no element overflows.
 
 ## Mobile-perf pass (b2, 2026-12-29) — no change (audited)
 Audited all three `shadowBlur` sites and kept them live: pickup glows are
