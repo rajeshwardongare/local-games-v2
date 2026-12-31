@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="audio-session-activation" content="playback">
 <title>Bog Lights</title>
 <style>
 :root{--bg:#0a1016;--fg:#dfe8ee;--dim:#7e93a3}
@@ -166,7 +167,7 @@ function toggleFlag(c){if(c.rev)return;c.flag=!c.flag;flagged+=c.flag?1:-1;SFX.f
 function checkWin(){if(revealed===cells.length-SIZES[R].mines){ended=true;stopTimer();
  const t=Math.round((performance.now()-t0)/1000);
  const nb=best[R]==null||t<best[R]; // m6 — capture before best updates
- if(nb){best[R]=t;localStorage.setItem("bl_best",JSON.stringify(best))}
+ if(nb){best[R]=t;try{localStorage.setItem("bl_best",JSON.stringify(best))}catch(e){}}
  SFX.win();buzz(nb?[30,50,30]:[25,45,25]); // m6 — new best time gets the bigger celebration
  draw();showOverlay("Crossed in "+t+"s","Best for this size: "+best[R]+"s"+(nb?" — NEW BEST!":""))}}
 
