@@ -90,6 +90,13 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     map completed: 07/11 are composed `#title.screen` title screens (class/mode cards —
     components already designed; deferred to a per-screen pass), 12 Caravan Idle is
     game-first (idle loop is the page; like 03).
+  - **Rollout batch 5 (round 13k):** 13 Blokfall (▶ Play + centered hidden Resume step),
+    18 Spire Sprint (▶ Ascend), 21 Domino Yard (▶ Start level 1 above the centered
+    level grid), 20 Hook-and-Line (CSS-only centered column — its menu carries the
+    species table). 13 screenshot-verified. 28/33 didn't match the section grep —
+    joined 07/11/12 in the deferred-family list.
+  - **Test-plan decision (user, 2026-12-31):** the M34 cross-check is **out of scope** —
+    real-device verification stays on the OnePlus 5; do not re-add M34 to checklists.
 - **B3 — full-bleed portrait pass** where the portrait stack clips the board.
 - **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
   all — separate open design question, see REAL-DEVICE-TESTING.md item 10).
