@@ -72,6 +72,11 @@ button{touch-action:manipulation}
   #toolbar b{display:none} /* landscape: title span eats width and pushes the pill onto the board */
 }
 </style>
+<style>/* B2 landing template (campaign P, ref 01 Neon Drift) — centered name + ▶ play + sequenced steps */
+#sMenu{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 12px;}
+#sMenu h1{font-size:30px;letter-spacing:.12em;margin:6px 0 2px;}
+#playRow{display:flex;justify-content:center;margin:10px 0 4px;}
+.playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}</style>
 </head>
 <body>
 <div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>EMBER VECTOR</b><span class="tb-right"><button id="btnPause" aria-label="Pause">⏸</button><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></span></div>
@@ -79,8 +84,8 @@ button{touch-action:manipulation}
 <section id="sMenu">
  <h1>Ember Vector</h1>
  <p class="dim">Tap <b>&#10067;</b> in the top bar for rules &amp; controls.</p>
- <p>Best score: <b id="mBest">0</b></p>
- <button id="btnPlay">Launch</button>
+ <div id="playRow"><button id="btnPlay" class="playbtn">&#9654;&nbsp; Launch</button></div>
+ <p class="dim">Best score: <b id="mBest">0</b></p>
 </section>
 
 <section id="sPlay" class="hidden">

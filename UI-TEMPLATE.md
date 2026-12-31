@@ -97,6 +97,11 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     joined 07/11/12 in the deferred-family list.
   - **Test-plan decision (user, 2026-12-31):** the M34 cross-check is **out of scope** —
     real-device verification stays on the OnePlus 5; do not re-add M34 to checklists.
+  - **Rollout batch 6 (round 13l):** 22 Ember Vector (▶ Launch), 23 Prism Break (▶ Play)
+    play-button family; 05 Cell Arena CSS-only centered column (difficulty toolbar
+    centered). Screenshot deferred this batch — shapes are identical to screenshot-
+    verified 13/17/19 and 10/04; fold a spot-check into the next device round.
+    26/27/29 didn't match the section grep — deferred-family list grows.
 - **B3 — full-bleed portrait pass** where the portrait stack clips the board.
 - **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
   all — separate open design question, see REAL-DEVICE-TESTING.md item 10).
