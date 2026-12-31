@@ -164,7 +164,7 @@ const RECIPES = {
         }
         await sleep(1400);
         out.push({ num, m: await ev(METRICS_JS) });
-        if (args.shots) shot((args.state === 'play' ? 'P1-' : 'L9-') + num); // one shot per game
+        if (args.shots) shot((args.state === 'play' ? (args.tag || 'P1') : 'L9') + '-' + num); // one shot per game; --set tag separates rounds
         console.log(`${num}: hOv=${out[out.length - 1].m.hOverflow} vOv=${out[out.length - 1].m.vOverflow} small=${out[out.length - 1].m.smallBtns}`);
       }
       shot('sweep');
@@ -387,9 +387,12 @@ const METRICS_JS = `(() => {
     if (r.right > innerWidth + 2 && r.width > 30) off.push((el.id || el.tagName) + '@' + Math.round(r.right));
     if (off.length > 4) break;
   }
+  // r13: house min touch target is 44px — the 36px smallBtns threshold misses the 36-44 band
+  const small44 = btns.filter(b => { const r = b.getBoundingClientRect(); return (r.width < 44 || r.height < 44); });
   return { iw: innerWidth, ih: innerHeight, hOverflow: de.scrollWidth > innerWidth + 1, sw: de.scrollWidth, vOverflow: de.scrollHeight > innerHeight + 1, sh: de.scrollHeight,
     canvas: [...document.querySelectorAll('canvas')].map(c => { const b = c.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), offB: Math.round(b.bottom - innerHeight) }; }).filter(c => c.w > 0),
-    smallBtns: small.length, smallList: small.slice(0,6).map(b => (b.id || b.textContent.trim().slice(0,10)) + ':' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height)), offRight: off };
+    smallBtns: small.length, smallList: small.slice(0,6).map(b => (b.id || b.textContent.trim().slice(0,10)) + ':' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height)), offRight: off,
+    small44: small44.length, small44List: small44.slice(0,8).map(b => (b.id || b.textContent.trim().slice(0,12)) + ':' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height)) };
 })()`;
 
 /* ---------- gates ---------- */
