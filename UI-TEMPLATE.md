@@ -57,7 +57,15 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     states "no freeze needed" — pause would freeze nothing.
   - **B1b (pause-menu overlay: Resume / ❓ Help / Menu) applies uniformly next** — 37 has it,
     the rest of B1 gets the same component so pause reads identically everywhere.
-- **B2 — landing declutter + iconize** per game (move rules text into the help card).
+- **B2 — landing declutter + iconize** per game (move rules text into the help card),
+  restyled to the **centered-landing template (ref 01 Neon Drift, round-13f pilot on 24)**:
+  - game name `<h1>` centered and prominent (≈30px, letter-spaced);
+  - one-line tagline/hint centered under it;
+  - `#playRow` holds the single primary **▶ Play** `.playbtn` (min-height 56px, weight 900);
+  - secondary modes (daily, levels…) as smaller centered buttons — the "sequenced steps at
+    the center": play → options → info, stacked in a centered column (`#sMenu` flex column);
+  - rules text never lives on the landing (help card owns it); render-only markup+CSS,
+    no JS/handler changes. Screenshot-verified on OP5 for the 24 pilot.
 - **B3 — full-bleed portrait pass** where the portrait stack clips the board.
 - **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
   all — separate open design question, see REAL-DEVICE-TESTING.md item 10).

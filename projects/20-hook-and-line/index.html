@@ -75,9 +75,15 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
   #sPlay>p,footer{display:none}
 }
 </style>
+<style>/* B1a play-UI template (campaign P) — pause pill + top-edge chevron */
+#tpPause{min-width:44px;font-size:1.05rem;line-height:1;padding:6px 10px;display:none;}
+#tpChev{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:none;
+min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;
+background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);cursor:pointer;
+align-items:center;justify-content:center;}</style>
 </head>
 <body>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>HOOK &amp; LINE</b><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></span></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>HOOK &amp; LINE</b><span class="tb-right"><button id="tpPause" type="button" aria-label="Pause" title="Pause">&#9208;</button><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></span></div><button id="tpChev" aria-label="Back to menu" title="Back to menu">&#710;</button>
 
 <section id="sMenu">
  <h1>Hook &amp; Line</h1>
@@ -189,15 +195,24 @@ function action(){
  }else if(phase==="reel"){ /* hold handled in update */ }}
 
 cv.addEventListener("mousedown",e=>{e.preventDefault();
+ if(paused)return; // B1a — gameplay input is inert while paused
  if(phase==="reel")hold=true;else action()});
 cv.addEventListener("touchstart",e=>{e.preventDefault();
+ if(paused)return;
  if(phase==="reel")hold=true;else action()},{passive:false});
 document.addEventListener("mouseup",()=>{hold=false});
 document.addEventListener("touchend",()=>{hold=false});
 document.addEventListener("pointercancel",()=>{hold=false});
+// B1a play-UI template (campaign P): pause pill + chevron ride btnMenu / the frame gate
+$("#tpPause").addEventListener("click",()=>{if(curScreen!=="sPlay")return;
+ paused=!paused;$("#tpPause").textContent=paused?"▶":"⏸";});
+$("#tpChev").addEventListener("click",()=>$("#btnMenu").click());
+const _show20=show; show=function(n){_show20(n);const on=n==="sPlay";
+ $("#tpPause").style.display=on?"inline-flex":"none";$("#tpChev").style.display=on?"flex":"none";
+ if(!on){paused=false;$("#tpPause").textContent="⏸";}};
 document.addEventListener("touchcancel",()=>{hold=false});
 document.addEventListener("keydown",e=>{
- if(curScreen!=="sPlay")return;
+ if(curScreen!=="sPlay"||paused)return;
  if(e.key===" "){e.preventDefault();
   if(phase==="reel")hold=true;else if(!e.repeat)action()}});
 document.addEventListener("keyup",e=>{if(e.key===" ")hold=false});
@@ -423,9 +438,10 @@ function draw(){
   g.fillStyle="rgba(255,255,255,.15)";g.fillRect(20,71,200,1);
   label("reel",20,48);label("tension",20,62)}
 }
+let paused=false; // B1a pause path (campaign P) — read by the frame gate + input guards
 let last=0;
 function frame(ts){requestAnimationFrame(frame);
- if(curScreen!=="sPlay")return;
+ if(curScreen!=="sPlay"||paused)return;
  const dt=Math.min(.04,(ts-last)/1000);last=ts;
  if(helpOpen)return; // G2 — freeze the phase machine while help open (only skips updates; last stays fresh, no dt spike on close)
  update(dt);draw()}

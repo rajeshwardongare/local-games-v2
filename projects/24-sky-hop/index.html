@@ -55,6 +55,11 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;
 background:rgba(11,13,20,.85);color:var(--fg);border:2px solid var(--dim);cursor:pointer;
 align-items:center;justify-content:center;}
+/* B2 landing template (campaign P, ref 01 Neon Drift) — centered name + ▶ play + sequenced steps */
+#sMenu{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 12px;}
+#sMenu h1{font-size:30px;letter-spacing:.12em;margin:6px 0 2px;}
+#playRow{display:flex;justify-content:center;margin:10px 0 4px;}
+.playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}
 #btnHelp{min-width:44px;font-size:1.05rem;line-height:1;}
 #helpOv{position:fixed;inset:0;background:rgba(8,10,16,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
 #helpOv.hidden{display:none;}
@@ -81,8 +86,10 @@ align-items:center;justify-content:center;}
 <section id="sMenu">
  <h1>Sky Hop</h1>
  <p class="dim">Tap <b>&#10067;</b> in the top bar for rules &amp; controls.</p>
- <p><button id="btnPlay">Play</button> <button id="btnDaily">Daily Hop</button></p>
- <p class="dim">Daily Hop seeds the platforms from today's date — same layout for everyone. Best: free <b id="mBest">0</b> m · daily <b id="mDaily">0</b> m</p>
+ <div id="playRow"><button id="btnPlay" class="playbtn">&#9654;&nbsp; Play</button></div>
+ <p style="margin:0"><button id="btnDaily">Daily Hop</button></p>
+ <p class="dim">Daily Hop seeds the platforms from today's date — same layout for everyone.</p>
+ <p class="dim">Best: free <b id="mBest">0</b> m · daily <b id="mDaily">0</b> m</p>
 </section>
 
 <section id="sPlay" class="hidden">
