@@ -24,7 +24,7 @@ kbd{background:#1b2233;border:1px solid #34405c;border-radius:4px;padding:1px 6p
 #hud b{color:var(--fg);font-size:16px}
 canvas{background:#0d1220;border:1px solid #2a3a58;border-radius:6px;width:min(420px,96vw,calc((100vh - 300px)*0.7));height:auto;touch-action:none} /* 3rd min() term: 0.7 = 420/600 aspect, 300px reserved for header+HUD+flipper pads — keeps canvas bottom and #pad above the fold on short screens (OnePlus 5 class, 640px vh) */
 #pad{display:flex;gap:10px;margin-top:10px}
-#pad button{flex:1;padding:16px 0;font-size:1rem;touch-action:none}
+#pad button{flex:1;min-height:44px;padding:16px 0;font-size:1.4rem;touch-action:none} /* 2026-12-31: icon-only pad (owner request) — glyphs enlarged, 44px target enforced */
 #padP{background:#243050;border-color:#4a5c84;font-weight:700}
 ul.keys{list-style:none;padding:0;line-height:2.1}
 @media(max-width:640px){#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}
@@ -66,6 +66,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #helpClose{align-self:center;margin-top:6px;min-width:150px;}
 </style>
 <style data-mob-land="1">/* 2026-12-31: Verdant-style mobile layout pass (render-only CSS): landscape full-bleed table with the flipper pad as a bottom bar under the board */
+@media(pointer:coarse){#sPlay>p{display:none}} /* 2026-12-31: keyboard hint is a duplicate of the ❓ help + pad icons on touch devices (owner request) */
 @media(max-height:480px) and (orientation:landscape){
   body{padding:0;position:relative}
   #sPlay{position:absolute;inset:0;display:block}
@@ -79,7 +80,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </style>
 </head>
 <body>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>TUMBLE PIN</b><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>TUMBLE PIN</b><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div>
 
 <section id="sMenu">
  <h1>Tumble Pin</h1>
@@ -94,9 +95,9 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
  <span>Best <b id="hBest">0</b></span><span class="dim" id="hEvent"></span></div>
  <canvas id="cv" width="420" height="600"></canvas>
  <div id="pad">
-  <button id="padL" style="color:#e0d050">&#9664; FLIP</button>
-  <button id="padP">&#9650; LAUNCH &mdash; hold &amp; release</button>
-  <button id="padR" style="color:#e0d050">FLIP &#9654;</button>
+  <button id="padL" style="color:#e0d050" aria-label="Left flipper" title="Left flipper">&#9664;</button>
+  <button id="padP" aria-label="Launch — hold and release" title="Launch — hold and release">&#9650;</button>
+  <button id="padR" style="color:#e0d050" aria-label="Right flipper" title="Right flipper">&#9654;</button>
  </div>
  <p class="dim" style="text-align:center;margin-top:6px;font-size:.8rem">Keyboard: arrows or A / L flip &middot; hold Space to charge, release to plunge.</p>
 </section>
