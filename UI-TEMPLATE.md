@@ -55,6 +55,13 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     `btnMenu` carries the mid-run best-save, so `tpChev` dispatches `btnMenu.click()`.
   - **Turn-based games get chevron-only** (no pause pill): 15 Bog Lights' own help hook
     states "no freeze needed" — pause would freeze nothing.
+  - **Fourth application (06 Rhythm Cache, round 13o):** the loop is audio-clock driven
+    (`currentNow()` = `AC.currentTime`), so pause = `AC.suspend()` / resume = `AC.resume()`
+    plus the frame-gate flag; chevron rides `btnMenu` (best-save); the ⏸ handler also
+    defers to the game-over overlay. Verification limit recorded: under untrusted CDP
+    gestures Android Chrome keeps the AudioContext `suspended`, so the clock freeze is
+    not observable in-harness — flag/icon/gate/chevron sequence verified, audio path is
+    standard suspend/resume.
   - **B1b (pause-menu overlay: Resume / ❓ Help / Menu) applies uniformly next** — 37 has it,
     the rest of B1 gets the same component so pause reads identically everywhere.
 - **B2 — landing declutter + iconize** per game (move rules text into the help card),
