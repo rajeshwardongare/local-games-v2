@@ -83,9 +83,15 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #sMenu h1{font-size:30px;letter-spacing:.12em;margin:6px 0 2px;}
 #playRow{display:flex;justify-content:center;margin:10px 0 4px;}
 .playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}</style>
+<style>/* B1a play-UI template (campaign P) — pause pill + top-edge chevron */
+#tpPause{min-width:44px;font-size:1.05rem;line-height:1;padding:6px 10px;display:none;}
+#tpChev{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:none;
+min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;
+background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);cursor:pointer;
+align-items:center;justify-content:center;}</style>
 </head>
 <body>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>TUMBLE PIN</b><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>TUMBLE PIN</b><span class="tb-right"><button id="tpPause" type="button" aria-label="Pause" title="Pause">&#9208;</button><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div><button id="tpChev" aria-label="Back to menu" title="Back to menu">&#710;</button>
 
 <section id="sMenu">
  <h1>Tumble Pin</h1>
@@ -411,7 +417,7 @@ function draw(){
 }
 let last=0;
 function frame(t){requestAnimationFrame(frame);
- if(curScreen!=="sPlay")return;
+ if(curScreen!=="sPlay"||paused)return;
  const dt=Math.min(.04,(t-last)/1000);last=t;
  if(helpOpen)return; // G2 — freeze table while help open (last stays fresh, no dt spike on close)
  if(charging&&state==="ready")charge=Math.min(1,charge+dt*1.1);
@@ -457,6 +463,14 @@ $("#btnPlay").addEventListener("click",startGame);
 $("#btnAgain").addEventListener("click",startGame);
 $("#btnOverMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
 $("#btnMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
+// B1a play-UI template (campaign P): pause pill + chevron ride btnMenu / frame gate
+let paused=false;
+$("#tpPause").addEventListener("click",()=>{if(curScreen!=="sPlay")return;
+ paused=!paused;$("#tpPause").textContent=paused?"▶":"⏸";});
+$("#tpChev").addEventListener("click",()=>$("#btnMenu").click());
+const _show17=show; show=function(n){_show17(n);const on=n==="sPlay";
+ $("#tpPause").style.display=on?"inline-flex":"none";$("#tpChev").style.display=on?"flex":"none";
+ if(!on){paused=false;$("#tpPause").textContent="⏸";}};
 const sndTx=$("#btnSound .mute-tx");
 $("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
 syncSoundUI("btnSound",SFX.isMuted());

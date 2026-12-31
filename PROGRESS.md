@@ -283,4 +283,6 @@ Also added: root `index.html` launcher — a grid linking every project's entry 
 
 **Real-device round 13p (2027-01-01): B1a fifth application — 08 Wire Golf gets the template pills on its Verlet gate.** `paused` joins the frame gate beside the G2 `helpOpen` freeze; the ⏸ handler defers to the game-over overlay; the chevron rides `btnLevels` — 08's mid-play menu exit, which rebuilds the level grid (it has no `btnMenu`; `ovMenu` covers the overlay path). Freeze verified behaviorally by counting `update()` calls across the pause window (counter monkey-patched in-eval only, page untouched): running/froze/resumed all true on OP5; pills flex 44×44, menu hidden; chevron → menu with pills hidden + pause reset. Audit: `node tools/audit.js` → 43 OK. Tunnels + server torn down.
 
+**Real-device round 13q (2027-01-01): B1a sixth application — 17 Tumble Pin closes the real-time set.** `paused` joins the `curScreen` gate ahead of the dt/`last` update (pinball physics + charge freeze with it); the chevron rides `btnMenu` (resets `state`, shows menu). Device sequence on OP5: pills flex 44×44 + menu hidden; `last`-timestamp freeze/resume all true; chevron → menu with pills hidden + pause reset. Audit: 43 OK. Tunnels + server torn down.
+
 Last updated: 2027-01-01

@@ -66,6 +66,9 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     `helpOpen`; the ⏸ handler defers to the game-over overlay; the chevron rides
     `btnLevels` (the mid-play menu-exit that rebuilds the level grid). Freeze verified by
     counting `update()` calls across the pause window (monkey-patched in-eval only).
+  - **Sixth application (17 Tumble Pin, round 13q):** pinball physics gate — `paused`
+    joins the `curScreen` gate before the dt/`last` update; chevron rides `btnMenu`
+    (state reset + menu). Freeze verified via the `last` timestamp.
   - **B1b (pause-menu overlay: Resume / ❓ Help / Menu) applies uniformly next** — 37 has it,
     the rest of B1 gets the same component so pause reads identically everywhere.
 - **B2 — landing declutter + iconize** per game (move rules text into the help card),
