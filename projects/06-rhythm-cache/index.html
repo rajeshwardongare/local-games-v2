@@ -94,8 +94,18 @@ h1{text-align:center;}
 min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;
 background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);cursor:pointer;
 align-items:center;justify-content:center;}</style>
+<style>/* B1b pause-menu overlay (campaign P) — Resume / Help / Menu */
+#pzOv{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:1100;display:flex;align-items:center;justify-content:center;}
+#pzOv.hidden{display:none;}
+#pzCard{display:flex;flex-direction:column;gap:10px;background:rgba(20,16,12,.95);border:2px solid rgba(255,255,255,.35);border-radius:14px;padding:18px 22px;}
+#pzCard button{min-width:180px;min-height:44px;font-size:1rem;font-weight:700;cursor:pointer;}</style>
 </head>
 <body>
+<div id="pzOv" class="hidden" role="dialog" aria-modal="true" aria-label="Paused"><div id="pzCard">
+<button id="pzResume" type="button">&#9654;&nbsp; Resume</button>
+<button id="pzHelp" type="button">&#10067;&nbsp; Help</button>
+<button id="pzMenu" type="button">&#8962;&nbsp; Menu</button>
+</div></div>
 <h1>RHYTHM CACHE</h1>
 <div class="sub">the song plays what you catch &middot; missed notes are simply gone</div>
 
@@ -401,13 +411,17 @@ let paused=false;
 document.getElementById("tpPause").addEventListener("click",()=>{
  if(screens.game.classList.contains("hidden")||!G)return;
  if(!document.getElementById("overlay").classList.contains("hidden"))return; // game-over owns the screen
- paused=!paused;document.getElementById("tpPause").textContent=paused?"▶":"⏸";
- if(AC){if(paused)AC.suspend();else AC.resume();}});
+ paused=true;document.getElementById("tpPause").textContent="▶";document.getElementById("pzOv").classList.remove("hidden");
+ if(AC)AC.suspend();});
+document.getElementById("pzResume").addEventListener("click",()=>{paused=false;document.getElementById("tpPause").textContent="⏸";document.getElementById("pzOv").classList.add("hidden");if(AC)AC.resume();});
+document.getElementById("pzHelp").addEventListener("click",()=>document.getElementById("btnHelp").click());
+document.getElementById("pzMenu").addEventListener("click",()=>{document.getElementById("pzOv").classList.add("hidden");document.getElementById("btnMenu").click();});
 document.getElementById("tpChev").addEventListener("click",()=>document.getElementById("btnMenu").click());
 const _show06=show; show=function(n){_show06(n);const on=n==="game";
  document.getElementById("tpPause").style.display=on?"inline-flex":"none";
  document.getElementById("tpChev").style.display=on?"flex":"none";
- if(!on&&paused){paused=false;document.getElementById("tpPause").textContent="⏸";if(AC)AC.resume();}};
+ if(!on){if(paused){paused=false;document.getElementById("tpPause").textContent="⏸";if(AC)AC.resume();}
+ document.getElementById("pzOv").classList.add("hidden");}};
 document.getElementById("btnDaily").addEventListener("click",()=>{show("game");newRun(true);});
 document.getElementById("btnMenu").addEventListener("click",()=>{if(G)saveNum("rc_best",best);G=null;document.getElementById("mBest").textContent=best;show("menu");});
 document.getElementById("ovAgain").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");newRun(false);});

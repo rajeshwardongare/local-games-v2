@@ -94,8 +94,18 @@ h1{text-align:center;}
 min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;
 background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);cursor:pointer;
 align-items:center;justify-content:center;}</style>
+<style>/* B1b pause-menu overlay (campaign P) — Resume / Help / Menu */
+#pzOv{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:1100;display:flex;align-items:center;justify-content:center;}
+#pzOv.hidden{display:none;}
+#pzCard{display:flex;flex-direction:column;gap:10px;background:rgba(20,16,12,.95);border:2px solid rgba(255,255,255,.35);border-radius:14px;padding:18px 22px;}
+#pzCard button{min-width:180px;min-height:44px;font-size:1rem;font-weight:700;cursor:pointer;}</style>
 </head>
 <body>
+<div id="pzOv" class="hidden" role="dialog" aria-modal="true" aria-label="Paused"><div id="pzCard">
+<button id="pzResume" type="button">&#9654;&nbsp; Resume</button>
+<button id="pzHelp" type="button">&#10067;&nbsp; Help</button>
+<button id="pzMenu" type="button">&#8962;&nbsp; Menu</button>
+</div></div>
 <h1>WIRE GOLF</h1>
 <div class="sub">the ball is pudding &middot; the course is wire &middot; the hole is patience</div>
 
@@ -463,12 +473,15 @@ let paused=false;
 document.getElementById("tpPause").addEventListener("click",()=>{
  if(screens.game.classList.contains("hidden"))return;
  if(!document.getElementById("overlay").classList.contains("hidden"))return; // game-over owns the screen
- paused=!paused;document.getElementById("tpPause").textContent=paused?"▶":"⏸";});
+ paused=true;document.getElementById("tpPause").textContent="▶";document.getElementById("pzOv").classList.remove("hidden");});
+document.getElementById("pzResume").addEventListener("click",()=>{paused=false;document.getElementById("tpPause").textContent="⏸";document.getElementById("pzOv").classList.add("hidden");});
+document.getElementById("pzHelp").addEventListener("click",()=>document.getElementById("btnHelp").click());
+document.getElementById("pzMenu").addEventListener("click",()=>{document.getElementById("pzOv").classList.add("hidden");document.getElementById("btnLevels").click();});
 document.getElementById("tpChev").addEventListener("click",()=>document.getElementById("btnLevels").click());
 const _show08=show; show=function(n){_show08(n);const on=n==="game";
  document.getElementById("tpPause").style.display=on?"inline-flex":"none";
  document.getElementById("tpChev").style.display=on?"flex":"none";
- if(!on){paused=false;document.getElementById("tpPause").textContent="⏸";}};
+ if(!on){paused=false;document.getElementById("tpPause").textContent="⏸";document.getElementById("pzOv").classList.add("hidden");}};
 document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 // help overlay (campaign G2 — render-only; freezes the fixed-step verlet sim while open via helpOpen,
 // cancels an in-flight aim drag so releasing it can't spend a stroke behind the overlay, and a

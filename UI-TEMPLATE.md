@@ -71,6 +71,12 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     (state reset + menu). Freeze verified via the `last` timestamp.
   - **B1b (pause-menu overlay: Resume / ❓ Help / Menu) applies uniformly next** — 37 has it,
     the rest of B1 gets the same component so pause reads identically everywhere.
+  - **B1b batch 2b (round 13u): 06 + 08 + 13 — B1b COMPLETE (nine games).** 06 keeps its
+    audio-clock suspend/resume inside the new Resume handler; 08's ⌂ rides `btnLevels`;
+    **13 folded**: its old "Paused / Press P to resume" card (game-over overlay reused)
+    is replaced by pzOv inside `togglePause()`, which also gained the missing pill-icon
+    sync the verify caught (icon read ⏸ while paused). ⌂ on 13 rides the chevron handler.
+    Device sequence green on all three after the 13 icon fix.
   - **B1b batch 2a (round 13t): 21 + 20 + 17** — same component, first-try green on all
     three (pause → overlay → help-over-pause → resume → menu-reset; Resume 180×44 — the
     round-13r 97px nit did not reproduce here). Batch 2b remains: 13 (has its own pause
