@@ -66,6 +66,11 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     the center": play → options → info, stacked in a centered column (`#sMenu` flex column);
   - rules text never lives on the landing (help card owns it); render-only markup+CSS,
     no JS/handler changes. Screenshot-verified on OP5 for the 24 pilot.
+  - **Rollout batch 1 (round 13g):** 17 Tumble Pin + 19 Rune Keys (`▶ Play` / `▶ Descend`
+    playbtn, info line re-sequenced below), 25 Merge Yard (24's shape), 16 Crate Cascade
+    (centered only — its entry is the level-select row, no playRow). 17+25 screenshots
+    verified on OP5. Remaining landings (03/04/06/07/08/36 + rest) are different
+    structural families — later batches.
 - **B3 — full-bleed portrait pass** where the portrait stack clips the board.
 - **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
   all — separate open design question, see REAL-DEVICE-TESTING.md item 10).
