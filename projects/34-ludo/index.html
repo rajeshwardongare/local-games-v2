@@ -67,6 +67,13 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #btnHelp,#mute-btn{position:static;border-radius:999px;min-width:44px;justify-content:center;}
 #mute-btn .mute-tx{display:none}
 </style>
+<style>/* round-10 landscape (2026-12-31, OP5 survey): the in-flow topbar (~52px) sits above
+   the board; dvh cap with that reserve keeps the canvas bottom above the fold
+   (was +20 under the vh-based cap). */
+@media(max-height:480px) and (orientation:landscape){
+  #wrap{width:min(96vw,calc((100dvh - 64px)*0.941))}
+}
+</style>
 </head>
 <body>
 <div id="wrap">

@@ -201,6 +201,13 @@ button{touch-action:manipulation}
 #helpCard .dim{color:#b9b4d0;font-size:.85rem;}
 #helpClose{align-self:center;margin-top:6px;min-width:150px;}
 </style>
+<style>/* round-10 landscape (2026-12-31, OP5 survey): container keeps its 60px margin-top
+   under the fixed pill row; dvh cap reserves pill row + margin so the 4:3 board
+   ends above the fold (was +27 under the vh-based cap). */
+@media(max-height:480px) and (orientation:landscape){
+  #game-container{width:min(96vw,calc((100dvh - 84px)*1.333))} /* r10 re-measure: container top sits at 76 (60 margin + in-flow row), so reserve 84 */
+}
+</style>
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>

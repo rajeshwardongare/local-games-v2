@@ -68,6 +68,14 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
    overrides the CSS centering translate; needs per-game work outside render-only scope.
    Portrait parity only for now. */
 </style>
+<style>/* round-10 landscape (2026-12-31, OP5 survey, play state measured): the DEFERRED
+   note above no longer applies — in flow layout the canvas sits under toolbar+hud
+   (~108px measured) with no JS transform in play state; dvh cap with that reserve
+   keeps it above the fold (was +35). AR 1.164 = 384/330. */
+@media(max-height:480px) and (orientation:landscape){
+  #cv{width:min(96vw,calc((100dvh - 116px)*1.164))}
+}
+</style>
 </head>
 <body>
 <div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>BOG LIGHTS</b><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div>

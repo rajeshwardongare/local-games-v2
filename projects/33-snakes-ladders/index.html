@@ -67,6 +67,13 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 }
 /* rd3b: landscape full-bleed DEFERRED — same bare-canvas cascade risk as batch 3. */
 </style>
+<style>/* round-10 landscape (2026-12-31, OP5 survey): the DEFERRED note above is superseded —
+   same dvh cap pattern as 03/08/42, placed LAST so source order beats the earlier
+   max-height:900 cap. 0.943 = canvas w/h (349/370); pills stay floating over corners. */
+@media(max-height:480px) and (orientation:landscape){
+  canvas{width:min(96vw,calc((100dvh - 12px)*0.943))}
+}
+</style>
 </head>
 <body>
 <div id="wrap">
