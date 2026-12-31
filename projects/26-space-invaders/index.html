@@ -43,7 +43,7 @@
         h1 {
             font-size: clamp(26px, 7vw, 48px);
             color: #fff;
-            text-shadow: 4px 4px 0px #6a00ff, -2px -2px 0px #00d9ff;
+            text-shadow: 0 0 10px rgba(106,0,255,.85), 0 0 5px rgba(0,217,255,.7);
             margin-bottom: 20px;
             letter-spacing: 4px;
         }
@@ -107,9 +107,9 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <style data-uip-m1="1">/* m1 mobile-first: thumb-zone FIRE button, rotate hint (controls/render only — game logic untouched) */
 #fire-btn{
     display:none;
-    position:absolute; right:14px; bottom:14px; z-index:6;
-    width:84px; height:84px; border-radius:50%;
-    background:rgba(0,217,255,.14); border:2px solid #00d9ff; color:#00d9ff;
+    position:absolute; right:10px; bottom:10px; z-index:11;
+    width:72px; height:72px; border-radius:50%;
+    background:rgba(0,217,255,.30); border:2px solid #00d9ff; color:#eaffff;
     font-family:'Courier New',monospace; font-size:16px; font-weight:bold; letter-spacing:1px;
     touch-action:none; -webkit-user-select:none; user-select:none; cursor:pointer;
 }

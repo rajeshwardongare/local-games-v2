@@ -60,13 +60,24 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #helpClose{align-self:center;margin-top:6px;min-width:150px;min-height:44px;background:#1a1a2c;border:1px solid #2a2a44;color:#e8e6f0;font-size:15px;font-weight:700;padding:10px 22px;border-radius:10px;cursor:pointer;font-family:inherit}
 #helpClose:hover{border-color:#ffd24d;color:#ffd24d}
 </style>
+<style>/* pass2 — unified top bar row (render-only) */
+#topbar{display:flex;align-items:center;gap:8px;width:100%;}
+#tb-right{margin-left:auto;display:flex;gap:8px;align-items:center;}
+#topbar #home-btn{margin:0}
+#btnHelp,#mute-btn{position:static;border-radius:999px;min-width:44px;justify-content:center;}
+#mute-btn .mute-tx{display:none}
+</style>
 </head>
 <body>
 <div id="wrap">
+  <div id="topbar">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
-  <div id="stage">
+  <span id="tb-right">
   <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
   <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
+  </span>
+  </div>
+  <div id="stage">
   <canvas id="game" width="640" height="680"></canvas>
   <div id="overlay">
     <h1 id="ov-title">LUDO</h1>

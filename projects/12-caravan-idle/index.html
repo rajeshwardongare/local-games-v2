@@ -51,7 +51,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @media(prefers-reduced-motion:reduce){#stMoney.uip-pop{animation:none}}
 </style>
 <style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only) */
-#tb-right{position:fixed;top:12px;right:12px;z-index:1000;display:flex;gap:8px;align-items:center;}
+#tb-right{display:flex;gap:8px;align-items:center;margin-left:auto;} /* rd3: was position:fixed — now in-flow on the top-bar row with 🏠 */
 #btnHelp{background:#fff;border:1.5px solid var(--brown);border-radius:999px;color:var(--brown);font-weight:700;
   min-width:44px;min-height:44px;font-size:1.05rem;line-height:1;padding:8px 12px;
   display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;}
@@ -64,18 +64,20 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #helpCard p{font-size:.9rem;line-height:1.55;}
 #helpCard .dim{color:#8b7a61;font-size:.82rem;}
 #helpClose{align-self:center;margin-top:6px;min-width:150px;}
-@media(max-width:840px){h1{margin-top:44px}} /* G2: keep the title clear of the fixed ❓+♪ pill group (bottom edge ~56px) — same clearance as 07-one-button-dungeon */
+/* rd3: h1 clearance no longer needed — ❓+♪ moved in-flow onto the top-bar row */
 </style>
 </head>
 <body>
+<div class="wrap">
+<div id="topbar" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+<a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style>
 <span id="tb-right">
 <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
 <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> on</span></button>
 </span>
-<div class="wrap">
+</div>
 <h1>CARAVAN IDLE</h1>
 <div class="sub">a trading route that keeps moving even when you don't &middot; the caravan earns while you're away</div>
-<p style="margin:6px 0"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style></p>
 
 <div class="panel">
   <div class="topline">

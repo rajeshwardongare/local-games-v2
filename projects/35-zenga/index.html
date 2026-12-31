@@ -53,12 +53,22 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #helpCard .dim{color:#9a98b0;font-size:.82rem;}
 #helpClose{align-self:center;margin-top:6px;min-width:150px;background:#16162a;border:1px solid #7d6ff0;color:#e8e6f0;min-height:44px;border-radius:6px;cursor:pointer;font-family:inherit;padding:10px 22px;}
 </style>
+<style>/* pass2 — unified top bar row (render-only) */
+#topbar{display:flex;align-items:center;gap:8px;width:100%;}
+#tb-right{margin-left:auto;display:flex;gap:8px;align-items:center;}
+#home-btn,#mute-btn,#btnHelp{position:static;border-radius:999px;min-width:44px;justify-content:center;}
+#mute-btn .mute-tx{display:none}
+</style>
 </head>
 <body>
 <div id="wrap">
+  <div id="topbar">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
+  <span id="tb-right">
   <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
   <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
+  </span>
+  </div>
   <canvas id="cv" width="640" height="680"></canvas>
   <button class="btn" id="btn-1p">▶ 1 PLAYER</button>
   <button class="btn hidden" id="btn-2p">⚔ 2 PLAYER</button>
@@ -335,7 +345,7 @@ function draw(now){
   const k=uiK();
   // F-003: watermark moved to bottom-right — the #home-btn pill (top-left, >=44px) used to occlude it
   ctx.font='bold '+Math.round(13*k)+'px Segoe UI, sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';
-  ctx.fillStyle='#9a98b0';ctx.fillText('ZENGA',CW-12,CH-16);
+  /* watermark dropped (decorative) */
   ctx.textBaseline='alphabetic';
   if(G.screen==='menu'){
     ctx.font='bold 44px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd24d';

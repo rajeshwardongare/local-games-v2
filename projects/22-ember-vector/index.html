@@ -51,6 +51,8 @@ button{touch-action:manipulation}
 <style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only) */
 .tb-right{display:inline-flex;gap:8px;align-items:center;margin-left:auto;}
 #btnHelp{min-width:44px;font-size:1.05rem;line-height:1;}
+@media(max-width:480px){#toolbar{gap:6px;padding:8px 10px}#toolbar b{font-size:13px;letter-spacing:1px}#toolbar button{padding:6px 8px}} /* rd3: keep top bar on one row at phone widths */
+@media(max-width:400px){#toolbar{gap:5px}#toolbar b{font-size:12px;letter-spacing:0}}
 #helpOv{position:fixed;inset:0;background:rgba(8,10,16,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
 #helpOv.hidden{display:none;}
 #helpCard{background:#121220;border:1px solid #3a3a5c;border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;}
@@ -162,7 +164,8 @@ function hud(){$("#hScore").textContent=score;$("#hWave").textContent=wave;$("#h
  $("#hShips").textContent="♦ ".repeat(Math.max(0,lives)).trim()||"—"}
 function showOverlay(t,m){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;$("#overlay").classList.remove("hidden")}
 function show(n){curScreen=n;for(const s of["sMenu","sPlay"])$("#"+s).classList.toggle("hidden",s!==n);
- if(n==="sMenu"){$("#overlay").classList.add("hidden");$("#mBest").textContent=best}}
+ if(n==="sMenu"){$("#overlay").classList.add("hidden");$("#mBest").textContent=best}
+ $("#btnPause").style.display=(n==="sPlay")?"":"none";} // rd3: ⏸ hidden outside gameplay — display-only, state machine untouched
 function togglePause(){if(curScreen!=="sPlay"||over)return;paused=!paused;$("#btnPause").textContent=paused?"▶":"⏸"}
 
 function explode(x,y,n){if(RM)return; // p1 — no debris burst under reduced motion; SFX/HUD still fire
@@ -324,6 +327,7 @@ function frame(ts){requestAnimationFrame(frame);
  const dt=Math.min(.04,(ts-last)/1000);last=ts;
  update(dt);draw(dt)}
 requestAnimationFrame(frame);
+$("#btnPause").style.display="none"; // rd3: initial screen is the menu — ⏸ hidden until Play (display-only)
 
 document.addEventListener("keydown",e=>{
  if(curScreen!=="sPlay")return;

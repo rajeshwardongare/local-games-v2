@@ -45,7 +45,8 @@ body{
 }
 #mute-btn:hover{background:#2196F3;color:#fff;}
 #game-container{
-  width:min(96vw,500px);
+  /* rd3: dvh (not vh) — 100vh overstates the visible viewport by ~80px on phone Chrome; 90px = margin-top stack + hint/border */
+  width:min(96vw,500px,calc((100dvh - 90px)*0.667));
   margin-top:60px;
   position:relative;
 }
@@ -137,6 +138,7 @@ h1{
   h1{font-size:2rem;}
   .btn{padding:14px 32px;font-size:1.1rem;}
   #controls-hint{font-size:0.8rem;padding:6px 12px;}
+  #lines-display,#pieces-display{background:rgba(255,255,255,.85);border-radius:8px;padding:2px 8px;}
 }
 </style>
 <style data-uip="1">/* ui-juice-pass v1 — standard mobile UI polish (render-only) */
