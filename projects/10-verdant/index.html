@@ -9,7 +9,7 @@
   :root{ --paper:#f4efe4; --ink:#2c2a24; --green:#4d7a3f; --green2:#6f9b57; --coral:#c95d47; --line:#d9d2c2; }
   *{box-sizing:border-box;margin:0;padding:0;}
   body{background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:12px;-webkit-user-select:none;user-select:none;}
+    display:flex;flex-direction:column;align-items:center;min-height:100dvh;padding:12px;-webkit-user-select:none;user-select:none;}
   h1{font-size:1.5rem;font-weight:900;letter-spacing:.08em;color:var(--green);text-shadow:0 1px 0 rgba(255,255,255,.85);}
   .sub{color:#7d7869;font-size:.83rem;margin:3px 0 10px;}
   .hidden{display:none !important;}
@@ -99,8 +99,8 @@ body>.toolbar{align-items:center;justify-content:flex-start;width:100%} /* G2: h
 @media(max-height:480px) and (orientation:landscape){
   body{padding:0}
   #btnMenu{display:none}
-  #game{position:relative;height:100vh}
-  #menu{height:100vh;display:flex;flex-direction:column;justify-content:center}
+  #game{position:relative;height:100dvh}
+  #menu{height:100dvh;display:flex;flex-direction:column;justify-content:center}
   canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100vh - 12px)*1.714))}
   body>.toolbar{position:fixed;top:4px;right:4px;margin:0;width:auto;max-width:60vw;z-index:7;background:rgba(244,239,228,.88);border-radius:12px;padding:2px 6px}
   #hud{position:fixed;top:4px;left:4px;margin:0;z-index:7;background:rgba(244,239,228,.88);border-radius:10px;padding:4px 10px;font-size:.72rem}

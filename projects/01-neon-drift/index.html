@@ -9,7 +9,7 @@
   :root{ --bg:#0b0e14; --ink:#dfe7f2; --cy:#37d5e0; --mg:#e05a8a; --line:#232a38; }
   *{box-sizing:border-box;margin:0;padding:0;}
   body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:12px;-webkit-user-select:none;user-select:none;}
+    display:flex;flex-direction:column;align-items:center;min-height:100dvh;padding:12px;-webkit-user-select:none;user-select:none;}
   h1{font-size:1.5rem;font-weight:900;letter-spacing:.14em;color:var(--cy);}
   .sub{color:#728099;font-size:.83rem;margin:3px 0 10px;}
   .hidden{display:none !important;}
@@ -87,7 +87,7 @@ body{touch-action:manipulation;}
   #hud .mg{display:none;} /* ghost chip redundant on a phone: menu shows ghost ✓, Δ shows pace */
 }
 /* landscape phone (short + coarse): title/sub/footer eat the race viewport → page scrolled
-   mid-race. Hide chrome, tighten gaps, rebalance the vh reserve so the canvas fits 100vh. */
+   mid-race. Hide chrome, tighten gaps, rebalance the vh reserve so the canvas fits 100dvh. */
 @media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
   body{padding:6px;}
   h1,body>.sub,footer{display:none;}
