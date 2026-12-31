@@ -121,7 +121,11 @@ footer{color:var(--dim);font-size:.72rem;margin-top:14px;text-align:center;}
    is hidden (the button is visible in the top bar anyway), HUD/footer gaps tighten.
    #wrap reserve drops 330→190 to match measured chrome (~132px top + ~29px bottom + slack).
    360×640: board 207×310 → ~300×450 (util 28%→59%); 1440×900: 380×570 → 473×710.
-   Tall screens (>900px vh) keep the roomy base layout with the 330px reserve. */
+   Tall screens (>900px vh) keep the roomy base layout with the 330px reserve.
+   2026-12-31 round 4 (real OnePlus 5): reserve 190→230 — real chrome measured 139px top
+   (h1 pill clearance + hud) + ~24px footer, and Chrome Android's 100vh ≈ 707px here, so the
+   190 reserve left the canvas bottom 6px past the fold (cvBottom 657 vs ih 651, sh 683);
+   230 lands cvBottom ~617 / sh ~639 on-device. 96vw still wins on wider/shorter phones. */
 @media(max-height:900px){
   body{padding:8px;}
   h1{font-size:1.15rem;margin:54px 0 2px;} /* 54 + body pad 8 = y62 — clears the 46px-tall home pill (b=58) with 4px; measured 2026-12-29 */
@@ -129,7 +133,7 @@ footer{color:var(--dim);font-size:.72rem;margin-top:14px;text-align:center;}
   #hud{margin-bottom:8px;}
   #turn-pill{padding:8px 14px;font-size:.95rem;}
   footer{margin-top:6px;font-size:.66rem;}
-  #wrap{width:min(96vw,640px,calc((100vh - 190px)*0.667));}
+  #wrap{width:min(96vw,640px,calc((100vh - 230px)*0.667));}
 }
 </style>
 <style data-uip="1">/* ui-juice-pass v1 — standard mobile UI polish (render-only) */
