@@ -52,6 +52,12 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <style data-uip-help="1">/* campaign G2 — help pill joins the existing bottom-right pause+mute cluster (canvas HUD owns the top-right, so the ❓ stacks left of ⏸/♪ instead of moving to a fixed top bar) + help overlay (render-only) */
 #btnHelp{position:absolute;bottom:8px;right:128px;z-index:5;width:44px;height:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;font-size:16px;color:#9a98b0;background:rgba(26,26,44,0.85);border:1px solid #2a2a44;border-radius:8px;cursor:pointer;font-family:inherit;}
 #btnHelp:hover{background:#7d6ff0;color:#fff;}
+/* rd3: portrait phones — dock the pill cluster into the dead band below the board instead of
+   floating it over the maze corner (render-only; landscape keeps the absolute corner cluster) */
+@media(pointer:coarse) and (orientation:portrait){
+  #pillrow{display:flex;gap:6px;margin:6px 0 2px;}
+  #home-btn,#pause-btn,#mute-btn,#btnHelp{position:static;margin:0;}
+}
 #helpOv{position:fixed;inset:0;background:rgba(8,10,16,0.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
 #helpOv.hidden{display:none;}
 #helpCard{background:linear-gradient(165deg,#181830 0%,#0e0e1c 100%);border:1px solid #7d6ff0;border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;color:#e8e6f0;}
@@ -63,10 +69,12 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </head>
 <body>
 <div id="wrap">
+  <div id="pillrow">
   <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
   <button id="pause-btn" type="button" aria-label="Menu" title="Menu">&#9208;&#65038;</button>
   <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
   <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
+  </div>
   <canvas id="game" width="608" height="544"></canvas>
   <div id="overlay">
     <h1 id="ov-title">LUMEN MAZE</h1>

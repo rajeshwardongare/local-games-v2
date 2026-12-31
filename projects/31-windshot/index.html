@@ -51,6 +51,12 @@ text-align:center;font-size:.75rem;color:#7a7890;pointer-events:none;z-index:40}
 </style>
 <style data-uip-help="1">/* campaign G2 — help pill stacked under home+mute (the canvas HUD strip owns the full top band and BEST/wind-vane own the top-right, so the left column stays the aligned stack — 35 precedent) + help overlay (render-only) */
   #btnHelp{position:absolute;top:112px;left:8px;z-index:5;min-height:44px;padding:0 12px;display:flex;align-items:center;font-size:1.1rem;color:#9a98b0;background:#1a1a2c;border:1px solid #2a2a44;border-radius:8px;cursor:pointer;font-family:inherit;}
+  /* rd3: portrait phones — the left pill column sat over the HUD strip and canvas edge;
+     dock it into the dead band above the board as a row (render-only; DOM order puts it
+     before the canvas, landscape keeps the absolute stack) */
+  @media(pointer:coarse) and (orientation:portrait){
+    #home-btn,#mute-btn,#btnHelp{position:static;margin:4px 6px 0;display:inline-flex;align-items:center;}
+  }
   #btnHelp:hover{background:#7d6ff0;color:#fff;}
   #helpOv{position:fixed;inset:0;background:rgba(8,8,16,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
   #helpOv.hidden{display:none;}
@@ -410,7 +416,7 @@ function draw(now){
   // (fixed, not cvS-scaled: the HUD columns are packed at 640px and would collide at 2×)
   ctx.font='bold 17px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#ffcc00'; ctx.fillText('SCORE '+G.score,120,30);
   ctx.fillStyle='#7d6ff0'; ctx.fillText('LV '+G.level,232,30);
-  for(let i=0;i<G.lives;i++){ ctx.beginPath(); ctx.arc(232+i*20,26,7,0,Math.PI*2); ctx.fillStyle='#ffd24d'; ctx.fill(); }
+  for(let i=0;i<G.lives;i++){ ctx.beginPath(); ctx.arc(282+i*20,26,7,0,Math.PI*2); ctx.fillStyle='#ffd24d'; ctx.fill(); } // rd3: coins sat on the LV label at x=232; now right of it, clear of DIST at 336
   ctx.font='bold 15px Segoe UI, sans-serif'; ctx.fillStyle='#44d7ff'; ctx.fillText('WIND '+Math.round(w.speed),444,28);
   ctx.font='14px Segoe UI, sans-serif'; ctx.fillStyle='#9a98b0'; ctx.fillText('DIST '+t.dist,336,24); ctx.fillText('ARROWS '+G.arrowsLeft,336,42);
   ctx.font='bold 17px Segoe UI, sans-serif'; ctx.textAlign='right'; ctx.fillStyle='#7a7890'; ctx.fillText('BEST '+curBest(),CW-12,30);
