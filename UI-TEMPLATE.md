@@ -102,6 +102,13 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     centered). Screenshot deferred this batch — shapes are identical to screenshot-
     verified 13/17/19 and 10/04; fold a spot-check into the next device round.
     26/27/29 didn't match the section grep — deferred-family list grows.
+  - **Family-map finding (round 13m, docs-only):** the late-game slice splits in two.
+    **27/28/29/31/32/33/34** use the canvas+`#overlay`-as-title family (`h1#ov-title` +
+    `.sub` + `▶ PLAY`/daily btnrow, overlay already a centered flex column) — these
+    **already satisfy the centered-landing template**; no changes needed. **26/35/38/39/
+    40/41/42** carry neither marker — a family still unmapped; probe each body opening
+    before styling (the `<section id="menu|sMenu">` grep and the overlay-title probe both
+    miss them).
 - **B3 — full-bleed portrait pass** where the portrait stack clips the board.
 - **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
   all — separate open design question, see REAL-DEVICE-TESTING.md item 10).
