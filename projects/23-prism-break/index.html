@@ -58,6 +58,17 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #helpCard .dim{color:var(--dim);font-size:.82rem;}
 #helpClose{align-self:center;margin-top:6px;min-width:150px;}
 </style>
+<style data-mob-land="1">/* 2026-12-31: Verdant-style landscape full-bleed pass (render-only CSS): board fills the viewport, hud/toolbar float as pills */
+@media(max-height:480px) and (orientation:landscape){
+  body{padding:0;position:relative}
+  #sPlay{position:absolute;inset:0;display:block}
+  canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100vh - 12px)*0.75))}
+  #hud{position:fixed;top:4px;left:4px;margin:0;z-index:7;background:rgba(13,18,32,.88);border-radius:10px;padding:4px 10px;font-size:.72rem}
+  #toolbar{position:fixed;top:4px;right:4px;margin:0;width:auto;max-width:70vw;z-index:7;background:rgba(13,18,32,.88);border-radius:12px;padding:2px 6px}
+  #toolbar b{display:none} /* landscape: the toolbar title span eats ~170px and pushes the pill onto the board */
+  #sPlay>p,footer{display:none}
+}
+</style>
 </head>
 <body>
 <div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><button id="btnPause">Pause</button><b>PRISM BREAK</b><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></span></div>
