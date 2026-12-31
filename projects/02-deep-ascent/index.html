@@ -2,568 +2,878 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deep Ascent</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Deep Ascent — The Miner's Journey</title>
 <style>
-  :root{ --bg:#060b14; --ink:#d7e3f0; --cy:#4fc3e8; --line:#1c2a3a; }
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:12px;-webkit-user-select:none;user-select:none;}
-  h1{font-size:1.5rem;font-weight:900;letter-spacing:.14em;color:var(--cy);text-shadow:0 0 18px rgba(79,195,232,.35);}
-  .sub{color:#6d7f92;font-size:.83rem;margin:3px 0 10px;}
-  .hidden{display:none !important;}
-  button{min-height:44px;font-family:inherit;background:#0e1826;border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-weight:700;font-size:.85rem;cursor:pointer;color:var(--ink);}
-  button:hover{border-color:var(--cy);}
-  .toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;}
-  #hud{display:flex;gap:12px;font-weight:700;font-size:.85rem;margin-bottom:6px;flex-wrap:wrap;justify-content:center;font-variant-numeric:tabular-nums;}
-  .meter{min-width:110px;} .meter i{display:inline-block;height:8px;width:100%;background:#182838;border-radius:4px;overflow:hidden;vertical-align:middle;box-shadow:inset 0 1px 3px rgba(0,0,0,.6);}
-  .meter i b{display:block;height:100%;border-radius:4px;}
-  #mO2 b{background:linear-gradient(90deg,#2a8db3,#4fc3e8);box-shadow:0 0 6px rgba(79,195,232,.45);}
-  #mHull b{background:linear-gradient(90deg,#a3532f,#e07a4f);box-shadow:0 0 6px rgba(224,122,79,.45);}
-  #mLamp b{background:linear-gradient(90deg,#9c8229,#e2c14c);box-shadow:0 0 6px rgba(226,193,76,.45);}
-  canvas{border-radius:10px;border:1px solid var(--line);background:#020508;touch-action:none;width:min(96vw,730px);height:auto;box-shadow:0 0 34px rgba(79,195,232,.08);}
-  #overlay{position:fixed;inset:0;background:rgba(6,11,20,.94);display:flex;align-items:center;justify-content:center;z-index:6;}
-  #overlay .card{background:#0e1826;border:1px solid var(--line);border-radius:14px;padding:24px 30px;text-align:center;}
-  #overlay .big{font-weight:900;font-size:1.2rem;color:var(--cy);}
-  #overlay .row{display:flex;gap:8px;justify-content:center;margin-top:12px;}
-  .howto{max-width:620px;font-size:.88rem;line-height:1.6;text-align:center;}
-  footer{margin-top:auto;padding-top:10px;font-size:.72rem;color:#48586a;}
-/* campaign H1 — full-screen space utilization (render-only, CSS scaling only).
-   ≤900px vh: tighten toolbar/hud/footer gaps, canvas cap 730→880 (1.2×) + vh term, reserve
-   110 ≈ measured chrome (~105px). Mobile unchanged (96vw binds).
-   Desktop 1440×900: 730×487 → 880×587 (+46%). */
-@media(max-height:900px){
-  .toolbar{margin-bottom:4px;}
-  #hud{margin-bottom:2px;}
-  footer{padding-top:6px;}
-  canvas{width:min(880px,96vw,calc((100vh - 110px)*1.5));}
-}
-</style>
-<style data-uip="1">/* ui-juice-pass v1 — standard mobile UI polish (render-only) */
-*{-webkit-tap-highlight-color:transparent}
-canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-button{touch-action:manipulation}
-button:active,a:active{transform:scale(.96);transition:transform .05s ease}
-</style>
-<style data-uip-ease>/* ui-ease-pass v1 — overlay fade-in (render-only, P-03) */
-@keyframes uipFadeIn{from{opacity:0}to{opacity:1}}
-#overlay:not(.hidden){animation:uipFadeIn .28s ease}
-</style>
-<style data-uip-b6="1">/* ui batch 6 — first-five feel pass (render-only): low-resource escalation + depth pop */
-@keyframes b6MeterPulse{50%{filter:brightness(1.8)}}
-.meter.low i b{animation:b6MeterPulse .8s ease-in-out infinite}
-@keyframes b6Pop{40%{transform:scale(1.4)}}
-#hDepth.b6pop{display:inline-block;animation:b6Pop .32s ease}
-@media(prefers-reduced-motion:reduce){.meter.low i b,#hDepth.b6pop{animation:none}.meter.low i b{filter:brightness(1.5)}}
-</style>
-<style data-uip-m1="1">/* mobile-first pass m1 — rotate hint (render-only) */
-#rotate-hint{display:none}
-@media(pointer:coarse)and (orientation:portrait){#rotate-hint{display:block;position:fixed;left:0;right:0;bottom:6px;
-text-align:center;font-size:.75rem;color:#6d7f92;pointer-events:none;z-index:40}}
-</style>
-<style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only) */
-body>.toolbar{align-items:center;justify-content:flex-start;width:100%} /* G2: header top bar home-left / help+sound-right (menu toolbars keep their centering) */
-.tb-right{display:inline-flex;gap:8px;align-items:center;margin-left:auto}
-#btnHelp{min-width:44px;font-size:1.05rem;line-height:1;padding:8px 10px}
-#helpOv{position:fixed;inset:0;background:rgba(8,10,16,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px}
-#helpOv.hidden{display:none}
-#helpCard{background:#0e1826;color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px}
-#helpCard h2{color:var(--cy);font-size:1.15rem;letter-spacing:.06em}
-#helpCard p{font-size:.9rem;line-height:1.55}
-#helpCard .dim{color:#6d7f92;font-size:.82rem}
-#helpClose{align-self:center;margin-top:6px;min-width:150px}
-#menu .dim{color:#6d7f92;font-size:.85rem;text-align:center;margin-top:6px}
+  :root{
+    --bg:#0b0e14; --panel:#141a26; --ink:#e8ecf4; --dim:#8b94a7;
+    --accent:#ffb347; --accent2:#5ad1ff; --danger:#ff5d5d; --good:#7dff9b;
+    --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+  #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+  #topbar{display:flex;align-items:center;gap:8px;padding:calc(6px + var(--safe-t)) 10px 6px;z-index:5}
+  #home-btn{color:var(--dim);text-decoration:none;font-size:13px;padding:10px 12px;border:1px solid #2a3346;border-radius:10px;background:#101522;min-height:44px;display:flex;align-items:center}
+  #hud{flex:1;display:flex;gap:10px;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;font-size:14px;flex-wrap:wrap}
+  .hud-item{display:flex;align-items:center;gap:4px;background:#101522cc;border:1px solid #2a3346;border-radius:10px;padding:6px 10px;min-height:36px}
+  #hud .hp{color:var(--danger);letter-spacing:1px}
+  #hud .depth{color:var(--accent2);font-weight:700}
+  #hud .gold{color:var(--accent)}
+  #hud .gems{color:#c58bff}
+  #hud .wood{color:#c9a06a}
+  .iconbtn{width:48px;height:48px;border-radius:12px;border:1px solid #2a3346;background:#101522;color:var(--ink);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  #stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+  canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none}
+  /* Boss bar */
+  #bossbar{position:absolute;top:calc(8px + var(--safe-t));left:50%;transform:translateX(-50%);width:min(70%,340px);display:none;z-index:6;text-align:center}
+  #bossbar .name{font-size:12px;color:var(--danger);font-weight:700;text-shadow:0 1px 3px #000;margin-bottom:3px}
+  #bossbar .track{height:10px;background:#000a;border:1px solid #2a3346;border-radius:6px;overflow:hidden}
+  #bossbar .fill{height:100%;width:100%;background:linear-gradient(90deg,#ff5d5d,#ff9d5d);transition:width .15s}
+  /* Overlays */
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b0e14e6;z-index:10;padding:calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b));text-align:center;overflow-y:auto}
+  .overlay h1{font-size:clamp(26px,7vw,44px);background:linear-gradient(180deg,#ffd9a0,#ff8c42);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:1px}
+  .overlay .tag{color:var(--dim);font-size:14px;max-width:420px;line-height:1.5}
+  .bigbtn{min-width:200px;min-height:56px;padding:14px 28px;font-size:18px;font-weight:700;border-radius:16px;border:none;cursor:pointer;
+    background:linear-gradient(180deg,#ffc067,#ff8c42);color:#241300;box-shadow:0 4px 18px #ff8c4255}
+  .bigbtn.alt{background:linear-gradient(180deg,#6fdcff,#3aa8e0);color:#03222f;box-shadow:0 4px 18px #3aa8e055}
+  .ghostbtn{min-height:48px;padding:10px 20px;border-radius:12px;border:1px solid #2a3346;background:#101522;color:var(--ink);font-size:15px;cursor:pointer}
+  #coach{font-size:12.5px;color:var(--dim);line-height:1.7;max-width:430px}
+  #coach b{color:var(--ink)}
+  /* Campfire sheet */
+  #sheet{position:absolute;left:0;right:0;bottom:0;z-index:12;display:none;flex-direction:column;gap:10px;
+    background:#121826f5;border-top:2px solid var(--accent);border-radius:20px 20px 0 0;
+    padding:14px 14px calc(14px + var(--safe-b));max-height:72%;overflow-y:auto}
+  #sheet h2{font-size:17px;color:var(--accent);text-align:center}
+  #sheet .sub{font-size:12px;color:var(--dim);text-align:center}
+  .upg{display:flex;align-items:center;gap:10px;background:#0e1320;border:1px solid #2a3346;border-radius:14px;padding:10px}
+  .upg .info{flex:1;text-align:left}
+  .upg .info .t{font-size:14px;font-weight:600}
+  .upg .info .d{font-size:11.5px;color:var(--dim)}
+  .upg button{min-width:88px;min-height:48px;border-radius:12px;border:none;background:linear-gradient(180deg,#ffc067,#ff8c42);color:#241300;font-weight:700;font-size:13px;cursor:pointer}
+  .upg button:disabled{background:#2a3346;color:#66708a;cursor:default}
+  /* Touch controls */
+  #controls{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;
+    padding:0 14px calc(14px + var(--safe-b));z-index:8;pointer-events:none}
+  body.playing #controls{display:flex}
+  .ctl{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .ctl .row{display:flex;gap:10px}
+  .cbtn{width:64px;height:64px;border-radius:50%;border:2px solid #3a465e;background:#141a26d9;color:var(--ink);font-size:13px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none}
+  .cbtn:active{background:#22304ae6}
+  #btnJump{width:84px;height:84px;font-size:15px;border-color:var(--accent2);color:var(--accent2)}
+  #btnBridge{border-color:var(--accent);color:var(--accent)}
+  #rotate-hint{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;padding:20px}
+  @media (orientation:landscape) and (max-height:480px){ body:not(.playing) #rotate-hint{display:flex} }
+  footer{padding:6px 10px calc(8px + var(--safe-b));text-align:center;font-size:11px;color:#5a6376}
+  body.playing footer{display:none}
+  /* hide in-dive chrome on the landing screen */
+  body:not(.playing) #btnPause,body:not(.playing) #hud{display:none}
 </style>
 </head>
-<body>
-<h1>DEEP ASCENT</h1>
-<div class="sub">descend the unnamed trench · o₂, hull, lamp — three ways to stop</div>
+<body oncontextmenu="return false">
+<div id="wrap">
+  <div id="topbar">
+    <a id="home-btn" href="../../index.html">← Back</a>
+    <div id="hud">
+      <span class="hud-item depth" id="hudDepth">1000m</span>
+      <span class="hud-item hp" id="hudHp">♥♥♥</span>
+      <span class="hud-item gold" id="hudGold">🪙 0</span>
+      <span class="hud-item gems" id="hudGems">💎 0</span>
+      <span class="hud-item wood" id="hudWood">🪵 0</span>
+    </div>
+    <button class="iconbtn" id="btnMute" aria-label="Mute">🔊</button>
+    <button class="iconbtn" id="btnPause" aria-label="Pause">⏸</button>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="bossbar"><div class="name" id="bossName"></div><div class="track"><div class="fill" id="bossFill"></div></div></div>
 
-<div class="toolbar">
-  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#muteBtn .mute-tx{display:none}#muteBtn{min-width:44px}}</style>
-  <button id="btnMenu">Menu</button>
-  <button id="btnLamp">&#128294; Lamp</button>
-  <span class="tb-right">
-  <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
-  <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
-  </span>
+    <div class="overlay" id="title">
+      <h1>DEEP ASCENT</h1>
+      <div class="tag">The Miner's Journey — dig from the Magma Core to the surface. 1,000 meters of rock, gold, and things that bite.</div>
+      <button class="bigbtn" id="btnStart">⛏ TAP TO ASCEND</button>
+      <button class="ghostbtn" id="btnContinue" style="display:none">Continue saved run</button>
+      <div id="coach">
+        <b>Left thumb:</b> touch &amp; drag anywhere on the left half — a joystick appears. Walk to auto-dig; push up-diagonals to carve stairs.<br>
+        <b>Right thumb:</b> JUMP (with coyote time + buffering) and BRIDGE (3 🪵 places a platform).<br>
+        <b>Tap a nearby tile</b> to mine it directly. Reach campfires every 200m to upgrade. Climb to 0m!
+      </div>
+    </div>
+
+    <div class="overlay" id="dead" style="display:none">
+      <h1 style="background:linear-gradient(180deg,#ff9d9d,#ff5d5d);-webkit-background-clip:text;background-clip:text">CAVE CLOSED</h1>
+      <div class="tag" id="deadStats"></div>
+      <button class="bigbtn" id="btnRetry">⛏ RESTART</button>
+      <button class="ghostbtn" id="btnMenu">Title screen</button>
+    </div>
+
+    <div class="overlay" id="win" style="display:none">
+      <h1>SURFACE!</h1>
+      <div class="tag" id="winStats"></div>
+      <button class="bigbtn alt" id="btnAgain">⛏ CLIMB AGAIN</button>
+      <button class="ghostbtn" id="btnMenu2">Title screen</button>
+    </div>
+
+    <div id="sheet">
+      <h2>🔥 Campfire Rest</h2>
+      <div class="sub" id="sheetSub">Health restored · progress saved</div>
+      <div class="upg"><div class="info"><div class="t">⛏ Pickaxe Power</div><div class="d" id="upwrD"></div></div><button id="upwr"></button></div>
+      <div class="upg"><div class="info"><div class="t">💨 Swing Speed</div><div class="d" id="upspdD"></div></div><button id="upspd"></button></div>
+      <div class="upg"><div class="info"><div class="t">🏮 Lantern Radius</div><div class="d" id="uplanD"></div></div><button id="uplan"></button></div>
+      <div class="upg"><div class="info"><div class="t">❤️ Max Health</div><div class="d" id="uphpD"></div></div><button id="uphp"></button></div>
+      <button class="ghostbtn" id="btnSheetClose" style="min-height:52px">Close &amp; continue ▲</button>
+    </div>
+
+    <div id="controls">
+      <div class="ctl"><span style="font-size:11px;color:var(--dim)">drag left half to move</span></div>
+      <div class="ctl">
+        <div class="row">
+          <button class="cbtn" id="btnBridge">🌉<br>3🪵</button>
+          <button class="cbtn" id="btnJump">JUMP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>Deep Ascent · offline single-file game · progress saved on this device</footer>
 </div>
-
-<section id="menu">
-  <div class="toolbar">
-    <button id="btnDive">Dive</button><button id="btnDaily">Daily trench</button>
-  </div>
-  <div class="howto">
-    <p class="dim">Tap <b>&#10067;</b> in the top bar for rules &amp; controls.</p>
-    <p class="sub" style="margin-top:6px;">deepest: <span id="mBest">0</span> m</p>
-  </div>
-</section>
-
-<section id="game" class="hidden">
-  <div id="hud">
-    <span class="meter" id="mO2">O₂ <i><b></b></i></span>
-    <span class="meter" id="mHull">hull <i><b></b></i></span>
-    <span class="meter" id="mLamp">lamp <i><b></b></i></span>
-    <span><span id="hDepth">0</span> m</span>
-    <span id="hLamp" style="color:#6d7f92;">lamp off</span>
-  </div>
-  <canvas id="cv" width="720" height="480"></canvas>
-</section>
-
-<div id="overlay" class="hidden"><div class="card">
-  <div class="big" id="ovTitle"></div>
-  <div id="ovInfo" style="color:#6d7f92;font-size:.85rem;"></div>
-  <div class="row"><button id="ovAgain">Dive again</button><button id="ovMenu">Menu</button></div>
-</div></div>
-
-<div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
-  <div id="helpCard">
-    <h2>&#10067; How to play</h2>
-    <p>Arrows / WASD to thrust (touch: drag on the trench) — water is heavy, plan early.
-    The trench narrows as you descend; rocks don't move. Depth is the score.</p>
-    <p><b>L</b> key or the &#128294; Lamp button toggles the lamp: without it you can only see a few metres.
-    Grab <span style="color:#4fc3e8">air pockets</span> for O₂,
-    <span style="color:#e07a4f">scrap</span> patches to patch the hull,
-    <span style="color:#e2c14c">lantern cells</span> for the battery.</p>
-    <p class="dim">Daily trench = one seeded run per day · Menu bails to the surface (the run is lost).</p>
-    <button id="helpClose" type="button">Got it</button>
-  </div>
-</div>
-<footer>Deep Ascent — one file, zero network, no assets.</footer>
-<div id="rotate-hint">↻ Turn sideways for a wider trench view</div>
+<div id="rotate-hint"><div style="font-size:40px">📱↻</div><div>Please rotate back to portrait to mine.</div></div>
 
 <script>
-// sound toggle icon sync (render-only): glyph reflects state so icon-mode (<=640px) shows change
-function syncSoundUI(id,muted){var b=document.getElementById(id);if(!b)return;var ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");if(ic)ic.textContent=muted?"\uD83D\uDD07":"\u266A";if(tx)tx.textContent=(tx.dataset&&tx.dataset.pre!==undefined?tx.dataset.pre:"")+(muted?"off":"on");}
+'use strict';
+/* ============================================================
+   DEEP ASCENT — The Miner's Journey
+   Vertical mining platformer. Dig down / climb up through 5
+   biomes, fight 3 mini-bosses, rest at campfires, reach 0m.
+   Single file, zero dependencies, mobile-first.
+   ============================================================ */
 
-"use strict";
-const W=720,H=480,R=10;
-function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
-function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;
-  let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;
-  return((t^t>>>14)>>>0)/4294967296;};}
-let best=0;try{best=+(localStorage.getItem("da_best")||0)||0;}catch(e){}
-function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}} // m1 — brief, sparing haptics
-let G=null,seedStr="",rngBase=0;
-// b6 (render-only): hit shake / flash timers, decayed in the frame loop; RM gates all motion
-const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches);
-let shakeT=0,hitFlashT=0;
+/* ---------- tiny utils ---------- */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
-function bandRng(band){return mulberry((rngBase^(band*0x9E3779B1))>>>0);}
-// walls: smooth deterministic functions of world depth y (m -> px*10)
-function gapAt(y){const d=y/10; // metres
-  const narrow=Math.max(120,250-d*0.35);
-  return Math.max(95,narrow+70*Math.sin(y*0.0043+rngBase%7)+40*Math.sin(y*0.011+1.7)+30*Math.sin(y*0.0017+rngBase%3));}
-function centerX(y){return W/2+150*Math.sin(y*0.0029+rngBase%5)+80*Math.sin(y*0.0071+2.3);}
-function wallXs(y){const g=gapAt(y),c=centerX(y);return [Math.max(20,c-g/2),Math.min(W-20,c+g/2)];}
-let bandCache={};
-function bandItems(band){
-  if(bandCache[band])return bandCache[band];
-  const rng=bandRng(band),items=[];
-  const y=band*120+40+rng()*40;
-  const [xl,xr]=wallXs(y);
-  if(rng()<0.75){items.push({kind:"rock",x:xl+30+rng()*(xr-xl-60),y,r:10+rng()*16});}
-  const r2=rng();
-  if(r2<0.3)items.push({kind:"air",x:xl+30+rng()*(xr-xl-60),y:y+30,r:13});
-  else if(r2<0.5)items.push({kind:"cell",x:xl+30+rng()*(xr-xl-60),y:y+30,r:11});
-  else if(r2<0.62)items.push({kind:"scrap",x:xl+30+rng()*(xr-xl-60),y:y+30,r:12});
-  bandCache[band]=items;return items;
+/* ---------- storage (guarded) ---------- */
+function loadNum(k,d){try{const v=localStorage.getItem(k);if(v===null)return d;const n=+v;return Number.isFinite(n)?n:d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
+function loadStr(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
+function saveStr(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
+
+/* ---------- canvas ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d');
+const TILE=32,COLS=15;
+let DPR=1;
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  const r=cv.parentElement.getBoundingClientRect();
+  cv.width=Math.max(1,Math.round(r.width*DPR));
+  cv.height=Math.max(1,Math.round(r.height*DPR));
 }
-function newRun(daily){
-  seedStr=daily?("da-"+new Date().toISOString().slice(0,10)):("da-"+Math.floor(Math.random()*1e9));
-  rngBase=hashStr(seedStr)%100000;
-  G={x:W/2,y:20,vx:0,vy:0,o2:100,hull:100,lampB:100,lamp:true,
-     dead:false,depth:0,hitCd:0,bubbles:[],msg:"",msgT:0,
-     o2Warn:false,hullWarn:false,nextMile:100,alarmT:0,milePopT:0,deadAt:0}; // b6 feedback-only fields
-  bandCache={};paused=false; // fresh trench, fresh item flags
-  shakeT=0;hitFlashT=0; // b6 render-only timers
-  updCvS(); // m1 — canvas is visible from here on; refresh the text-scale cache
-}
-let paused=false;
-let helpOpen=false; // G2 — help overlay freezes the descent (rAF gate in frame(); render-only)
+window.addEventListener('resize',resize);
+if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
+resize();
 
-// ---------- input ----------
-const keys={};
-document.addEventListener("keydown",e=>{
-  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
-  keys[e.key.toLowerCase()]=true;keys[e.key]=true;
-  if((e.key==="l"||e.key==="L")&&G&&!G.dead)G.lamp=!G.lamp;
-});
-document.addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false;});
-// Touch steering: drag on the canvas — sideways steers, up climbs, down
-// dives faster. The flags clear when the finger lifts.
-let tId=null,tX=0,tY=0;
-const daCv=document.getElementById("cv");
-daCv.addEventListener("pointerdown",e=>{if(!G||G.dead)return;tId=e.pointerId;tX=e.clientX;tY=e.clientY;e.preventDefault()});
-daCv.addEventListener("pointermove",e=>{if(e.pointerId!==tId||!G||G.dead)return;
-  const dx=e.clientX-tX,dy=e.clientY-tY;
-  keys["ArrowLeft"]=dx<-24;keys["ArrowRight"]=dx>24;
-  keys["ArrowUp"]=dy<-24;keys["ArrowDown"]=dy>24;});
-function daTouchEnd(e){if(e.pointerId!==tId)return;tId=null;
-  keys["ArrowLeft"]=keys["ArrowRight"]=keys["ArrowUp"]=keys["ArrowDown"]=false;}
-addEventListener("pointerup",daTouchEnd);addEventListener("pointercancel",daTouchEnd);
-
-// ---------- update ----------
-function update(dt){
-  if(!G||G.dead)return;
-  const th=170,damp=1.6;
-  if(keys["ArrowLeft"]||keys["a"])G.vx-=th*dt;
-  if(keys["ArrowRight"]||keys["d"])G.vx+=th*dt;
-  if(keys["ArrowUp"]||keys["w"])G.vy-=th*dt;
-  if(keys["ArrowDown"]||keys["s"])G.vy+=th*dt*1.25; // descend faster, riskier
-  G.vx*=(1-damp*dt);G.vy*=(1-damp*dt);G.vy+=8*dt; // slight sink
-  G.x+=G.vx*dt;G.y+=G.vy*dt;
-  G.depth=Math.max(G.depth,G.y/10);
-  // o2 & lamp
-  G.o2-=1.8*dt;
-  if(G.lamp){G.lampB-=5*dt;if(G.lampB<=0){G.lampB=0;G.lamp=false;toast("battery dead");}}
-  // b6: low-resource escalation (feedback only — drain rates untouched) + depth milestones
-  if(G.o2<25&&!G.o2Warn){G.o2Warn=true;toast("OXYGEN LOW");SFX.warn();}
-  if(G.o2>32)G.o2Warn=false;
-  if(G.hull<25&&!G.hullWarn){G.hullWarn=true;toast("HULL CRITICAL");SFX.warn();}
-  if(G.hull>32)G.hullWarn=false;
-  G.alarmT=Math.max(0,G.alarmT-dt);
-  if((G.o2<25||G.hull<25)&&G.alarmT<=0){G.alarmT=1.5;SFX.warn();}
-  if(G.depth>=G.nextMile){toast(G.nextMile+" m");SFX.mile();G.milePopT=performance.now();G.nextMile+=100;buzz(15);} // m1
-  // walls
-  const [xl,xr]=wallXs(G.y);
-  G.hitCd=Math.max(0,G.hitCd-dt);
-  if(G.x<xl+R){G.x=xl+R;G.vx=Math.abs(G.vx)*0.3;scrape();}
-  if(G.x>xr-R){G.x=xr-R;G.vx=-Math.abs(G.vx)*0.3;scrape();}
-  // items in visible bands
-  const b0=Math.floor((G.y-60)/120),b1=Math.floor((G.y+H)/120)+1;
-  for(let b=b0;b<=b1;b++){
-    for(const it of bandItems(b)){
-      if(it.taken)continue;
-      const dx=it.x-G.x,dy=it.y-G.y;
-      if(dx*dx+dy*dy<(it.r+R)*(it.r+R)){
-        it.taken=true;
-        if(it.kind==="air"){G.o2=Math.min(100,G.o2+20);toast("+20 O₂");SFX.blip(520);}
-        if(it.kind==="cell"){G.lampB=Math.min(100,G.lampB+35);toast("+35 lamp");SFX.blip(660);}
-        if(it.kind==="scrap"){G.hull=Math.min(100,G.hull+18);toast("+18 hull");SFX.blip(440);}
-        buzz(10); // m1 (kinds are exclusive — one buzz per pickup)
-      }
-    }
-    for(const it of bandItems(b)){
-      if(it.kind!=="rock"||it.taken)continue;
-      const dx=it.x-G.x,dy=it.y-G.y,d=Math.hypot(dx,dy);
-      if(d<it.r+R&&G.hitCd<=0){
-        const nx=dx/(d||1),ny=dy/(d||1);
-        G.x=it.x+nx*(it.r+R);G.y=it.y+ny*(it.r+R);
-        G.vx=nx*120;G.vy=ny*120;G.hitCd=0.5;G.hull-=14;SFX.crunch();
-        shakeT=.22;hitFlashT=.18;buzz(30); // b6 render-only impact feedback; m1 haptic
-      }
-    }
-  }
-  // bubbles
-  if(Math.random()<0.3)G.bubbles.push({x:G.x,y:G.y,r:1+Math.random()*2,vx:(Math.random()-0.5)*30,vy:-40-Math.random()*30,age:0});
-  for(const bb of G.bubbles){bb.y+=bb.vy*dt;bb.x+=bb.vx*dt;bb.age+=dt;}
-  G.bubbles=G.bubbles.filter(bb=>bb.age<2&&bb.y>G.y-200);
-  if(G.msgT>0)G.msgT-=dt;
-  if(G.o2<=0)return die("OXYGEN OUT");
-  if(G.hull<=0)return die("HULL BREACH");
-}
-function scrape(){if(G.hitCd<=0){G.hull-=2.5;G.hitCd=0.25;buzz(20);}} // m1 wall-contact cue (0.25 s cooldown throttles it)
-function toast(m){G.msg=m;G.msgT=1.2;}
-function die(why){
-  G.dead=true;G.deadAt=performance.now(); // b6: fade-to-black beat runs first
-  const d=Math.floor(G.depth);
-  const nb=d>best; // m1 — captured before best updates, for the haptic celebration
-  if(d>best){best=d;try{localStorage.setItem("da_best",best);}catch(e){}}
-  document.getElementById("ovTitle").textContent=why;
-  document.getElementById("ovInfo").textContent="reached "+d+" m · deepest "+best+" m";
-  // b6: guarded delay — Menu during the fade nulls G, so the card never lands on the menu
-  setTimeout(()=>{if(G&&G.dead)document.getElementById("overlay").classList.remove("hidden");},700);
-  SFX.lose();buzz(nb?[25,45,25]:90); // m1
-}
-
-// ---------- render ----------
-/* Pseudo-3D pass — RENDER ONLY. Parallax trench-wall layers, depth-graded water
-   (black → indigo → abyssal violet per the design doc), surface light shafts that
-   fade with depth, z-scaled marine snow + bioluminescent motes, volumetric
-   rocks/pickups/vessel (drop shadows + lit gradients), depth-linked vignette.
-   Collision geometry is untouched: near walls still trace wallXs(camY+sy) exactly,
-   rocks/pickups still draw at their hit radius, the vessel keeps its (G.x, H/2, R)
-   footprint, and the lamp-punch radius formula is unchanged. All decorative
-   randomness is Math.random()-only (fx), never the seeded/daily rng. */
-const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
-// m1 (render-only): canvas-text scale — the 720px-wide canvas CSS-scales down on phones,
-// so toast text scales up to stay readable; cached on resize/orientationchange (house pattern)
-let cvS=1;
-function updCvS(){try{const r=cv.getBoundingClientRect();if(r.width>0)cvS=Math.min(2,Math.max(1,0.8*W/r.width));}catch(e){}}
-addEventListener("resize",updCvS);addEventListener("orientationchange",updCvS);updCvS();
-function lerp(a,b,t){return a+(b-a)*t;}
-function mixc(c1,c2,t){return [Math.round(lerp(c1[0],c2[0],t)),Math.round(lerp(c1[1],c2[1],t)),Math.round(lerp(c1[2],c2[2],t))];}
-function rgba(c,a){return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")";}
-// [shallow, abyssal] colour pairs — grade(p, dk) lerps them by depth (0..1)
-const PAL={
-  waterTop:[[8,20,34],[12,7,28]], waterMid:[[4,11,20],[8,4,20]], waterBot:[[2,5,8],[4,2,12]],
-  wallTop:[[24,42,62],[22,18,46]], wallBot:[[14,26,40],[12,9,30]],
-  far:[[9,17,28],[8,5,20]], mid:[[13,25,40],[11,8,28]],
-  punch:[[2,5,8],[7,3,16]],
-  rockLit:[[52,80,110],[46,38,86]], rockMid:[[28,49,71],[26,22,54]], rockDark:[[12,22,34],[10,8,26]]
+/* ---------- world constants ---------- */
+const ROWS=540;                 // 1000m at 2m per tile + 40 buffer rows
+const METERS_PER_TILE=2;
+const SEED=20261231;
+// tile codes
+const T_EMPTY=0,T_DIRT=1,T_SOFT=2,T_ROCK=3,T_HARD=4,T_GOLD=5,T_GEM=6,T_WOOD=7,T_LAVA=8,T_SPIKE=9,T_CRYS=10,T_EXIT=11;
+const TILE_HP_BASE={[T_DIRT]:1,[T_SOFT]:1,[T_ROCK]:2,[T_HARD]:4,[T_GOLD]:1,[T_GEM]:1,[T_WOOD]:1,[T_CRYS]:2};
+let TILE_HP=Object.assign({},TILE_HP_BASE);
+const TILE_INFO={
+  [T_DIRT]:{hp:1,col:'#7a5230',col2:'#5d3d22',drop:'wood',ch:.35},
+  [T_SOFT]:{hp:1,col:'#8a6a3d',col2:'#6b4f2a',drop:'wood',ch:.5},
+  [T_ROCK]:{hp:2,col:'#5d6470',col2:'#454b56',drop:'stone',ch:.3},
+  [T_HARD]:{hp:4,col:'#3c4250',col2:'#2b303c',drop:'stone',ch:.25},
+  [T_GOLD]:{hp:1,col:'#c9962e',col2:'#8f6a1c',drop:'gold',ch:1},
+  [T_GEM]:{hp:1,col:'#9b59d0',col2:'#6f3d99',drop:'gem',ch:1},
+  [T_WOOD]:{hp:1,col:'#8a6a3d',col2:'#5d4526',drop:'wood',ch:1},
+  [T_CRYS]:{hp:2,col:'#4fd6c9',col2:'#2e9a90',drop:'gem',ch:.6},
+  [T_LAVA]:{hp:0,col:'#ff6a2a',col2:'#c23c0e',drop:null,ch:0},
+  [T_SPIKE]:{hp:0,col:'#aab2c0',col2:'#7c8494',drop:null,ch:0},
+  [T_EXIT]:{hp:0,col:'#7dff9b',col2:'#3fae5c',drop:null,ch:0},
 };
-function grade(p,t){return mixc(p[0],p[1],t);}
+// biomes: [topRow, bottomRow, name, palette]
+const BIOMES=[
+  {top:0,  bot:100, name:'Upper Topsoil', sky:'#1a2416', wall:'#3a2c1a', accent:'#7dc855'},
+  {top:100,bot:200, name:'Sunken Ruins',  sky:'#141a24', wall:'#33404f', accent:'#8fb4d9'},
+  {top:200,bot:300, name:'Fungal Grotto', sky:'#160f1e', wall:'#3d2a4d', accent:'#c77dff'},
+  {top:300,bot:400, name:'Crystal Caves', sky:'#0d1620', wall:'#1f3a4d', accent:'#4fd6c9'},
+  {top:400,bot:540, name:'Magma Core',    sky:'#1c0d0a', wall:'#4d1f14', accent:'#ff6a2a'},
+];
+function biomeAt(row){for(const b of BIOMES)if(row>=b.top&&row<b.bot)return b;return BIOMES[0]}
+// depth (meters) for a row: row 0 = surface(0m), deeper rows = more meters
+function rowDepth(row){return row*METERS_PER_TILE}
+// BOSSES at 600m/400m/200m -> rows where depth==600 etc. depth=600 => row=(ROWS-1)-300=239
+const BOSSES=[
+  {depth:600,name:'Stone Golem',  kind:'golem', hp:14},
+  {depth:400,name:'Crystal Wyrm', kind:'wyrm',  hp:18},
+  {depth:200,name:'Fungal Titan', kind:'titan', hp:22},
+];
+const CAMPFIRE_DEPTHS=[800,600,400,200];
 
-let fx=null; // decorative particle state — Math.random only, never seeded rng
-function fxInit(){
-  fx={snow:[],shafts:[],motes:[]};
-  for(let i=0;i<64;i++)fx.snow.push({x:Math.random()*W,y:Math.random()*(H+40),z:0.3+Math.random()*0.7,ph:Math.random()*6.283});
-  for(let i=0;i<5;i++)fx.shafts.push({x:40+Math.random()*(W-80),w:44+Math.random()*72,tilt:(Math.random()-0.5)*0.36,ph:Math.random()*6.283});
-  for(let i=0;i<14;i++)fx.motes.push({x:Math.random()*W,y:Math.random()*(H+40),z:0.4+Math.random()*0.6,ph:Math.random()*6.283,hue:Math.random()<0.5?[150,230,255]:[190,150,255]});
+/* ---------- game state ---------- */
+const G={
+  running:false,paused:false,over:false,won:false,
+  grid:null,depth:1000,gold:0,gems:0,wood:0,
+  hp:3,maxHp:3,
+  up:{pwr:0,spd:0,lan:0,hp:0},
+  time:0,shake:0,hitStop:0,hurtCd:0,
+  camY:0,camX:0,
+  particles:[],floaters:[],telegraphs:[],
+  boss:null,bossDone:{},
+  campfires:{}, // depth -> {row,used}
+  exitRow:0,
+  startT:0,
+};
+const M={ // miner
+  x:0,y:0,vx:0,vy:0,w:22,h:28,
+  face:1,onGround:false,coyote:0,jumpBuf:0,
+  swing:0,digCd:0,anim:0,
+};
+let keys={left:false,right:false,up:false};
+let joy={active:false,id:null,ox:0,oy:0,dx:0,dy:0,t0:0,moved:false};
+
+/* ---------- audio (procedural, unlock on gesture) ---------- */
+const AU={ctx:null,muted:loadNum('da2_mute',0)===1,unlocked:false,drone:null};
+function auInit(){
+  if(AU.ctx)return;
+  try{
+    AU.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    AU.master=AU.ctx.createGain();AU.master.gain.value=AU.muted?0:0.5;AU.master.connect(AU.ctx.destination);
+  }catch(e){}
 }
+function auUnlock(){
+  auInit();
+  if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();
+  AU.unlocked=true;
+  if(!AU.drone)startDrone();
+}
+function startDrone(){
+  if(!AU.ctx)return;
+  try{
+    const o=AU.ctx.createOscillator(),g=AU.ctx.createGain(),f=AU.ctx.createBiquadFilter();
+    o.type='sawtooth';o.frequency.value=42;f.type='lowpass';f.frequency.value=160;g.gain.value=0.03;
+    o.connect(f);f.connect(g);g.connect(AU.master);o.start();AU.drone=o;
+  }catch(e){}
+}
+function beep(freq,dur,type,vol,slide){
+  if(!AU.ctx||AU.muted)return;
+  try{
+    const t=AU.ctx.currentTime,o=AU.ctx.createOscillator(),g=AU.ctx.createGain();
+    o.type=type||'square';o.frequency.setValueAtTime(freq,t);
+    if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),t+dur);
+    g.gain.setValueAtTime(vol||0.15,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+dur+0.02);
+  }catch(e){}
+}
+const sfx={
+  dig:p=>beep(180+p*60,0.08,'square',0.12,-40),
+  break:()=>beep(90,0.15,'sawtooth',0.18,-50),
+  coin:()=>{beep(880,0.07,'sine',0.14);setTimeout(()=>beep(1320,0.09,'sine',0.12),60)},
+  gem:()=>{beep(1046,0.08,'sine',0.14);setTimeout(()=>beep(1568,0.12,'sine',0.12),70)},
+  jump:()=>beep(300,0.12,'square',0.1,220),
+  hurt:()=>beep(140,0.2,'sawtooth',0.2,-80),
+  bridge:()=>beep(220,0.1,'triangle',0.14,60),
+  fire:()=>{beep(523,0.1,'sine',0.12);setTimeout(()=>beep(659,0.1,'sine',0.12),90);setTimeout(()=>beep(784,0.16,'sine',0.12),180)},
+  boss:()=>beep(70,0.5,'sawtooth',0.25,-30),
+  win:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.18,'sine',0.14),i*130))},
+};
+function vibrate(ms){if(!AU.muted&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}}
+function setMute(m){AU.muted=m;save('da2_mute',m?1:0);if(AU.master)AU.master.gain.value=m?0:0.5;$('btnMute').textContent=m?'🔇':'🔊'}
+$('btnMute').addEventListener('click',()=>{auUnlock();setMute(!AU.muted)});
 
-// Parallax rock layer: samples the SAME pure wallXs() at a slower camera rate
-// (fy = camY*par + sy). `inset` pulls both edges inward by a fraction of the gap
-// so the layer peeks through the near trench gap — distant walls down-trench.
-// Pure drawing; hit-testing still uses wallXs(G.y) unchanged.
-function drawFarWalls(camY,par,inset,oxA,oxF,oxPh,fill,alpha){
-  ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=fill;
-  ctx.beginPath();
-  for(const side of[0,1]){
-    ctx.moveTo(side?W:-40,0);
-    for(let sy=-8;sy<=H+8;sy+=8){
-      const fy=camY*par+sy,p=wallXs(fy),g=p[1]-p[0];
-      const ox=oxA*Math.sin(fy*oxF+oxPh); // organic horizontal wander
-      ctx.lineTo(side?p[1]-g*inset+ox:p[0]+g*inset+ox,sy);
+/* ---------- world generation ---------- */
+function genWorld(){
+  TILE_HP=Object.assign({},TILE_HP_BASE);
+  const rnd=mulberry32(SEED);
+  const g=new Uint8Array(COLS*ROWS);
+  const at=(c,r)=>g[r*COLS+c];
+  const set=(c,r,v)=>{if(c>=0&&c<COLS&&r>=0&&r<ROWS)g[r*COLS+c]=v};
+  // fill everything solid-ish
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const d=rowDepth(r);
+    let t;
+    if(d>800)t=rnd()<0.5?T_HARD:T_ROCK;          // magma core: hard
+    else if(d>600)t=rnd()<0.35?T_HARD:T_ROCK;    // crystal caves
+    else if(d>400)t=rnd()<0.2?T_HARD:T_ROCK;     // fungal
+    else if(d>200)t=rnd()<0.12?T_HARD:T_ROCK;    // ruins
+    else t=rnd()<0.5?T_DIRT:T_SOFT;              // topsoil
+    set(c,r,t);
+  }
+  // surface air + exit
+  for(let r=0;r<6;r++)for(let c=0;c<COLS;c++)set(c,r,T_EMPTY);
+  set(7,4,T_EXIT);
+  // carve a winding main shaft from surface to bottom so a path always exists
+  let sc=7;
+  for(let r=5;r<ROWS-2;r++){
+    if(rnd()<0.5)sc+=rnd()<0.5?-1:1;
+    sc=clamp(sc,1,COLS-2);
+    set(sc,r,T_EMPTY);
+    if(rnd()<0.4)set(clamp(sc+(rnd()<0.5?-1:1),0,COLS-1),r,T_EMPTY);
+    // occasional ore in shaft walls
+    if(rnd()<0.06){const oc=clamp(sc+(rnd()<0.5?-2:2),0,COLS-1);if(at(oc,r)===T_ROCK||at(oc,r)===T_DIRT)set(oc,r,rnd()<0.5?T_GOLD:T_GEM)}
+  }
+  // ore veins & wood pockets
+  for(let r=6;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const t=at(c,r),d=rowDepth(r);
+    if(t===T_ROCK&&rnd()<(d>600?0.10:0.06))set(c,r,T_GOLD);
+    else if(t===T_HARD&&rnd()<0.05)set(c,r,T_GEM);
+    else if((t===T_DIRT||t===T_SOFT)&&rnd()<0.10)set(c,r,T_WOOD);
+    else if(d>600&&d<800&&t===T_HARD&&rnd()<0.06)set(c,r,T_CRYS);
+  }
+  // hazards: lava pools deep, spikes mid — placed in shaft-adjacent floors with telegraph space
+  for(let r=20;r<ROWS-6;r++){
+    const d=rowDepth(r);
+    if(d>820&&rnd()<0.05){ // lava in magma core
+      const c=1+Math.floor(rnd()*(COLS-2));
+      if(at(c,r)===T_EMPTY){set(c,r,T_LAVA);set(c,r-1,T_EMPTY)}
     }
-    ctx.lineTo(side?W:-40,H);ctx.closePath();
-  }
-  ctx.fill();ctx.restore();
-}
-
-// Drifting matter (marine snow): world-anchored, per-particle z drives parallax
-// rate + size + alpha. `front` pass draws bigger/brighter specks near the camera.
-function drawDrift(list,t,camY,lo,hi,front){
-  const span=H+40;
-  for(const p of list){
-    if(p.z<lo||p.z>=hi)continue;
-    let sy=(p.y-camY*p.z)%span;if(sy<0)sy+=span;sy-=20;
-    const sx=p.x+Math.sin(t*0.0004+p.ph)*9*p.z;
-    const r=(0.5+p.z*1.7)*(front?1.2:1);
-    const a=(0.06+0.22*p.z)*(front?1.3:1);
-    ctx.fillStyle=front?rgba([195,220,240],a.toFixed(3)):rgba([170,200,225],a.toFixed(3));
-    ctx.beginPath();ctx.arc(sx,sy,r,0,7);ctx.fill();
-  }
-}
-
-function render(){
-  if(!fx)fxInit();
-  const t=performance.now(),camY=G.y-H/2,dy=H/2;
-  // b6: impact shake (trauma-squared, ≤0.22 s, zero under reduced motion); full-screen
-  // fills below overdraw by 8 px so the translate never exposes stale edge pixels
-  let shx=0,shy=0;
-  if(shakeT>0&&!RM){const k=shakeT/.22;shx=(Math.random()*2-1)*6*k*k;shy=(Math.random()*2-1)*6*k*k;}
-  ctx.save();ctx.translate(shx,shy);
-  const dk=Math.min(1,G.depth/600); // depth grade: 0 = surface water, 1 = abyssal
-  // water column: vertical gradient, hue shifts indigo → violet with depth
-  const wg=ctx.createLinearGradient(0,0,0,H);
-  wg.addColorStop(0,rgba(grade(PAL.waterTop,dk),1));
-  wg.addColorStop(0.55,rgba(grade(PAL.waterMid,dk),1));
-  wg.addColorStop(1,rgba(grade(PAL.waterBot,dk),1));
-  ctx.fillStyle=wg;ctx.fillRect(-8,-8,W+16,H+16);
-  // surface light shafts: gentle sway, fade out entirely by ~260 m
-  const sf=Math.max(0,1-G.depth/260);
-  if(sf>0.02){
-    for(const s of fx.shafts){
-      const a=0.05*sf*(0.7+0.3*Math.sin(t*0.0005+s.ph*1.7));
-      ctx.save();
-      ctx.translate(s.x+Math.sin(t*0.00022+s.ph)*26,-10);
-      ctx.rotate(s.tilt*0.22);
-      const lg=ctx.createLinearGradient(0,0,0,H*0.8);
-      lg.addColorStop(0,rgba([150,215,240],a.toFixed(4)));
-      lg.addColorStop(0.55,rgba([150,215,240],(a*0.35).toFixed(4)));
-      lg.addColorStop(1,rgba([150,215,240],0));
-      ctx.fillStyle=lg;
-      ctx.beginPath();
-      ctx.moveTo(-s.w*0.35,0);ctx.lineTo(s.w*0.35,0);ctx.lineTo(s.w*0.8,H*0.8);ctx.lineTo(-s.w*0.8,H*0.8);
-      ctx.closePath();ctx.fill();
-      ctx.restore();
+    if(d>250&&d<780&&rnd()<0.035){ // spikes on ledges
+      const c=1+Math.floor(rnd()*(COLS-2));
+      if(at(c,r)===T_EMPTY&&at(c,r+1)!==T_EMPTY&&at(c,r+1)!==T_LAVA)set(c,r,T_SPIKE);
     }
   }
-  // far parallax: slow marine snow, then two receding wall layers (hazier + darker)
-  drawDrift(fx.snow,t,camY,0,0.62,false);
-  drawFarWalls(camY,0.5,0.16,22,0.0013,4.1,rgba(grade(PAL.far,dk),1),0.72);
-  drawFarWalls(camY,0.72,0.08,12,0.0021,1.3,rgba(grade(PAL.mid,dk),1),0.85);
-  // near walls: exact gameplay geometry, graded fill + lamp-lit rim on the trench edge
-  ctx.beginPath();
-  for(const side of[0,1]){
-    ctx.moveTo(side?W:-40,0);
-    for(let sy=-8;sy<=H+8;sy+=8){const wy=camY+sy,[xl,xr]=wallXs(wy);
-      ctx.lineTo(side?xr:xl,sy);}
-    ctx.lineTo(side?W:-40,H);ctx.closePath();
+  // starting pocket at 1000m (row 500) — miner spawns here
+  const sr=500;
+  for(let r=sr-2;r<=sr;r++)for(let c=6;c<=8;c++)set(c,r,T_EMPTY);
+  for(let c=5;c<=9;c++)if(at(c,sr+1)===T_EMPTY)set(c,sr+1,T_ROCK);
+  // boss arenas: carve open rooms at boss depths (before campfires so fires survive)
+  for(const b of BOSSES){
+    const br=Math.round(b.depth/METERS_PER_TILE);
+    for(let r=br-3;r<=br+3;r++)for(let c=3;c<=11;c++)if(r>5&&r<ROWS-2)set(c,r,T_EMPTY);
+    // solid floor under arena
+    for(let c=3;c<=11;c++)if(at(c,br+4)===T_EMPTY)set(c,br+4,T_ROCK);
   }
-  const wg2=ctx.createLinearGradient(0,0,0,H);
-  wg2.addColorStop(0,rgba(grade(PAL.wallTop,dk),1));
-  wg2.addColorStop(1,rgba(grade(PAL.wallBot,dk),1));
-  ctx.fillStyle=wg2;ctx.fill();
-  ctx.strokeStyle=rgba([120,170,215],(0.26*(1-0.45*dk)).toFixed(3));ctx.lineWidth=1.5;
-  for(const side of[0,1]){
-    ctx.beginPath();
-    for(let sy=-8;sy<=H+8;sy+=8){const wy=camY+sy,[xl,xr]=wallXs(wy);
-      if(sy===-8)ctx.moveTo(side?xr:xl,sy);else ctx.lineTo(side?xr:xl,sy);}
-    ctx.stroke();
+  // campfire platforms at 800/600/400/200 (carve a small safe pocket)
+  G.campfires={};
+  for(const d of CAMPFIRE_DEPTHS){
+    const br=Math.round(d/METERS_PER_TILE);
+    for(let r=br-2;r<=br+1;r++)for(let c=5;c<=9;c++)if(r>5&&r<ROWS-2)set(c,r,T_EMPTY);
+    for(let c=4;c<=10;c++)if(at(c,br+2)===T_EMPTY)set(c,br+2,T_ROCK);
+    G.campfires[d]={row:br+1,used:false};
   }
-  // items & rocks — same bands, same radii, now with volume
-  const b0=Math.floor((G.y-60)/120),b1=Math.floor((G.y+H)/120)+1;
-  for(let b=b0;b<=b1;b++)for(const it of bandItems(b)){
-    if(it.taken)continue;
-    const sy=it.y-camY;if(sy<-30||sy>H+30)continue;
-    if(it.kind==="rock"){
-      ctx.fillStyle="rgba(0,0,0,0.4)"; // drop shadow (volume)
-      ctx.beginPath();ctx.arc(it.x+3,sy+4,it.r,0,7);ctx.fill();
-      const rg=ctx.createRadialGradient(it.x-it.r*0.35,sy-it.r*0.4,it.r*0.15,it.x,sy,it.r);
-      rg.addColorStop(0,rgba(grade(PAL.rockLit,dk),1)); // lit from above (surface)
-      rg.addColorStop(0.6,rgba(grade(PAL.rockMid,dk),1));
-      rg.addColorStop(1,rgba(grade(PAL.rockDark,dk),1));
-      ctx.fillStyle=rg;ctx.beginPath();ctx.arc(it.x,sy,it.r,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(130,170,210,0.16)";ctx.lineWidth=1;ctx.stroke();
+  G.grid=g;G.exitRow=4;
+}
+const tileAt=(c,r)=>(c<0||c>=COLS||r<0||r>=ROWS)?T_HARD:G.grid[r*COLS+c];
+const setTile=(c,r,v)=>{if(c>=0&&c<COLS&&r>=0&&r<ROWS)G.grid[r*COLS+c]=v};
+const solid=t=>t!==T_EMPTY&&t!==T_LAVA&&t!==T_SPIKE&&t!==T_EXIT;
+
+/* ---------- run lifecycle ---------- */
+function newRun(){
+  genWorld();
+  G.running=true;G.paused=false;G.over=false;G.won=false;
+  G.gold=0;G.gems=0;G.wood=0;G.maxHp=3;G.hp=3;
+  G.up={pwr:0,spd:0,lan:0,hp:0};
+  G.time=0;G.shake=0;G.hitStop=0;G.hurtCd=0;
+  G.particles=[];G.floaters=[];G.telegraphs=[];
+  G.boss=null;G.bossDone={};G.startT=performance.now();
+  // spawn miner in the 1000m starting pocket (bottom of the world)
+  M.x=7*TILE+5;M.y=500*TILE-M.h-0.01;M.vx=0;M.vy=0;M.face=1;M.onGround=true;M.coyote=0;M.jumpBuf=0;M.swing=0;M.digCd=0;
+  G.camY=clamp(M.y-cv.height/DPR/2,0,ROWS*TILE-cv.height/DPR);
+  document.body.classList.add('playing');
+  $('title').style.display='none';$('dead').style.display='none';$('win').style.display='none';
+  $('sheet').style.display='none';$('bossbar').style.display='none';
+  updateHUD();
+}
+function startRun(){auUnlock();newRun()}
+$('btnStart').addEventListener('click',startRun);
+$('btnRetry').addEventListener('click',startRun);
+$('btnAgain').addEventListener('click',startRun);
+$('btnMenu').addEventListener('click',toMenu);
+$('btnMenu2').addEventListener('click',toMenu);
+function toMenu(){
+  G.running=false;document.body.classList.remove('playing');
+  $('dead').style.display='none';$('win').style.display='none';$('sheet').style.display='none';
+  $('title').style.display='flex';
+  $('btnContinue').style.display=hasSave()?'inline-block':'none';
+}
+$('btnPause').addEventListener('click',()=>{if(G.running&&!G.over)togglePause()});
+function togglePause(){
+  G.paused=!G.paused;
+  $('btnPause').textContent=G.paused?'▶':'⏸';
+  if(G.paused)showOverlayMsg('PAUSED','Tap ▶ to resume');
+  else hideOverlayMsg();
+}
+let _ovMsg=null;
+function showOverlayMsg(t,s){_ovMsg={t,s};$('title').style.display='flex';$('title').querySelector('h1').textContent=t;$('title').querySelector('.tag').textContent=s;$('btnStart').style.display='none';$('coach').style.display='none'}
+function hideOverlayMsg(){if(_ovMsg){_ovMsg=null;$('title').style.display='none';$('btnStart').style.display='';$('coach').style.display=''}}
+
+/* ---------- save / continue ---------- */
+function hasSave(){return loadNum('da2_save',0)===1}
+function saveRun(){
+  save('da2_save',1);
+  save('da2_depth',Math.round(rowDepth(Math.floor(M.y/TILE))));
+  save('da2_gold',G.gold);save('da2_gems',G.gems);save('da2_wood',G.wood);
+  save('da2_up',G.up.pwr*1000+G.up.spd*100+G.up.lan*10+G.up.hp);
+  save('da2_hp',G.hp);save('da2_maxhp',G.maxHp);
+  save('da2_time',Math.round(G.time));
+}
+function clearSave(){save('da2_save',0)}
+$('btnContinue').addEventListener('click',()=>{
+  auUnlock();newRun();
+  const d=clamp(loadNum('da2_depth',1000),0,1000);
+  const r=clamp(Math.round(d/METERS_PER_TILE),6,ROWS-4);
+  // find a safe spot near row r
+  M.y=r*TILE-M.h-0.01;M.x=7*TILE+5;
+  for(let rr=r;rr<ROWS-2;rr++){let placed=false;for(let c=1;c<COLS-1;c++){if(!solid(tileAt(c,rr))&&solid(tileAt(c,rr+1))){M.x=c*TILE+5;M.y=rr*TILE-M.h-0.01;placed=true;break}}if(placed)break}
+  G.gold=loadNum('da2_gold',0);G.gems=loadNum('da2_gems',0);G.wood=loadNum('da2_wood',0);
+  const u=loadNum('da2_up',0);G.up={pwr:Math.floor(u/1000)%10,spd:Math.floor(u/100)%10,lan:Math.floor(u/10)%10,hp:u%10};
+  G.maxHp=clamp(loadNum('da2_maxhp',3),1,10);G.hp=clamp(loadNum('da2_hp',G.maxHp),1,G.maxHp);
+  G.time=loadNum('da2_time',0);
+  // mark campfires below saved depth as used
+  for(const k in G.campfires)if(rowDepth(G.campfires[k].row)>=d)G.campfires[k].used=true;
+  updateHUD();
+});
+
+/* ---------- HUD ---------- */
+function updateHUD(){
+  $('hudDepth').textContent=Math.max(0,Math.round(rowDepth(Math.floor((M.y+M.h)/TILE))))+'m';
+  $('hudHp').textContent='♥'.repeat(G.hp)+'♡'.repeat(Math.max(0,G.maxHp-G.hp));
+  $('hudGold').textContent='🪙 '+G.gold;
+  $('hudGems').textContent='💎 '+G.gems;
+  $('hudWood').textContent='🪵 '+G.wood;
+}
+
+/* ---------- input: floating joystick + buttons + tap-to-mine ---------- */
+const stage=$('stage');
+function ptToCanvas(e){
+  const r=cv.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/r.width*cv.width/DPR,y:(e.clientY-r.top)/r.height*cv.height/DPR};
+}
+stage.addEventListener('pointerdown',e=>{
+  if(e.target.tagName==='BUTTON'||e.target.tagName==='A')return;
+  auUnlock();
+  if(!G.running||G.paused||G.over)return;
+  const r=stage.getBoundingClientRect();
+  const lx=e.clientX-r.left;
+  // left 55% of screen = joystick zone
+  if(lx<r.width*0.55&&!joy.active){
+    joy.active=true;joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.dx=0;joy.dy=0;joy.t0=performance.now();joy.moved=false;
+    const p=ptToCanvas(e);joy.sx=p.x;joy.sy=p.y; // canvas-space origin for the visual ring
+  }else{
+    // right side tap = tap-to-mine / tap-to-build
+    handleTap(e);
+  }
+},{passive:false});
+window.addEventListener('pointermove',e=>{
+  if(!joy.active||e.pointerId!==joy.id)return;
+  joy.dx=e.clientX-joy.ox;joy.dy=e.clientY-joy.oy;
+  if(Math.hypot(joy.dx,joy.dy)>10)joy.moved=true;
+});
+function joyEnd(e){
+  if(!joy.active||e.pointerId!==joy.id)return;
+  const tap=!joy.moved&&performance.now()-joy.t0<250;
+  joy.active=false;joy.dx=0;joy.dy=0;
+  if(tap&&G.running&&!G.paused&&!G.over)handleTap(e);
+}
+window.addEventListener('pointerup',joyEnd);
+window.addEventListener('pointercancel',joyEnd);
+
+function handleTap(e){
+  const p=ptToCanvas(e);
+  const wx=p.x+G.camX,wy=p.y+G.camY;
+  const c=Math.floor(wx/TILE),r=Math.floor(wy/TILE);
+  const mc=Math.floor((M.x+M.w/2)/TILE),mr=Math.floor((M.y+M.h/2)/TILE);
+  if(Math.abs(c-mc)<=2&&Math.abs(r-mr)<=2){
+    const t=tileAt(c,r);
+    if(solid(t))mineTile(c,r,true);
+    else if(t===T_EMPTY&&G.wood>=3&&r===mr+1)placeBridge(c,r);
+  }
+}
+// jump & bridge buttons
+$('btnJump').addEventListener('pointerdown',e=>{e.preventDefault();auUnlock();M.jumpBuf=0.12});
+$('btnBridge').addEventListener('pointerdown',e=>{
+  e.preventDefault();auUnlock();
+  if(!G.running||G.paused||G.over)return;
+  const mc=Math.floor((M.x+M.w/2)/TILE),mr=Math.floor((M.y+M.h)/TILE);
+  // place below or diagonally ahead
+  const dir=keys.left?-1:keys.right?1:M.face;
+  if(!solid(tileAt(mc,mr))&&G.wood>=3)placeBridge(mc,mr);
+  else if(!solid(tileAt(mc+dir,mr))&&G.wood>=3)placeBridge(mc+dir,mr);
+});
+function placeBridge(c,r){
+  if(G.wood<3)return;
+  G.wood-=3;setTile(c,r,T_WOOD);TILE_HP[r*COLS+c]=1;
+  sfx.bridge();burst(c*TILE+16,r*TILE+16,'#c9a06a',6);
+}
+
+/* ---------- mining ---------- */
+function mineTile(c,r,tap){
+  const t=tileAt(c,r);
+  if(!solid(t))return;
+  const info=TILE_INFO[t];if(!info)return;
+  const idx=r*COLS+c;
+  if(TILE_HP[idx]===undefined)TILE_HP[idx]=info.hp;
+  TILE_HP[idx]-=1+G.up.pwr*0.5;
+  M.swing=0.18;
+  sfx.dig(TILE_HP[idx]);
+  burst(c*TILE+16,r*TILE+16,info.col,4);
+  if(TILE_HP[idx]<=0){
+    setTile(c,r,T_EMPTY);delete TILE_HP[idx];
+    sfx.break();burst(c*TILE+16,r*TILE+16,info.col2,10);
+    G.shake=Math.max(G.shake,3);G.hitStop=Math.max(G.hitStop,0.025);
+    if(info.drop){
+      if(info.drop==='gold'){G.gold++;sfx.coin();floater(c*TILE+16,r*TILE,'+1🪙','#ffd700')}
+      else if(info.drop==='gem'){G.gems++;sfx.gem();floater(c*TILE+16,r*TILE,'+1💎','#c58bff')}
+      else if(info.drop==='wood'){if(Math.random()<info.ch){G.wood++;floater(c*TILE+16,r*TILE,'+1🪵','#c9a06a')}}
+      else if(info.drop==='stone'){if(Math.random()<info.ch)floater(c*TILE+16,r*TILE,'🪨','#aab2c0')}
+    }
+    updateHUD();
+  }
+}
+// auto-dig when walking into a block
+function autoDig(dir){
+  if(M.digCd>0)return;
+  const mr=Math.floor((M.y+M.h/2)/TILE);
+  const mc=Math.floor((M.x+M.w/2+dir*(M.w/2+6))/TILE);
+  const t=tileAt(mc,mr);
+  if(solid(t)){mineTile(mc,mr,false);M.digCd=0.22/(1+G.up.spd*0.15)}
+  else{
+    // diagonal up aim: try up-forward
+    const t2=tileAt(mc,mr-1);
+    if(solid(t2)){mineTile(mc,mr-1,false);M.digCd=0.22/(1+G.up.spd*0.15)}
+  }
+}
+
+/* ---------- physics ---------- */
+function collideAxis(axis){
+  const x0=Math.floor(M.x/TILE),x1=Math.floor((M.x+M.w-1)/TILE);
+  const y0=Math.floor(M.y/TILE),y1=Math.floor((M.y+M.h-1)/TILE);
+  for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++){
+    if(!solid(tileAt(c,r)))continue;
+    if(axis==='x'){
+      if(M.vx>0)M.x=c*TILE-M.w-0.01;else if(M.vx<0)M.x=(c+1)*TILE+0.01;
+      M.vx=0;
     }else{
-      // bioluminescent pickup: glowing core + pulsing halo (radius stays = hit radius)
-      const col=it.kind==="air"?[79,195,232]:it.kind==="cell"?[226,193,76]:[224,122,79];
-      const ph=(it.x*0.37+it.y*0.11)%6.283;
-      const pulse=0.75+0.25*Math.sin(t*0.004+ph);
-      ctx.save();
-      ctx.shadowColor=rgba(col,(0.85*pulse).toFixed(3));ctx.shadowBlur=14;
-      const rg=ctx.createRadialGradient(it.x-it.r*0.3,sy-it.r*0.35,1,it.x,sy,it.r);
-      rg.addColorStop(0,"rgba(255,255,255,0.95)");
-      rg.addColorStop(0.4,rgba(col,0.95));
-      rg.addColorStop(1,rgba(col,0.5));
-      ctx.fillStyle=rg;ctx.globalAlpha=0.92;
-      ctx.beginPath();ctx.arc(it.x,sy,it.r,0,7);ctx.fill();
-      ctx.restore();
+      if(M.vy>0){M.y=r*TILE-M.h-0.01;M.vy=0;M.onGround=true}
+      else if(M.vy<0){M.y=(r+1)*TILE+0.01;M.vy=0}
     }
   }
-  // near-camera specks + bioluminescent motes (emerge below ~120 m, in front of walls)
-  drawDrift(fx.snow,t,camY,0.62,1.01,true);
-  const mf=Math.max(0,Math.min(1,(G.depth-120)/220));
-  if(mf>0.02){
-    for(const p of fx.motes){
-      let sy=(p.y-camY*p.z*0.6)%(H+40);if(sy<0)sy+=H+40;sy-=20;
-      const sx=p.x+Math.sin(t*0.0006+p.ph)*12*p.z;
-      const a=0.45*mf*p.z*(0.55+0.45*Math.sin(t*0.003+p.ph*2.3));
-      ctx.save();
-      ctx.shadowColor=rgba(p.hue,a.toFixed(3));ctx.shadowBlur=8;
-      ctx.fillStyle=rgba(p.hue,Math.min(1,a*1.5).toFixed(3));
-      ctx.beginPath();ctx.arc(sx,sy,0.8+p.z*1.4,0,7);ctx.fill();
-      ctx.restore();
+}
+function stepMiner(dt){
+  // input from joystick or keys
+  let ix=0,iy=0;
+  if(joy.active&&joy.moved){const m=Math.hypot(joy.dx,joy.dy);if(m>8){ix=joy.dx/m;iy=joy.dy/m}}
+  if(keys.left)ix=-1;if(keys.right)ix=1;if(keys.up)iy=-1;
+  const speed=150;
+  M.vx=ix*speed;
+  if(ix!==0)M.face=ix>0?1:-1;
+  // auto-dig on horizontal contact
+  if(ix!==0&&M.onGround)autoDig(ix>0?1:-1);
+  // gravity
+  M.vy+=900*dt;if(M.vy>500)M.vy=500;
+  // jump: coyote + buffer
+  M.coyote=M.onGround?0.10:Math.max(0,M.coyote-dt);
+  M.jumpBuf=Math.max(0,M.jumpBuf-dt);
+  if(M.jumpBuf>0&&M.coyote>0){M.vy=-330;M.coyote=0;M.jumpBuf=0;sfx.jump();M.onGround=false}
+  // move & collide
+  M.onGround=false;
+  M.x+=M.vx*dt;collideAxis('x');
+  M.x=clamp(M.x,0,COLS*TILE-M.w);
+  M.y+=M.vy*dt;collideAxis('y');
+  if(M.y>ROWS*TILE)hurt(99); // fell out of world
+  M.digCd=Math.max(0,M.digCd-dt);
+  M.swing=Math.max(0,M.swing-dt);
+  M.anim+=dt*(Math.abs(M.vx)>10?8:2);
+  // hazards under feet
+  const fc=Math.floor((M.x+M.w/2)/TILE),fr=Math.floor((M.y+M.h+2)/TILE);
+  const ft=tileAt(fc,fr);
+  if(ft===T_LAVA)hurt(1);
+  const ct=tileAt(fc,Math.floor((M.y+M.h/2)/TILE));
+  if(ct===T_SPIKE)hurt(1);
+  // exit reached?
+  if(ct===T_EXIT||tileAt(fc,Math.floor(M.y/TILE))===T_EXIT)winRun();
+  // campfire trigger
+  const cc=Math.floor((M.x+M.w/2)/TILE),cr=Math.floor((M.y+M.h/2)/TILE);
+  for(const k in G.campfires){
+    const cf=G.campfires[k];
+    if(!cf.used&&cr===cf.row&&Math.abs(cc-7)<=2){
+      cf.used=true;openSheet(k);saveRun();sfx.fire();
     }
   }
-  // vessel bubbles: rim + glint, fading with age
-  for(const bb of G.bubbles){
-    const a=Math.max(0,1-bb.age/2),bx=bb.x,by=bb.y-camY;
-    ctx.strokeStyle=rgba([170,210,240],(a*0.45).toFixed(3));
-    ctx.beginPath();ctx.arc(bx,by,bb.r,0,7);ctx.stroke();
-    ctx.fillStyle=rgba([225,242,255],(a*0.5).toFixed(3));
-    ctx.beginPath();ctx.arc(bx-bb.r*0.35,by-bb.r*0.35,Math.max(0.5,bb.r*0.32),0,7);ctx.fill();
+  // boss trigger
+  const depthNow=rowDepth(cr);
+  for(const b of BOSSES){
+    if(!G.bossDone[b.depth]&&Math.abs(depthNow-b.depth)<6&&!G.boss){
+      const br=Math.round(b.depth/METERS_PER_TILE);
+      spawnBoss(b,br);
+    }
   }
-  // vessel: halo + soft drop shadow + lit hull — same (G.x, H/2, R) footprint
-  const halo=ctx.createRadialGradient(G.x,dy,R*0.4,G.x,dy,R*3.4);
-  if(G.lamp){halo.addColorStop(0,"rgba(255,236,180,0.13)");halo.addColorStop(1,"rgba(255,236,180,0)");}
-  else{halo.addColorStop(0,"rgba(130,200,235,0.09)");halo.addColorStop(1,"rgba(130,200,235,0)");}
-  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(G.x,dy,R*3.4,0,7);ctx.fill();
-  ctx.fillStyle="rgba(0,0,0,0.5)";
-  ctx.beginPath();ctx.arc(G.x+3,dy+4,R,0,7);ctx.fill();
-  const sg=ctx.createLinearGradient(0,dy-R-6,0,dy-R-1); // sail
-  sg.addColorStop(0,"#7fd4ef");sg.addColorStop(1,"#2a8db3");
-  ctx.fillStyle=sg;ctx.fillRect(G.x-3,dy-R-6,6,5);
-  const hg=ctx.createRadialGradient(G.x-R*0.4,dy-R*0.45,R*0.2,G.x,dy,R);
-  hg.addColorStop(0,"#ffffff");hg.addColorStop(0.45,"#dfe9f2");hg.addColorStop(0.8,"#a8bccd");hg.addColorStop(1,"#6d8296");
-  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(G.x,dy,R,0,7);ctx.fill();
-  ctx.strokeStyle="rgba(255,255,255,0.22)";ctx.lineWidth=1;
-  ctx.beginPath();ctx.arc(G.x,dy,R,0,7);ctx.stroke();
-  ctx.fillStyle="rgba(18,38,58,0.85)"; // viewport
-  ctx.beginPath();ctx.arc(G.x+2.5,dy-1,3.2,0,7);ctx.fill();
-  ctx.fillStyle="rgba(140,220,250,0.9)";
-  ctx.beginPath();ctx.arc(G.x+1.6,dy-2,1.1,0,7);ctx.fill();
-  // darkness: punch a hole around the vessel — radius formula UNCHANGED, colour depth-graded
-  const lr=G.lamp?Math.max(40,170*G.lampB/100+30):34;
-  const pc=grade(PAL.punch,dk);
-  const grd=ctx.createRadialGradient(G.x,dy,lr*0.25,G.x,dy,lr);
-  grd.addColorStop(0,rgba(pc,0));grd.addColorStop(1,rgba(pc,0.97));
-  ctx.fillStyle=grd;ctx.fillRect(-8,-8,W+16,H+16);
-  // vignette: tunnel vision that deepens with depth
-  const vig=0.2+0.42*Math.min(1,G.depth/700);
-  const vg=ctx.createRadialGradient(W/2,H/2,H*0.32,W/2,H/2,H*0.78);
-  vg.addColorStop(0,"rgba(0,0,4,0)");vg.addColorStop(1,"rgba(0,0,4,"+vig.toFixed(3)+")");
-  ctx.fillStyle=vg;ctx.fillRect(-8,-8,W+16,H+16);
-  // lamp cone accent (geometry unchanged)
-  if(G.lamp){ctx.fillStyle="rgba(255,240,180,.06)";
-    ctx.beginPath();ctx.moveTo(G.x,dy);ctx.arc(G.x,dy,lr,(-0.7),0.7);ctx.closePath();ctx.fill();}
-  if(G.msgT>0){ctx.save();ctx.shadowColor="rgba(0,0,0,0.8)";ctx.shadowBlur=4;
-    ctx.fillStyle="#d7e3f0";ctx.font="700 "+Math.round(14*cvS)+"px system-ui";ctx.textAlign="center"; // m1: readable on phones
-    ctx.fillText(G.msg,G.x,dy-24);ctx.restore();}
-  // b6: hit flash — collision cooldown spaces hits ≤2/s (within flash limits); skipped under RM
-  if(hitFlashT>0&&!RM){ctx.fillStyle="rgba(226,89,63,"+(0.16*hitFlashT/.18).toFixed(3)+")";ctx.fillRect(-8,-8,W+16,H+16);}
-  // b6: lights-out fade on death (overlay arrives ~0.7 s later via die())
-  if(G.dead){const a=Math.min(.85,(t-G.deadAt)/700)*.85;
-    ctx.fillStyle="rgba(2,5,10,"+a.toFixed(3)+")";ctx.fillRect(-8,-8,W+16,H+16);}
+}
+function hurt(n){
+  if(G.hurtCd>0||G.over)return;
+  G.hp-=n;G.hurtCd=1.0;G.shake=Math.max(G.shake,6);G.hitStop=Math.max(G.hitStop,0.04);
+  sfx.hurt();vibrate(15);updateHUD();
+  burst(M.x+M.w/2,M.y+M.h/2,'#ff5d5d',12);
+  if(G.hp<=0)loseRun();
+  else{ // knock up a little
+    M.vy=-180;
+  }
+}
+function loseRun(){
+  G.over=true;clearSave();
+  $('deadStats').textContent=`Reached ${Math.round(rowDepth(Math.floor((M.y+M.h)/TILE)))}m · 🪙${G.gold} 💎${G.gems} · ${fmtTime(G.time)}`;
+  $('dead').style.display='flex';
+}
+function winRun(){
+  if(G.won)return;G.won=true;G.over=true;clearSave();
+  const best=loadNum('da2_best',1e9);if(G.time<best)save('da2_best',Math.round(G.time));
+  $('winStats').textContent=`Climbed in ${fmtTime(G.time)} · 🪙${G.gold} 💎${G.gems} collected`;
+  $('win').style.display='flex';sfx.win();
+}
+function fmtTime(s){const m=Math.floor(s/60),ss=Math.floor(s%60);return m+':'+String(ss).padStart(2,'0')}
+
+/* ---------- campfire sheet ---------- */
+const UPG={
+  pwr:{base:8,cur:()=>G.gold,label:()=>`Lv ${G.up.pwr} → ${G.up.pwr+1}`,desc:()=>'Mine harder rock faster'},
+  spd:{base:8,cur:()=>G.gold,label:()=>`Lv ${G.up.spd} → ${G.up.spd+1}`,desc:()=>'Faster pickaxe swings'},
+  lan:{base:6,cur:()=>G.gems,label:()=>`Lv ${G.up.lan} → ${G.up.lan+1}`,desc:()=>'Wider lantern glow'},
+  hp:{base:12,cur:()=>G.gems,label:()=>`Lv ${G.up.hp} → ${G.up.hp+1}`,desc:()=>'+1 max health'},
+};
+function upCost(k){const u=UPG[k];return u.base+ (u===UPG.pwr?G.up.pwr:u===UPG.spd?G.up.spd:u===UPG.lan?G.up.lan:G.up.hp)*6}
+function openSheet(depth){
+  G.paused=true;
+  $('sheetSub').textContent=`Rest at ${depth}m · health restored · progress saved`;
+  G.hp=G.maxHp;updateHUD();
+  refreshSheet();
+  $('sheet').style.display='flex';
+}
+function refreshSheet(){
+  for(const k of ['pwr','spd','lan','hp']){
+    const u=UPG[k],cost=upCost(k),cur=u.cur();
+    $('up'+k).textContent=`${cost} ${k==='pwr'||k==='spd'?'🪙':'💎'}`;
+    $('up'+k).disabled=cur<cost;
+    $('up'+k+'D').textContent=u.desc();
+  }
+}
+function buyUpg(k){
+  const cost=upCost(k);
+  if(UPG[k].cur()<cost)return;
+  if(k==='pwr'||k==='spd')G.gold-=cost;else G.gems-=cost;
+  G.up[k]++;
+  if(k==='hp'){G.maxHp++;G.hp=G.maxHp}
+  sfx.coin();updateHUD();refreshSheet();saveRun();
+}
+$('upwr').addEventListener('click',()=>buyUpg('pwr'));
+$('upspd').addEventListener('click',()=>buyUpg('spd'));
+$('uplan').addEventListener('click',()=>buyUpg('lan'));
+$('uphp').addEventListener('click',()=>buyUpg('hp'));
+$('btnSheetClose').addEventListener('click',()=>{$('sheet').style.display='none';G.paused=false});
+
+/* ---------- bosses ---------- */
+function spawnBoss(b,br){
+  G.boss={def:b,hp:b.hp,maxHp:b.hp,x:7*TILE,y:(br-2)*TILE,vx:0,vy:0,t:0,state:'idle',hitCd:0,dmgCd:0,dir:-1};
+  $('bossbar').style.display='block';$('bossName').textContent=b.name;
+  $('bossFill').style.width='100%';
+  sfx.boss();
+}
+function stepBoss(dt){
+  const B=G.boss;if(!B)return;
+  B.t+=dt;B.hitCd=Math.max(0,B.hitCd-dt);B.dmgCd=Math.max(0,B.dmgCd-dt);
+  // simple AI: hover toward miner, periodically slam (telegraphed)
+  const tx=M.x,ty=M.y;
+  B.vx=lerp(B.vx,clamp((tx-B.x)*2,-60,60),dt*2);
+  B.vy=lerp(B.vy,clamp((ty-40-B.y)*2,-40,40),dt*2);
+  B.x+=B.vx*dt;B.y+=B.vy*dt;
+  if(B.state==='idle'&&B.t>2.2){B.state='telegraph';B.t=0;
+    G.telegraphs.push({x:B.x,y:B.y,t:1.2}); // 1.2s dust/shake warning
+  }else if(B.state==='telegraph'&&B.t>1.2){B.state='slam';B.t=0;G.shake=Math.max(G.shake,8);vibrate(15);
+    // damage if miner close
+    if(Math.hypot(M.x+M.w/2-B.x,M.y+M.h/2-B.y)<90)hurt(1);
+  }else if(B.state==='slam'&&B.t>0.4){B.state='idle';B.t=0}
+  // contact damage
+  if(B.hitCd<=0&&Math.hypot(M.x+M.w/2-B.x,M.y+M.h/2-B.y)<40){hurt(1);B.hitCd=0.8}
+  // miner attacks boss by mining near it / touching while swinging (own cooldown so contact damage can't lock it out)
+  if(M.swing>0&&B.dmgCd<=0&&Math.hypot(M.x+M.w/2-B.x,M.y+M.h/2-B.y)<52){
+    B.hp-=1+G.up.pwr;B.dmgCd=0.35;G.shake=Math.max(G.shake,4);
+    burst(B.x,B.y,'#ff9d5d',8);sfx.break();
+    $('bossFill').style.width=Math.max(0,B.hp/B.maxHp*100)+'%';
+    if(B.hp<=0){
+      G.bossDone[B.def.depth]=true;G.boss=null;$('bossbar').style.display='none';
+      G.gold+=10;G.gems+=3;floater(B.x,B.y,'+10🪙 +3💎','#ffd700');sfx.win();updateHUD();saveRun();
+    }
+  }
+}
+
+/* ---------- particles / floaters ---------- */
+function burst(x,y,col,n){
+  for(let i=0;i<n;i++)G.particles.push({x,y,vx:(Math.random()-0.5)*160,vy:(Math.random()-0.5)*160-40,life:0.5+Math.random()*0.3,col,sz:2+Math.random()*3});
+}
+function floater(x,y,txt,col){G.floaters.push({x,y,txt,col,life:1})}
+function stepFx(dt){
+  for(let i=G.particles.length-1;i>=0;i--){const p=G.particles[i];p.life-=dt;if(p.life<=0){G.particles.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=400*dt}
+  for(let i=G.floaters.length-1;i>=0;i--){const f=G.floaters[i];f.life-=dt;if(f.life<=0)G.floaters.splice(i,1);else f.y-=30*dt}
+  for(let i=G.telegraphs.length-1;i>=0;i--){const t=G.telegraphs[i];t.t-=dt;if(t.t<=0)G.telegraphs.splice(i,1);else if(Math.random()<0.3)burst(t.x+(Math.random()-0.5)*60,t.y+(Math.random()-0.5)*60,'#8a7a5a',1)}
+}
+
+/* ---------- rendering ---------- */
+function draw(){
+  const W=cv.width/DPR,H=cv.height/DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  // camera
+  const targetY=clamp(M.y+M.h/2-H*0.45,0,ROWS*TILE-H);
+  G.camY=lerp(G.camY,targetY,0.12);
+  const shx=G.shake>0?(Math.random()-0.5)*G.shake:0,shy=G.shake>0?(Math.random()-0.5)*G.shake:0;
+  ctx.save();ctx.translate(shx,shy);
+  // background by biome
+  const b=biomeAt(Math.floor((G.camY+H/2)/TILE));
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,b.sky);grad.addColorStop(1,'#05070c');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(-G.camX,-G.camY);
+  // tiles (only visible rows)
+  const r0=Math.max(0,Math.floor(G.camY/TILE)),r1=Math.min(ROWS-1,Math.ceil((G.camY+H)/TILE));
+  for(let r=r0;r<=r1;r++)for(let c=0;c<COLS;c++){
+    const t=tileAt(c,r);if(t===T_EMPTY)continue;
+    const x=c*TILE,y=r*TILE,info=TILE_INFO[t];
+    if(t===T_LAVA){
+      const fl=0.7+0.3*Math.sin(performance.now()/200+c);
+      ctx.fillStyle=`rgba(255,106,42,${fl})`;ctx.fillRect(x,y,TILE,TILE);
+      ctx.fillStyle=`rgba(255,200,80,${fl*0.5})`;ctx.fillRect(x,y+4,TILE,TILE-8);
+    }else if(t===T_SPIKE){
+      ctx.fillStyle=info.col;
+      ctx.beginPath();ctx.moveTo(x,y+TILE);ctx.lineTo(x+8,y+8);ctx.lineTo(x+16,y+TILE);ctx.lineTo(x+24,y+4);ctx.lineTo(x+32,y+TILE);ctx.fill();
+    }else if(t===T_EXIT){
+      ctx.fillStyle=info.col;ctx.globalAlpha=0.8+0.2*Math.sin(performance.now()/300);
+      ctx.fillRect(x+4,y+4,TILE-8,TILE-8);ctx.globalAlpha=1;
+      ctx.fillStyle='#fff';ctx.font='16px sans-serif';ctx.fillText('▲',x+9,y+22);
+    }else{
+      ctx.fillStyle=info.col;ctx.fillRect(x,y,TILE,TILE);
+      ctx.fillStyle=info.col2;ctx.fillRect(x,y+TILE-6,TILE,6);ctx.fillRect(x+TILE-6,y,6,TILE);
+      // damage cracks
+      const idx=r*COLS+c;
+      if(TILE_HP[idx]!==undefined&&info.hp>0){
+        const dmg=1-TILE_HP[idx]/info.hp;
+        ctx.strokeStyle=`rgba(0,0,0,${0.3+dmg*0.5})`;ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.moveTo(x+6,y+6);ctx.lineTo(x+TILE-8,y+TILE-10);ctx.moveTo(x+TILE-6,y+8);ctx.lineTo(x+10,y+TILE-6);ctx.stroke();
+      }
+      if(t===T_GOLD||t===T_GEM||t===T_CRYS){
+        ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(x+8,y+8,5,5);
+      }
+    }
+  }
+  // campfires
+  for(const k in G.campfires){
+    const cf=G.campfires[k],x=7*TILE+16,y=cf.row*TILE+TILE;
+    const fl=0.6+0.4*Math.sin(performance.now()/150);
+    ctx.fillStyle='#5d4526';ctx.fillRect(x-10,y-6,20,6);
+    ctx.fillStyle=`rgba(255,140,60,${fl})`;ctx.beginPath();ctx.arc(x,y-12,8+fl*3,0,7);ctx.fill();
+    ctx.fillStyle=`rgba(255,220,120,${fl})`;ctx.beginPath();ctx.arc(x,y-14,4,0,7);ctx.fill();
+  }
+  // telegraphs (dust rings)
+  for(const t of G.telegraphs){
+    ctx.strokeStyle=`rgba(255,200,100,${t.t/1.2*0.6})`;ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(t.x,t.y,30+(1.2-t.t)*40,0,7);ctx.stroke();
+  }
+  // boss
+  if(G.boss){
+    const B=G.boss;
+    const col=B.def.kind==='golem'?'#8a7a5a':B.def.kind==='wyrm'?'#4fd6c9':'#c77dff';
+    ctx.fillStyle=col;
+    ctx.beginPath();ctx.arc(B.x,B.y,22+(B.state==='telegraph'?Math.sin(B.t*20)*3:0),0,7);ctx.fill();
+    ctx.fillStyle='#000';ctx.beginPath();ctx.arc(B.x-7,B.y-4,3,0,7);ctx.arc(B.x+7,B.y-4,3,0,7);ctx.fill();
+    if(B.state==='telegraph'){ctx.strokeStyle='#ffd700';ctx.lineWidth=3;ctx.beginPath();ctx.arc(B.x,B.y,30,0,7);ctx.stroke()}
+  }
+  // miner
+  drawMiner();
+  // particles
+  for(const p of G.particles){ctx.fillStyle=p.col;ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillRect(p.x,p.y,p.sz,p.sz)}
+  ctx.globalAlpha=1;
+  // floaters
+  ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+  for(const f of G.floaters){ctx.fillStyle=f.col;ctx.globalAlpha=Math.min(1,f.life*2);ctx.fillText(f.txt,f.x,f.y)}
+  ctx.globalAlpha=1;ctx.textAlign='left';
+  ctx.restore();
+  // lantern glow (darkness overlay with hole around miner)
+  const lanR=120+G.up.lan*30;
+  const mx=M.x+M.w/2-G.camX,my=M.y+M.h/2-G.camY;
+  const rg=ctx.createRadialGradient(mx,my,lanR*0.3,mx,my,lanR);
+  rg.addColorStop(0,'rgba(0,0,0,0)');rg.addColorStop(1,'rgba(0,0,0,0.75)');
+  ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
+  // joystick viz
+  if(joy.active){
+    ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(joy.sx,joy.sy,48,0,7);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.4)';
+    const m=Math.hypot(joy.dx,joy.dy),cl=Math.min(m,48);
+    const ang=Math.atan2(joy.dy,joy.dx);
+    ctx.beginPath();ctx.arc(joy.sx+Math.cos(ang)*cl,joy.sy+Math.sin(ang)*cl,18,0,7);ctx.fill();
+  }
   ctx.restore();
 }
-
-// ---------- sound ----------
-const SFX=(()=>{let ac=null,on=true;
-  try{on=localStorage.getItem("da_sound")!=="off"}catch(e){}
-  function b(f,d,ty,v){if(!on)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
-    const o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=f*(0.95+Math.random()*0.10);/*uip-pitch*/
-    g.gain.setValueAtTime(v||.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
-    o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
-  return {toggle(){on=!on;try{localStorage.setItem("da_sound",on?"on":"off")}catch(e){}return on;},isOn:()=>on,
-    // create/resume inside the Dive/Daily tap — iOS keeps a context born outside a gesture suspended
-    unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();}catch(e){}},
-    blip(f){b(f,.15,"sine",.08);},crunch(){b(90,.25,"sawtooth",.12);},
-    warn(){b(330,.09,"square",.05);setTimeout(()=>b(262,.1,"square",.05),110);},
-    mile(){b(880,.12,"sine",.07);setTimeout(()=>b(1175,.14,"sine",.06),90);},
-    lose(){[330,262,196,147].forEach((f,i)=>setTimeout(()=>b(f,.4,"triangle",.09),i*180));}};
-})();
-
-// ---------- screens & loop ----------
-const screens={menu:document.getElementById("menu"),game:document.getElementById("game")};
-function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!==n);
-  syncSoundUI("muteBtn",!SFX.isOn());}
-document.getElementById("btnDive").addEventListener("click",()=>{SFX.unlock();show("game");newRun(false);});
-document.getElementById("btnDaily").addEventListener("click",()=>{SFX.unlock();show("game");newRun(true);});
-document.getElementById("btnMenu").addEventListener("click",()=>{G=null;show("menu");});
-document.getElementById("btnLamp").addEventListener("click",()=>{if(G&&!G.dead){G.lamp=!G.lamp;buzz(8);}}); // m1
-document.getElementById("ovAgain").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");newRun(false);});
-document.getElementById("ovMenu").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");G=null;show("menu");});
-document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
-// help overlay (campaign G2 — render-only; freezes the run + capture-phase key guard while open)
-(function(){
-  const ov=document.getElementById("helpOv"),hbtn=document.getElementById("btnHelp"),hclose=document.getElementById("helpClose");
-  function openHelp(){helpOpen=true;ov.classList.remove("hidden");}
-  function closeHelp(){if(ov.classList.contains("hidden"))return;ov.classList.add("hidden");helpOpen=false;}
-  hbtn.addEventListener("click",openHelp);
-  hclose.addEventListener("click",closeHelp);
-  ov.addEventListener("click",e=>{if(e.target===ov)closeHelp();});
-  document.addEventListener("keydown",e=>{ // capture phase: arrows/WASD/L must not reach the game while open
-    if(ov.classList.contains("hidden"))return;
-    if(e.key==="Escape"){closeHelp();return;}
-    e.stopPropagation();e.preventDefault();
-  },true);
-})();
-function setMeter(id,v){document.querySelector(id+" i b").style.width=Math.max(0,v)+"%";}
-let prev=performance.now();
-function frame(now){
-  const dt=Math.min(0.05,(now-prev)/1000);prev=now;
-  if(helpOpen){requestAnimationFrame(frame);return;} // G2: freeze O₂/hull/lamp drains while help is open (dt already consumed — no spike on close)
-  if(!screens.game.classList.contains("hidden")&&G){
-    update(dt);render();
-    shakeT=Math.max(0,shakeT-dt);hitFlashT=Math.max(0,hitFlashT-dt); // b6 decay
-    setMeter("#mO2",G.o2);setMeter("#mHull",G.hull);setMeter("#mLamp",G.lampB);
-    document.getElementById("hDepth").textContent=Math.floor(G.depth);
-    document.getElementById("hLamp").textContent=G.lamp?"lamp on":"lamp off";
-    // b6: dynamic salience — meters pulse while critical; depth digit pops on milestones
-    document.getElementById("mO2").classList.toggle("low",G.o2<25&&!G.dead);
-    document.getElementById("mHull").classList.toggle("low",G.hull<25&&!G.dead);
-    document.getElementById("mLamp").classList.toggle("low",G.lampB<20&&!G.dead);
-    document.getElementById("hDepth").classList.toggle("b6pop",performance.now()-G.milePopT<340);
+function drawMiner(){
+  const x=M.x,y=M.y;
+  ctx.save();ctx.translate(x+M.w/2,y+M.h/2);ctx.scale(M.face,1);
+  // body
+  ctx.fillStyle='#3aa8e0';ctx.fillRect(-M.w/2,-M.h/2+8,M.w,M.h-8);
+  // head
+  ctx.fillStyle='#ffd9a0';ctx.beginPath();ctx.arc(0,-M.h/2+6,8,0,7);ctx.fill();
+  // helmet
+  ctx.fillStyle='#ffb347';ctx.beginPath();ctx.arc(0,-M.h/2+4,9,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#fff200';ctx.fillRect(-2,-M.h/2-6,4,4); // lamp
+  // pickaxe swing
+  if(M.swing>0){
+    const a=-0.8+ (0.18-M.swing)/0.18*1.6;
+    ctx.save();ctx.translate(6,-2);ctx.rotate(a);
+    ctx.fillStyle='#8a6a3d';ctx.fillRect(0,-2,20,4);
+    ctx.fillStyle='#aab2c0';ctx.fillRect(16,-6,6,12);
+    ctx.restore();
+  }else{
+    ctx.fillStyle='#8a6a3d';ctx.fillRect(4,-2,14,3);
+    ctx.fillStyle='#aab2c0';ctx.fillRect(14,-5,5,9);
   }
-  requestAnimationFrame(frame);
+  // legs walk cycle
+  const leg=Math.sin(M.anim)*4;
+  ctx.fillStyle='#2a3346';ctx.fillRect(-6,M.h/2-6,5,6+leg*0.3);ctx.fillRect(2,M.h/2-6,5,6-leg*0.3);
+  ctx.restore();
+  // hurt flash
+  if(G.hurtCd>0.8){ctx.fillStyle='rgba(255,93,93,0.3)';ctx.fillRect(x-4,y-4,M.w+8,M.h+8)}
 }
-document.getElementById("mBest").textContent=best;
-show("menu");
-requestAnimationFrame(frame);
+
+/* ---------- main loop ---------- */
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt=Math.min(0.05,Math.max(0,(now-last)/1000));last=now;
+  if(!G.running||G.paused){draw();return}
+  // hit-stop freeze
+  if(G.hitStop>0){G.hitStop-=dt;draw();return}
+  G.time+=dt;
+  G.shake=Math.max(0,G.shake-dt*20);
+  G.hurtCd=Math.max(0,G.hurtCd-dt);
+  stepMiner(dt);
+  stepBoss(dt);
+  stepFx(dt);
+  updateHUD();
+  draw();
+}
+requestAnimationFrame(loop);
+
+/* ---------- lifecycle ---------- */
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&G.running&&!G.over&&!G.paused)togglePause();
+});
+// keyboard (desktop testing)
+window.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;
+  if(e.key==='ArrowRight'||e.key==='d')keys.right=true;
+  if(e.key==='ArrowUp'||e.key==='w'||e.key===' '){M.jumpBuf=0.12;e.preventDefault()}
+});
+window.addEventListener('keyup',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;
+  if(e.key==='ArrowRight'||e.key==='d')keys.right=false;
+});
+
+/* ---------- boot ---------- */
+setMute(AU.muted);
+$('btnContinue').style.display=hasSave()?'inline-block':'none';
+// expose a tiny API for headless smoke tests
+window.__api={G,M,startRun,newRun,mineTile,placeBridge,stepMiner,stepBoss,tileAt,setTile,genWorld,rowDepth,biomeAt,TILE,COLS,ROWS,T_EMPTY,T_DIRT,T_ROCK,T_HARD,T_GOLD,T_GEM,T_WOOD,T_LAVA,T_SPIKE,T_EXIT,TILE_HP:()=>TILE_HP,BOSSES,CAMPFIRE_DEPTHS,updateHUD,openSheet,buyUpg,upCost,UPG,hurt,winRun,loseRun,triggerCheck:()=>{}};
 </script>
 </body>
 </html>

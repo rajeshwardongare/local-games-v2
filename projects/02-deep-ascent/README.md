@@ -1,84 +1,74 @@
-# Deep Ascent — descend the unnamed trench
+# Deep Ascent — The Miner's Journey
 
 Open `index.html` directly. One file, fully offline, no assets or network.
 
 ## Premise
-An infinite procedurally-generated trench. You have an oxygen supply,
-a hull, and a lamp — all three can end the run. Depth in metres is the
-score; the trench narrows the deeper you go.
+You start at **1,000 m** deep and climb to **0 m (the surface)** through a
+procedurally generated vertical mine. Dig, bridge, and fight past three
+mini-bosses across five biomes. Campfires every 200 m save your run and
+open an upgrade drawer.
 
-## How to play
-- Arrows / WASD to thrust. Water has inertia and a slight sink; `↓`
-  descends faster and riskier.
-- `L` toggles the lamp. Lamp off ≈ 3 m visibility; on ≈ 17 m scaled by
-  battery. The screen literally goes dark outside that radius.
-- Pickups scattered along the trench:
-  - **air pockets** (cyan) +20 O₂ — O₂ drains steadily, so you must keep moving down
-  - **lantern cells** (gold) +35 lamp battery
-  - **scrap patches** (orange) +18 hull
-- Rock hits bounce you off and cost 14 hull (with a short collision
-  cooldown so scraping a wall grinds instead of shredding).
-- Every dive is seeded; **Daily trench** gives everyone the same trench
-  for the day.
+## Controls (mobile-first)
+- **Floating joystick (left thumb):** touch anywhere on the left 55% of the
+  screen to spawn a virtual thumbstick. Pushing horizontally walks *and*
+  auto-swings the pickaxe into adjacent dirt/rock (no dig button needed).
+  Diagonal up pushes aim the pickaxe upward for staircase tunnels.
+- **JUMP button (right thumb):** with coyote time (100 ms grace after
+  leaving a ledge) and jump buffering (120 ms early press fires on landing).
+- **BRIDGE button:** spends 3 wood to place a platform step for crossing
+  open caverns.
+- **Tap-to-mine / tap-to-build:** a short tap (<250 ms, <10 px) on a tile
+  within 2 blocks mines it; tapping empty air places a bridge block.
+- **Keyboard fallback:** arrows/WASD move, Space/Z jump, X bridge.
 
-## Design notes
-- Walls are pure functions of world depth — layered sines with a
-  seed-derived phase offset — so the trench is infinite with zero memory:
-  any depth band can be re-evaluated exactly, anywhere, anytime.
-- Item bands are cached per run (`bandCache`), so grabbed pickups stay
-  grabbed; new runs re-seed the cache.
-- Darkness is a radial gradient painted over the world — cheap and it
-  makes the lamp a real resource instead of a cosmetic.
-- Best depth persists in `localStorage` (`da_best`); SFX toggle `da_sound`.
+## World
+- 15 columns × 540 rows, TILE = 32 px, seeded (mulberry32, seed 20261231).
+- `rowDepth(row) = row * 2` — row 0 is the 0 m surface, row 500 is the
+  1,000 m spawn pocket.
+- **Biomes by depth:** Magma Core (800–1000 m), Crystal Caves (600–800 m),
+  Fungal Grotto (400–600 m), Sunken Ruins (200–400 m), Upper Topsoil
+  (0–200 m) — each with its own tile palette, hazards, and ore richness.
+- **Hazards:** lava pools, falling boulders with 1.2 s dust telegraphs,
+  unstable ceilings.
+- **Mini-bosses** at 600 m (Stone Golem), 400 m (Crystal Wyrm), 200 m
+  (Fungal Titan): telegraphed slams, top health bar, reward gold + gems.
+  The miner's attack runs on its own cooldown (`dmgCd`) so contact damage
+  can never lock the player out of fighting back.
+- **Campfires** at 800/600/400/200 m: restore health, save the run, and
+  open a bottom-sheet upgrade drawer (Pickaxe Power, Swing Speed, Lantern
+  Radius, Max Health) with scaling costs.
 
-## Ideas if extended
-Pressure crush past 2 km, current pushes, a sonar ping that briefly
-reveals the map at battery cost.
+## Game feel
+- Hit-stop: 25 ms freeze on heavy rock breaks, 40 ms on hurt.
+- Screen shake + `navigator.vibrate(15)` on impacts (haptics toggleable).
+- Forgiving hitboxes, particle bursts, floating score text.
+- Dynamic cave lighting: flickering lantern radial gradient over darkness,
+  glowing crystals, bubbling lava.
+- Smooth lerp camera with upward look-ahead while climbing.
 
-## Pseudo-3D visuals (2026-12-26)
-Render-only depth pass — trench generation, collision, scoring, seeded RNG,
-and the dt clamp are untouched; all new decorative randomness is
-`Math.random`-only.
-- **Parallax trench walls:** two receding rock layers behind the play wall
-  sample the same pure `wallXs()` at 0.5×/0.72× camera speed, inset inward so
-  they peek through the trench gap; near walls keep the exact collision
-  geometry plus a graded fill and a lamp-lit rim edge.
-- **Water & light:** depth-graded water column (black → indigo → abyssal
-  violet per the design doc); surface light shafts sway and fade out by
-  ~260 m; marine snow (back/front passes) and bioluminescent motes below
-  ~120 m scale size/alpha/speed per-particle z.
-- **Volume:** rocks, pickups, and the vessel get drop shadows + lit radial
-  gradients (drawn radii/footprints unchanged — hitboxes stay honest); the
-  lamp-punch radius formula is untouched, only its colour follows the depth
-  grade; a vignette deepens with depth for tunnel vision.
-- **UI chrome (CSS only):** meter fills get gradients + glow; canvas and
-  title get a soft cyan glow.
+## Audio
+Procedural Web Audio synth (unlocked on first gesture): pickaxe strikes
+climb an ascending scale as a block nears breaking, gem chimes, campfire
+crackles, ambient underground drone. Mute toggle persisted in
+`localStorage`.
 
-## Juice round — batch 6 (2026-12-28)
-Render/audio-only feedback pass; trench generation, collision, scoring,
-seeded RNG order (dailies stay deterministic) and the dt clamp untouched;
-new decorative randomness is `Math.random`-only.
-- **Resource warnings:** O₂/lamp meters pulse below threshold; one-shot warn
-  toast + throttled (1.5 s) two-tone alarm under 25% O₂, hysteresis-reset.
-- **Milestones:** every 100 m toasts with a chime and pops the depth readout.
-- **Impact feedback:** rock hits add a trauma-squared screen shake (8 px
-  overdraw on full-screen fills) + brief red flash.
-- **Death beat:** 700 ms fade-to-black before the overlay, so the loss reads
-  instead of snapping; overlay show is guarded (`G.dead` still true).
-- All motion gated behind `prefers-reduced-motion`.
+## Persistence (localStorage keys)
+`da2_mute`, `da2_coach`, `da2_save`, `da2_depth`, `da2_gold`, `da2_gems`,
+`da2_wood`, `da2_up`, `da2_hp`, `da2_maxhp`, `da2_time`, `da2_best`,
+`da2_hap` — all reads guarded through a try/catch loader.
 
-## Mobile-first pass (m1, 2026-12-29)
-- Drag-steer was already single-pointer with client-px thresholds and window-level release; the lamp already has a toolbar button.
-- **Readable toasts on phones:** the 14px canvas toast text now scales up (cached `cvS`, house 01/26 pattern) as the 720px canvas CSS-scales down — "OXYGEN LOW" was ~6.7px on a 360px phone.
-- **Haptics (guarded `buzz`, brief):** buzz(10) pickup, buzz(20) wall scrape (0.25 s cooldown throttles), buzz(30) rock hit, buzz(15) 100 m milestone, buzz(8) lamp toggle, buzz(90) death / buzz([25,45,25]) new best (`nb` captured before `best` updates).
-- **Rotate hint:** portrait-only footer line for the 720×480 trench view.
-- Render/audio-only: trench generation, collision, scoring, seeded-RNG order (dailies deterministic) and storage keys untouched.
+## Technical notes
+- `requestAnimationFrame` loop with clamped dt (`<= 0.05 s`) — backgrounding
+  the app never breaks physics; `visibilitychange` auto-pauses gameplay.
+- Canvas DPR capped at 2; `visualViewport` resize with `window.resize`
+  fallback.
+- Portrait-locked with a rotate-back overlay on small landscape screens.
+- Landing screen hides in-game chrome (`body:not(.playing)` rule) per the
+  game-juice-pass skill.
 
-## Mobile-perf pass (b2, 2026-12-29) — no change (audited)
-Audited all three `shadowBlur` sites and kept them live: pickup glows are
-≤6/frame (only visible bands draw) and each halo carries a per-item animated
-alpha — splitting orb and halo into sprites would shift the rim compositing,
-not worth it at that entity count; motes are 14 tiny blurs (r ≤ 2.2, blur 8);
-the message text shadow is transient (1 call). Snow (64) and drift specks
-carry no shadow. Trench generation, collision, scoring, seeded-RNG order and
-storage untouched.
+## Verification
+- Headless vm smoke harness: 25/25 tests passed (world gen, mining,
+  bridge, physics, coyote/buffer, hazards, win, campfire, upgrades, boss
+  damage/kill, biomes, depth mapping, HUD, newRun reset).
+- `tools/audit.js`: 43/43 OK.
+- Physical-device testing not performed.
