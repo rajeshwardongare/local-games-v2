@@ -44,6 +44,13 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     game's screen switch) syncs visibility to the play screen; handlers ride the game's
     existing paused path. 13 verified on OP5: play → both pills flex; ⏸ → paused + overlay;
     ˄ → menu screen, unpause, pills hidden.
+  - **Second application (21 Domino Yard, round 13d):** no existing pause path — the B1
+    note's "new one where absent" applies. A `paused` flag joins the game's existing
+    `curScreen!=="sPlay"` gate in `frame()` (the fall-sim is the only real-time segment);
+    the ⏸ pill toggles ⏸/▶, the chevron rides `show("sMenu")`, and the `show()` wrapper
+    resets pause on menu return. CDP-verified incl. synthetic-sim freeze/resume.
+  - **Turn-based games get chevron-only** (no pause pill): 15 Bog Lights' own help hook
+    states "no freeze needed" — pause would freeze nothing.
   - **B1b (pause-menu overlay: Resume / ❓ Help / Menu) applies uniformly next** — 37 has it,
     the rest of B1 gets the same component so pause reads identically everywhere.
 - **B2 — landing declutter + iconize** per game (move rules text into the help card).
