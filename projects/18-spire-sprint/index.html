@@ -81,6 +81,8 @@ align-items:center;justify-content:center;
 #sMenu h1{font-size:30px;letter-spacing:.12em;margin:6px 0 2px;}
 #playRow{display:flex;justify-content:center;margin:10px 0 4px;}
 .playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}</style>
+<style>/* B2 landing: no duplicate name — toolbar title hidden while the menu screen shows */
+body:has(#sMenu:not(.hidden)) #toolbar b{display:none;}</style>
 </head>
 <body>
 <div id="pzOv" class="hidden" role="dialog" aria-modal="true" aria-label="Paused"><div id="pzCard">

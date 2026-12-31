@@ -91,6 +91,12 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     the center": play → options → info, stacked in a centered column (`#sMenu` flex column);
   - rules text never lives on the landing (help card owns it); render-only markup+CSS,
     no JS/handler changes. Screenshot-verified on OP5 for the 24 pilot.
+  - **No duplicate name on the landing (user ask, round 13s):** twelve games carried the
+    name twice on the landing — toolbar `<b>NAME</b>` plus the centered `h1`. Uniform
+    render-only fix on all twelve (13–25 sMenu family): `body:has(#sMenu:not(.hidden))
+    #toolbar b{display:none}` — the toolbar title returns in play/overlay states where it
+    is the only name. Screenshot-verified on 24. Games whose name lives at body level
+    (01/03/04/06/08/10…) or in an overlay title (27–34) never duplicated and are skipped.
   - **Rollout batch 1 (round 13g):** 17 Tumble Pin + 19 Rune Keys (`▶ Play` / `▶ Descend`
     playbtn, info line re-sequenced below), 25 Merge Yard (24's shape), 16 Crate Cascade
     (centered only — its entry is the level-select row, no playRow). 17+25 screenshots

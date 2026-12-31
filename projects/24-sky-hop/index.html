@@ -84,6 +84,8 @@ align-items:center;justify-content:center;}
   #sPlay>p,footer{display:none}
 }
 </style>
+<style>/* B2 landing: no duplicate name — toolbar title hidden while the menu screen shows */
+body:has(#sMenu:not(.hidden)) #toolbar b{display:none;}</style>
 </head>
 <body>
 <div id="pzOv" class="hidden" role="dialog" aria-modal="true" aria-label="Paused"><div id="pzCard">
