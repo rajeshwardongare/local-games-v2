@@ -67,7 +67,7 @@
   #btnJump{width:84px;height:84px;font-size:15px;border-color:var(--accent2);color:var(--accent2)}
   #btnBridge{border-color:var(--accent);color:var(--accent)}
   #rotate-hint{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;padding:20px}
-  @media (orientation:landscape) and (max-height:480px){ body:not(.playing) #rotate-hint{display:flex} }
+  @media (orientation:landscape) and (max-height:480px){ #rotate-hint{display:flex} }
   footer{padding:6px 10px calc(8px + var(--safe-b));text-align:center;font-size:11px;color:#5a6376}
   body.playing footer{display:none}
   /* hide in-dive chrome on the landing screen */
@@ -859,6 +859,10 @@ requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&G.running&&!G.over&&!G.paused)togglePause();
 });
+// rotate-back: landscape phones get the hint via CSS; pause the run so it can't be played letterboxed
+const rotMq=matchMedia('(orientation:landscape) and (max-height:480px)');
+const onRotate=()=>{if(rotMq.matches&&G.running&&!G.over&&!G.paused)togglePause();};
+if(rotMq.addEventListener)rotMq.addEventListener('change',onRotate);else rotMq.addListener(onRotate);
 // keyboard (desktop testing)
 window.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;

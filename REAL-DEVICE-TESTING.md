@@ -58,6 +58,7 @@ python -m http.server 8000
 4. Desktop Chrome → `chrome://inspect/#devices` → device appears with its open tabs → **inspect** the game tab.
 5. You get live console, breakpoints, DOM inspector, touch-event inspection, and CPU throttling (set 4–6× to simulate a low-end device).
 - Wireless alternative (Android 11+): Developer options → Wireless debugging → pair with code → same `chrome://inspect` flow.
+- **Agent-driven adb (used for round 1, 2026-12-31):** `winget install Google.PlatformTools`, then `adb shell input tap|swipe x y [dur]` and `adb exec-out screencap -p` let the dev session drive and watch the phone directly. `adb forward tcp:9222 localabstract:chrome_devtools_remote` + desktop Chrome at `http://localhost:9222` gives the phone's console without chrome://inspect. Caveat: chrome://inspect's own USB discovery can stick at *Pending authentication* — `adb kill-server` then replug clears it.
 
 ### iOS (Mac required for debugging)
 
@@ -92,9 +93,10 @@ python -m http.server 8000
 
 Ordered by risk / recency:
 
-1. **02 Deep Ascent — The Miner's Journey (revamp 2026-12-31).** Full physical-device playtest explicitly pending. New build: floating joystick, walk-and-auto-dig, jump (coyote time + buffering), bridge button, tap-to-mine/build, 3 telegraphed mini-bosses, campfire upgrade drawer, portrait lock + rotate-back overlay. Test feel: joystick responsiveness, diagonal pickaxe aim, boss readability, hit-stop on device.
-2. **43 Orbit Dash (merged build 2026-12-31).** The Pulse Orbit + Orbit Dash merge has not been browser- or device-playtested. Verify: context tap routing (hop vs reverse), near-miss bonus readability, combo chime ladder, `navigator.vibrate` haptics, `100dvh`/safe-area/`visualViewport` handling, landscape rotate-back, `visibilitychange`/`pagehide` auto-pause, 60 ms hit-stop.
-3. **G2 top-bar + help runtime pass.** Shipped 2026-12-29 (code is on main); runtime/visual verification was blocked when it shipped. Priority check list from the campaign:
+1. **02 Deep Ascent — The Miner's Journey (revamp 2026-12-31).** Round 1 done (2026-12-31, M34 via adb): title/HUD fit, joystick render + horizontal walk, jump, pause/resume, Back → launcher, reopen all verified. Found + fixed locally (uncommitted): rotate-back hint was gated off during play by `body:not(.playing)` in its landscape media query; launcher dot downgraded `complete`→`built` until the fix ships. Still open on device: bridge placement (needs wood farming), tap-to-mine, diagonal stair carving, the 3 mini-bosses, campfire upgrade sheet, hit-stop feel.
+2. **43 Orbit Dash (merged build 2026-12-31).** Round 1 done (2026-12-31, M34 via adb): full title→play→RUN OVER→replay loop, near-miss floater, and landscape rotate-back overlay verified. Open on device: tap-routing feel (hop vs reverse), combo chime ladder audio, `navigator.vibrate` haptics, 60 ms hit-stop; background-pause anomaly in item 3.
+3. **Background auto-pause anomaly (02 + 43, found 2026-12-31 on M34/Chrome).** A `KEYCODE_HOME` hide did not trigger the visibilitychange pause: 43's score advanced 20→30 across a 3 s hide with no PAUSED overlay on return, and 02 returned to live play after an accidental background. Both games' source wiring is correct (visibilitychange + pagehide + gated rAF loop + clock reset), so this is a device/event-path suspicion, not a proven code bug. Retest with screen-off (power key) and recents app-switch hides, plus a second device; only consider a code change (e.g. a window-blur fallback) if it reproduces.
+4. **G2 top-bar + help runtime pass.** Shipped 2026-12-29 (code is on main); runtime/visual verification was blocked when it shipped. Priority check list from the campaign:
    - **39** Rainbow Blocks — renamed `tc-*` touch buttons still work; gravity freeze while help is open; tutorial ❓ reachable
    - **27** Lumen Maze — bottom-right ❓/♪/⏸ cluster fits beside the canvas BEST readout
    - **33** Snakes & Ladders — bottom-left help pill vs board corner on desktop/phone
@@ -103,14 +105,14 @@ Ordered by risk / recency:
    - **12** Caravan Idle + **36** Brain Lab — fixed top-right pill group vs h1 clearance at 360px
    - **41** Math Meadow — pills beside the centered h1 at 360px
    - **31** Windshot + **32** Darts — open help mid-charge → close → release: no stray shot fires
-4. **Known notes to re-check on real hardware:**
+5. **Known notes to re-check on real hardware:**
    - **42** Cube Tic Tac Toe — canvas renders small (~207px) on 360×640-class devices; decide whether the header needs a short-screen media query
    - **36** Brain Lab — secondary buttons (Show me / Retry / Back) sit below the 640 fold (primary controls visible); confirm acceptable on device
    - **21** Domino Yard — `buzz()` haptics fire only on real user gestures (the automation console notice is benign); verify vibration on device
    - **12** Caravan Idle — the `confirm()` dialog behaves in mobile browsers
-5. **iOS audio sweep:** first-tap sound unlock on every Web Audio game in real iOS Safari (most games never got an explicit unlock pass — only 09/14 did).
-6. **19 Rune Keys decision:** keyboard-only by design (typing game) — unplayable on a phone without a keyboard. Decide: add an on-screen/tap-letter path, or document it as desktop-only in its README + launcher blurb.
-7. **Kid test (37–41, target ages 3–6):** if possible, hand real kids a device — tap-target discoverability, tutorial clarity, encouraging feedback landing, nothing punishing.
+6. **iOS audio sweep:** first-tap sound unlock on every Web Audio game in real iOS Safari (most games never got an explicit unlock pass — only 09/14 did).
+7. **19 Rune Keys decision:** keyboard-only by design (typing game) — unplayable on a phone without a keyboard. Decide: add an on-screen/tap-letter path, or document it as desktop-only in its README + launcher blurb.
+8. **Kid test (37–41, target ages 3–6):** if possible, hand real kids a device — tap-target discoverability, tutorial clarity, encouraging feedback landing, nothing punishing.
 
 ## Recording results
 
