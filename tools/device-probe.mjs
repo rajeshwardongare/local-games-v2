@@ -108,8 +108,8 @@ const resolveGame = (g) => {
 };
 const REGISTRY = {
   bgpause: {
-    '43': { start: '#btnStart', read: `(()=>({run:running,p:paused,dead:!!(G&&G.dead),score:G&&G.score,pauseOv:!document.getElementById('pauseOv').classList.contains('hidden'),vis:document.visibilityState}))()`, resume: `(()=>{if(paused)document.getElementById('btnResume').click();return paused})()` },
-    '02': { start: '#btnStart', read: `(()=>({run:G.running,p:G.paused,over:G.over,vis:document.visibilityState}))()`, resume: `(()=>{if(G.paused)document.getElementById('btnPause').click();return G.paused})()` },
+    '43': { start: '#btnStart', read: `(()=>({run:running,p:paused,dead:!!(G&&G.dead),score:G&&G.score,pauseOv:!document.getElementById('pauseOv').classList.contains('hidden'),vis:document.visibilityState}))()`, resume: `(()=>{if(paused)document.getElementById('btnResume').click();return paused})()`, revive: `(()=>{const ov=document.getElementById('overOv');if(ov&&!ov.classList.contains('hidden'))document.getElementById('ovAgain').click();else if(!running)document.getElementById('btnStart').click();else if(paused)document.getElementById('btnResume').click();return 1})()` },
+    '02': { start: '#btnStart', read: `(()=>({run:G.running,p:G.paused,over:G.over,vis:document.visibilityState}))()`, resume: `(()=>{if(G.paused)document.getElementById('btnPause').click();return G.paused})()`, revive: `(()=>{if(G.over){const r=document.getElementById('btnRetry'),a=document.getElementById('btnAgain');(r&&r.offsetParent?a:r||a).click()}else if(!G.running)document.getElementById('btnStart').click();else if(G.paused)document.getElementById('btnPause').click();return 1})()` },
   },
   helpcharge: {
     '31': { start: '#btn-play', target: 'canvas', read: `(()=>({charging:G.charging,chargeT:+G.chargeT.toFixed(2),arrow:!!G.arrow,helpOpen,screen:G.screen}))()` },
@@ -120,7 +120,7 @@ const REGISTRY = {
   },
   haptics: {
     '21': { start: '#btnPlay0', target: 'canvas', fracs: [[0.5, 0.5], [0.4, 0.6], [0.6, 0.6], [0.5, 0.7]] },
-    '43': { start: '#btnStart', target: 'canvas', fracs: [[0.5, 0.5]] },
+    '43': { start: '#btnStart', target: 'canvas', fracs: [[0.5, 0.5]], deathVibe: true }, // buzz fires on collision, not taps
   },
 };
 
@@ -141,7 +141,7 @@ const RECIPES = {
   sweep: {
     desc: 'metrics over many games: node tools/device-probe.mjs sweep --set games=01,02,03 [--set play=#btnPlay]',
     async run(ctx) {
-      const list = (args.games || '01').split(',');
+      const list = args.games ? args.games.split(',') : fs.readdirSync(ROOT + '/projects').map(d => d.split('-')[0]).sort();
       const out = [];
       for (const num of list) {
         const dir = fs.readdirSync(ROOT + '/projects').find(d => d.split('-')[0] === num);
@@ -165,6 +165,10 @@ const RECIPES = {
       const paths = (args.paths || 'home,settings').split(',');
       const res = { game: g, before: await ev(R.read) };
       for (const p of paths) {
+        // live-run guarantee: revive a dead run / resume a paused one before hiding
+        // (a dead run makes pauseGame a designed no-op and invalidates the check)
+        if (R.revive) await ev(R.revive);
+        await sleep(400);
         if (p === 'home') adb('input keyevent 3');
         else if (p === 'settings') adb('am start -a android.settings.SETTINGS');
         else if (p === 'power') { adb('input keyevent 26'); await sleep(2500); adb('input keyevent 26'); await sleep(800); adb('input swipe 540 1750 540 500 250'); }
@@ -210,7 +214,10 @@ const RECIPES = {
       if (!R) throw new Error('no dialog registry for ' + g);
       await send('Page.enable');
       await nav(g); await sleep(800);
-      const res = { before: await ev(R.read) };
+      // idle travel can complete the route (seg -> last), which legitimately skips the
+      // mid-route confirm(); --set seg=N forces a mid-route state first (disclosed hook)
+      if (args.seg !== undefined) await ev(`S.seg=${+args.seg}`);
+      const res = { before: await ev(R.read), segForced: args.seg };
       for (const accept of [false, true]) {
         dialogEvent = null;
         fire(`setTimeout(()=>document.getElementById('${R.click.slice(1)}').click(),50)`);
@@ -235,13 +242,20 @@ const RECIPES = {
       await sleep(1200);
       const r = await ev(`(()=>{const el=document.querySelector('${R.target}');const b=el.getBoundingClientRect();return {x:b.left,y:b.top,w:b.width,h:b.height}})()`);
       const counts = [];
-      for (const [fx, fy] of (R.fracs || [[0.5, 0.5]]).slice(0, +(args.taps || 4))) {
-        await tapAt(r.x + fx * r.w, r.y + fy * r.h);
-        await sleep(400);
+      if (R.deathVibe) {
+        // no taps: idle until the run dies so the collision buzz can fire
+        const wait = +((args.wait) || 20);
+        for (let i = 0; i < wait * 2; i++) { if (await ev(`!!(G && G.dead)`)) break; await sleep(500); }
         counts.push((await vibs()).length);
+      } else {
+        for (const [fx, fy] of (R.fracs || [[0.5, 0.5]]).slice(0, +(args.taps || 4))) {
+          await tapAt(r.x + fx * r.w, r.y + fy * r.h);
+          await sleep(400);
+          counts.push((await vibs()).length);
+        }
       }
       shot(g.split('-')[0]);
-      return { game: g, counts, vibs: await vibs() };
+      return { game: g, mode: R.deathVibe ? 'death' : 'taps', counts, vibs: await vibs() };
     },
   },
   mine02: {
