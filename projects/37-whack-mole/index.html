@@ -206,6 +206,7 @@ button{touch-action:manipulation}
    ends above the fold (was +27 under the vh-based cap). */
 @media(max-height:480px) and (orientation:landscape){
   #game-container{width:min(96vw,calc((100dvh - 84px)*1.333))} /* r10 re-measure: container top sits at 76 (60 margin + in-flow row), so reserve 84 */
+  body{padding-bottom:0} /* r12: 16px body bottom pad = phantom scroll; all play content sits above the fold */
 }
 </style>
 </head>

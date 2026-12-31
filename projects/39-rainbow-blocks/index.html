@@ -161,6 +161,14 @@ button{touch-action:manipulation}
 #helpClose{align-self:center;margin-top:6px;}
 #tutorial-screen .ptr{color:#9ec7ee;font-size:.95rem;line-height:1.5;} /* G2 pointer line on the dark tutorial card */
 </style>
+<style>/* round-12 landscape (2026-12-31, OP5 play-state survey): body's 16px bottom
+   padding puts the page ~7px past the fold while all visible content sits above it
+   (the toolbar-hidden state measures clean); zeroing it in landscape removes the dead
+   scroll in both toolbar states. */
+@media(max-height:480px) and (orientation:landscape){
+  body{padding-bottom:0}
+}
+</style>
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>

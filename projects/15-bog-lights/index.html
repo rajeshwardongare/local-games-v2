@@ -74,6 +74,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
    keeps it above the fold (was +35). AR 1.164 = 384/330. */
 @media(max-height:480px) and (orientation:landscape){
   #cv{width:min(96vw,calc((100dvh - 116px)*1.164))}
+  #sPlay{padding-bottom:0} /* r12: the 12px bottom pad put the play-state page 10px past the fold */
 }
 </style>
 </head>

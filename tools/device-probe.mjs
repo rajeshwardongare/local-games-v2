@@ -127,6 +127,7 @@ const REGISTRY = {
   // menu on any pointerdown) — those that stay in menu state are noted, not defects.
   play: {
     '43': '#btnStart', '02': '#btnStart', '21': '#btnPlay0', '15': '#btn3',
+    '28': '#btn-play', '37': '#start-btn', '39': '#start-btn',
   },
 };
 

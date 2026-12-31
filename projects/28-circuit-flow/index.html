@@ -64,6 +64,13 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 }
 /* rd3b: landscape full-bleed DEFERRED — same bare-canvas cascade risk as batch 3. */
 </style>
+<style>/* round-12 landscape (2026-12-31, OP5 play-state survey): the in-flow playtools row
+   ended 6px below the fold (sh 337 vs 331); tightening its top gap keeps it above the
+   fold without floating a pill over the board. */
+@media(max-height:480px) and (orientation:landscape){
+  #playtools{margin-top:2px}
+}
+</style>
 </head>
 <body>
 <div id="wrap">
