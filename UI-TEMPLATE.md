@@ -1,0 +1,48 @@
+# Unified Play-UI Template (campaign P — round-13b pilot)
+
+One template for every game's play UI, so chrome feels identical across the collection.
+Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollout batches open.
+
+## Elements (icon-only pills, ≥44px, z-index above the board)
+
+| Slot | Control | Behaviour |
+|---|---|---|
+| top-left | 🏠 home | → launcher (`../../index.html`) |
+| top-right | ❓ help | help overlay = **single source of all info** (controls, rules, scoring); freezes a live game; closing restores exactly (G2 pattern) |
+| top-right | ♪ sound | mute toggle, icon-only on phones |
+| top-right | ⏸ pause | pause overlay: Resume / ❓ Help / Menu (+ Restart where the game has one) |
+| top-edge | ˄ chevron | visible only in play/paused; returns to the menu (pause cleared first) |
+
+## Behaviour contract
+
+- **Menu/title hidden once play starts.** It returns via the chevron or pause → Menu.
+- **Landing stays decluttered and iconized:** compact mode/start controls only — no rules
+  paragraphs (the help card owns them).
+- **Board full-bleed:** chrome floats over the canvas, never pushes it (landscape
+  `data-mob-land` blocks are the house pattern; portrait fit-caps where the stack clips).
+- **Untouched by the template:** geometry, hit-testing, physics, scoring, RNG order,
+  state-machine semantics, storage keys. Pause hooks freeze the loop through the game's
+  existing paused path; container `pointerdown` keeps its BUTTON/A guard.
+- **Ids stay per-game** (JS wiring differs); the template standardizes *look, placement,
+  behaviour*, not selector names.
+
+## Pilot delta applied to 37 (round-13b)
+
+- `#btnChev` top-edge pill (44×44, fixed top-center): play/paused only; click → `setPaused(false); showMenu()`.
+- Pause overlay gained `#pause-help-btn` (❓ Help) next to Resume / Main Menu.
+- Landing decluttered: the five `.instructions` paragraphs deleted — the help card already
+  carried every rule/scoring line (single source of truth).
+- On-device sequence verified: play → menu `none`, chevron `flex` 44×44; pause → pause
+  screen `flex`; pause-help → helpOv `flex`; chevron → `gameState menu`, chevron hidden.
+
+## Rollout batches (open)
+
+- **B1 — games without a pause pill** (≈33 of 43): add ⏸ + pause overlay + chevron on each
+  game's existing paused path (or a new one where absent).
+- **B2 — landing declutter + iconize** per game (move rules text into the help card).
+- **B3 — full-bleed portrait pass** where the portrait stack clips the board.
+- **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
+  all — separate open design question, see REAL-DEVICE-TESTING.md item 10).
+
+Each batch: edit → device-verify (`tools/device-probe.mjs sweep --set state=play --set tag=<batch>`)
+→ PROGRESS.md dated paragraph → commit with the Claude Code trailer.

@@ -209,6 +209,12 @@ button{touch-action:manipulation}
   body{padding-bottom:0} /* r12: 16px body bottom pad = phantom scroll; all play content sits above the fold */
 }
 </style>
+<style>/* round-13b UI template pilot (2026-12-31): top-edge chevron pill — back to menu
+   during play; icon-only 44px min, floats over the board like the other chrome. */
+#btnChev{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:none;
+  background:rgba(255,255,255,0.9);border:2px solid #7d6ff0;border-radius:999px;min-width:44px;min-height:44px;
+  font-size:1.2rem;color:#7d6ff0;font-weight:700;cursor:pointer;align-items:center;justify-content:center;}
+</style>
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>
@@ -216,6 +222,7 @@ button{touch-action:manipulation}
 <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
 <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 <button id="pause-btn" aria-label="Pause">⏸</button>
+<button id="btnChev" aria-label="Back to menu" title="Back to menu">˄</button>
 </span>
 
 <div id="game-container">
@@ -234,13 +241,8 @@ button{touch-action:manipulation}
 
 <div id="menu-screen">
   <h1>🐹 Whack-a-Mole</h1>
-  <div class="instructions">
-    <p>Tap the moles when they pop up!</p>
-    <p>✨ Gold moles = 3 points</p>
-    <p>🪖 Helmet moles = 2 points (need 2 hits)</p>
-    <p>⏰ Clock moles = +3 seconds!</p>
-    <p>💣 Bombs = -2 points (don't tap!)</p>
-  </div>
+  <!-- round-13b UI template: rules/scoring live in the ❓ help card (single source of
+       truth); the landing keeps only difficulty + start + best line -->
   <div class="difficulty-select">
     <button class="diff-btn" data-diff="easy">Easy (60s)</button>
     <button class="diff-btn selected" data-diff="normal">Normal (45s)</button>
@@ -260,6 +262,7 @@ button{touch-action:manipulation}
 <div id="pause-screen">
   <h1>⏸ Paused</h1>
   <button class="btn" id="resume-btn">Resume</button>
+  <button class="btn" id="pause-help-btn">❓ Help</button>
   <button class="btn" id="pause-menu-btn">Main Menu</button>
 </div>
 
@@ -381,6 +384,9 @@ function init() {
   });
   document.getElementById('resume-btn').addEventListener('click', () => setPaused(false));
   document.getElementById('pause-menu-btn').addEventListener('click', () => { setPaused(false); showMenu(); });
+  // round-13b UI template: pause → settings/menu gains Help; top-edge chevron returns to menu
+  document.getElementById('pause-help-btn').addEventListener('click', () => { document.getElementById('helpOv').classList.remove('hidden'); });
+  document.getElementById('btnChev').addEventListener('click', () => { setPaused(false); showMenu(); });
 
   // help overlay (campaign G1 — render-only; auto-pauses a live game, swallows stray keys)
   (function(){
@@ -1046,6 +1052,7 @@ function startGame() {
   document.getElementById('result-screen').style.display = 'none';
   document.getElementById('pause-screen').style.display = 'none';
   document.getElementById('pause-btn').style.display = 'flex';
+  document.getElementById('btnChev').style.display = 'flex';
 
   updateHUD();
 }
@@ -1053,6 +1060,7 @@ function startGame() {
 function endGame() {
   gameState = 'result';
   document.getElementById('pause-btn').style.display = 'none';
+  document.getElementById('btnChev').style.display = 'none';
   document.getElementById('pause-screen').style.display = 'none';
 
   // Calculate stars
@@ -1084,6 +1092,7 @@ function showMenu() {
   document.getElementById('result-screen').style.display = 'none';
   document.getElementById('pause-screen').style.display = 'none';
   document.getElementById('pause-btn').style.display = 'none';
+  document.getElementById('btnChev').style.display = 'none';
   showBest();
 }
 
