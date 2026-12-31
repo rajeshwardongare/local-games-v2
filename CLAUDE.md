@@ -11,6 +11,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```
 index.html                    # Root launcher — grid of 42 game cards + search filter
 PROGRESS.md                   # Status tracker (todo → built → complete) + dated update rounds
+REAL-DEVICE-TESTING.md        # Manual playbook for physical-phone testing: setup options
+                              #   (Pages / LAN / file copy), Android+iOS remote debugging,
+                              #   per-game checklist, prioritized real-device todo list
 tools/audit.js                # Static audit: vm.Script-parses every game's <script> blocks,
                               #   resolves launcher hrefs, flags unlinked projects.
                               #   User-run via `! node tools/audit.js` (agent Bash usually blocked);
@@ -72,6 +75,8 @@ Open `projects/NN-name/index.html` in a browser to test. No test framework — b
 - Overlay/button click-swallowing (container `pointerdown` firing before the button's `click`)
 - Set-vs-render inversion — drawing the *consumed* set instead of the *remaining* set (Lumen Maze's inverted dot render); sets hold remaining items, render draws `if(set.has(...))`
 - Mobile touch bugs — pointer coords not scaled by `getBoundingClientRect()` once the canvas is CSS-scaled; drag tracking released only on the canvas (window-level `pointerup`/`pointercancel` missed); thresholds in game px instead of client px; missing viewport meta
+
+For **real-device (phone)** testing — the collection's last unverified layer — follow `REAL-DEVICE-TESTING.md`: setup options, Android/iOS remote debugging, the per-game checklist, and the open real-device todo list.
 
 ## Permission mode note
 
