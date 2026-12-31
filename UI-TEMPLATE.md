@@ -84,6 +84,12 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     10 Verdant — CSS-only centered menu column (map-select entry, `#mapBtns` centered).
     Surveyed-but-deferred: 04 (tier-button toolbar), 09 (mode-button row), 07/11/12
     (menu markup didn't match the section grep — different family).
+  - **Rollout batch 4 (round 13j):** 04 Signal Lost + 09 Solitaire Crawler — CSS-only
+    centered menu columns (`#menu` flex column; `#menu .toolbar` / `#menu .modeBtns`
+    centered); 04 screenshot-verified (name → tagline → tier steps → bests). Family
+    map completed: 07/11 are composed `#title.screen` title screens (class/mode cards —
+    components already designed; deferred to a per-screen pass), 12 Caravan Idle is
+    game-first (idle loop is the page; like 03).
 - **B3 — full-bleed portrait pass** where the portrait stack clips the board.
 - **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
   all — separate open design question, see REAL-DEVICE-TESTING.md item 10).
