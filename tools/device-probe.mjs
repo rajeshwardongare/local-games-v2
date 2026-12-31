@@ -122,6 +122,12 @@ const REGISTRY = {
     '21': { start: '#btnPlay0', target: 'canvas', fracs: [[0.5, 0.5], [0.4, 0.6], [0.6, 0.6], [0.5, 0.7]] },
     '43': { start: '#btnStart', target: 'canvas', fracs: [[0.5, 0.5]], deathVibe: true }, // buzz fires on collision, not taps
   },
+  // round 11: in-game start selectors for `sweep --set state=play`; games missing from
+  // this map fall back to a center tap (house pattern: most containers advance past the
+  // menu on any pointerdown) — those that stay in menu state are noted, not defects.
+  play: {
+    '43': '#btnStart', '02': '#btnStart', '21': '#btnPlay0', '15': '#btn3',
+  },
 };
 
 /* ---------- recipes ---------- */
@@ -139,7 +145,7 @@ const RECIPES = {
     },
   },
   sweep: {
-    desc: 'metrics over many games: node tools/device-probe.mjs sweep --set games=01,02,03 [--set play=#btnPlay]',
+    desc: 'metrics over many games: node tools/device-probe.mjs sweep --set games=01,02,03 [--set play=#btnPlay] [--set state=play]',
     async run(ctx) {
       const list = args.games ? args.games.split(',') : fs.readdirSync(ROOT + '/projects').map(d => d.split('-')[0]).sort();
       const out = [];
@@ -147,10 +153,17 @@ const RECIPES = {
         const dir = fs.readdirSync(ROOT + '/projects').find(d => d.split('-')[0] === num);
         if (!dir) { out.push({ num, fatal: 'no dir' }); continue; }
         await nav(dir);
+        // round 11: --set state=play measures the IN-GAME state (menu-state fit was
+        // rounds 9-10). Start chain: REGISTRY.play[num] > --set play > center tap.
         if (args.play) await startWith(args.play);
+        else if (args.state === 'play') {
+          const sel = (REGISTRY.play || {})[num];
+          if (sel) await startWith(sel);
+          else { const c = await ev(`(()=>({x:Math.round(innerWidth/2),y:Math.round(innerHeight/2)}))()`); await tapAt(c.x, c.y, 120); }
+        }
         await sleep(1400);
         out.push({ num, m: await ev(METRICS_JS) });
-        if (args.shots) shot('L9-' + num); // round 9 landscape survey: one shot per game
+        if (args.shots) shot((args.state === 'play' ? 'P1-' : 'L9-') + num); // one shot per game
         console.log(`${num}: hOv=${out[out.length - 1].m.hOverflow} vOv=${out[out.length - 1].m.vOverflow} small=${out[out.length - 1].m.smallBtns}`);
       }
       shot('sweep');
