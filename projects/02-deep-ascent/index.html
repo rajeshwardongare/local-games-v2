@@ -73,6 +73,19 @@
   /* hide in-dive chrome on the landing screen */
   body:not(.playing) #btnPause,body:not(.playing) #hud{display:none}
 </style>
+<style data-mob-land="1">/* 2026-12-31: Verdant-style mobile layout pass (render-only CSS) — audit outcome: 02 is
+   portrait-compliant already; landscape full-bleed deliberately NOT applied.
+   Portrait <=480px: base CSS already hides the footer during play (body.playing footer) and the title overlay is
+   hidden by JS in startRun — the board owns the screen; the parity rule below re-states it (no-op by design).
+   Landscape: the game is portrait-locked — (orientation:landscape) and (max-height:480px) shows the opaque
+   #rotate-hint (z-50) and the matchMedia rotation listener pauses the run, so a full-bleed board could never be
+   seen; and the canvas is viewport-adaptive (resize() sizes the bitmap from #stage — no intrinsic width:height
+   ratio), so batch-1's width:min(96vw,calc((100vh - 12px)*R)) rule would desync bitmap from CSS box. The
+   rotate hint, floating joystick, and jump-apex readout (canvas-drawn) are untouched by this block. */
+@media(max-width:480px){
+  body.playing footer{display:none} /* batch-1 parity — base behavior already; kept for grep/audit consistency */
+}
+</style>
 </head>
 <body oncontextmenu="return false">
 <div id="wrap">

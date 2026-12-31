@@ -214,6 +214,15 @@ body.practice .pp-hide{display:none;}
   #hud{display:none;} /* chips retire on wide screens — the rails carry the numbers */
 }
 </style>
+<style data-mob-land="1">/* 2026-12-31: Verdant-style mobile layout pass (render-only CSS): portrait play hides title/footer; landscape full-bleed board. Adapts to existing chrome: HUD is already mux2 chips over the canvas; racing-dim collapses the toolbar and #btnHb/#btnPF float independently — no bottom-pill duplication. */
+@media(max-width:480px){
+  body:has(#game:not(.hidden)) h1,body:has(#game:not(.hidden))>.sub{display:none}
+  footer{display:none}
+}
+/* rd3b: landscape full-bleed DEFERRED — the bare-canvas rules lost the cascade to the
+   existing H1-pass max-height:900px media rules on device (canvas neither centered nor
+   sized by this block); needs per-game cascade work. Portrait parity only for now. */
+</style>
 </head>
 <body>
 <h1>NEON DRIFT</h1>
