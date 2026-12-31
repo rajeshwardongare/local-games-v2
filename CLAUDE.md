@@ -18,6 +18,11 @@ tools/audit.js                # Static audit: vm.Script-parses every game's <scr
                               #   resolves launcher hrefs, flags unlinked projects.
                               #   User-run via `! node tools/audit.js` (agent Bash usually blocked);
                               #   CI gate: static.yml runs it before every Pages deploy (f1)
+tools/device-probe.mjs        # Parameterized real-device probe harness (real-device-only policy):
+                              #   recipes metrics/sweep/bgpause/helpcharge/dialog/haptics/mine02/
+                              #   climb02; `--list`, `<recipe> [game] [--set k=v]`; per-game specifics
+                              #   in its REGISTRY or via --set — no new script file per round.
+                              #   Needs adb + Chrome foreground + tunnels (header comments).
 tools/clean-worktrees.sh      # Post-session worktree cleanup: prune stale registrations,
                               #   delete .claude/worktrees/* folders, -D leftover worktree-*
                               #   branches. Dry-run default; --run executes. User-run via `!`
