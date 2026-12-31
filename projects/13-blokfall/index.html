@@ -53,6 +53,12 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 <style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only) */
 .tb-right{display:inline-flex;gap:8px;align-items:center;margin-left:auto;}
 #btnHelp{min-width:44px;font-size:1.05rem;line-height:1;padding:8px 10px;}
+/* round-13b B1a — template pills: pause joins the toolbar's right cluster; the top-edge
+   chevron (back to menu) floats over the board, hidden outside play */
+#tpPause{min-width:44px;font-size:1.05rem;line-height:1;padding:8px 10px;display:none;}
+#tpChev{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:none;
+  background:rgba(13,13,20,.88);border:1.5px solid currentColor;color:inherit;border-radius:999px;
+  min-width:44px;min-height:44px;font-size:1.2rem;font-weight:700;cursor:pointer;align-items:center;justify-content:center;}
 #helpOv{position:fixed;inset:0;background:rgba(8,10,16,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
 #helpOv.hidden{display:none;}
 #helpCard{background:#181828;border:1px solid #3a3a5a;border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;}
@@ -72,7 +78,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 </style>
 </head>
 <body>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>BLOKFALL</b><button id="btnHold">&#8646; Hold</button><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>BLOKFALL</b><button id="btnHold">&#8646; Hold</button><span class="tb-right"><button id="tpPause" aria-label="Pause" title="Pause">⏸</button><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div><button id="tpChev" aria-label="Back to menu" title="Back to menu">˄</button>
 
 <section id="sMenu">
  <h1>Blokfall</h1>
@@ -373,6 +379,11 @@ syncSoundUI("btnSound",SFX.isMuted());
  function openHelp(){ov.classList.remove("hidden");if(curScreen==="sPlay"&&!over&&!paused){wasPaused=true;paused=true;}}
  function closeHelp(){if(ov.classList.contains("hidden"))return;ov.classList.add("hidden");if(wasPaused){wasPaused=false;paused=false;}}
  hbtn.addEventListener("click",openHelp);hclose.addEventListener("click",closeHelp);
+ // round-13b B1a: template pause pill + top-edge chevron; paused path = existing togglePause
+ $("#tpPause").addEventListener("click",()=>togglePause());
+ $("#tpChev").addEventListener("click",()=>{if(!over){paused=false;hideOverlay();}show("sMenu");});
+ const _show13=show; show=function(n){_show13(n);const on=n==="sPlay";
+   $("#tpPause").style.display=on?"inline-flex":"none";$("#tpChev").style.display=on?"flex":"none";};
  ov.addEventListener("click",e=>{if(e.target===ov)closeHelp();});
  document.addEventListener("keydown",e=>{
   if(ov.classList.contains("hidden"))return;

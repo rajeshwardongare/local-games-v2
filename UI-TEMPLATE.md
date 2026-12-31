@@ -39,6 +39,13 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
 
 - **B1 — games without a pause pill** (≈33 of 43): add ⏸ + pause overlay + chevron on each
   game's existing paused path (or a new one where absent).
+  - **B1a pattern (pills + chevron, established on 13 Blokfall):** pause pill joins the
+    toolbar's right cluster; chevron is a fixed top-center pill; a `show()` wrapper (or the
+    game's screen switch) syncs visibility to the play screen; handlers ride the game's
+    existing paused path. 13 verified on OP5: play → both pills flex; ⏸ → paused + overlay;
+    ˄ → menu screen, unpause, pills hidden.
+  - **B1b (pause-menu overlay: Resume / ❓ Help / Menu) applies uniformly next** — 37 has it,
+    the rest of B1 gets the same component so pause reads identically everywhere.
 - **B2 — landing declutter + iconize** per game (move rules text into the help card).
 - **B3 — full-bleed portrait pass** where the portrait stack clips the board.
 - **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
