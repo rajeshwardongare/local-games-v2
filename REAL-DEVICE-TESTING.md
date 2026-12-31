@@ -96,22 +96,23 @@ Ordered by risk / recency:
 1. **02 Deep Ascent — The Miner's Journey (revamp 2026-12-31).** Round 1 done (2026-12-31, M34 via adb): title/HUD fit, joystick render + horizontal walk, jump, pause/resume, Back → launcher, reopen all verified. Found + fixed locally (uncommitted): rotate-back hint was gated off during play by `body:not(.playing)` in its landscape media query; launcher dot downgraded `complete`→`built` until the fix ships. Still open on device: bridge placement (needs wood farming), tap-to-mine, diagonal stair carving, the 3 mini-bosses, campfire upgrade sheet, hit-stop feel.
 2. **43 Orbit Dash (merged build 2026-12-31).** Round 1 done (2026-12-31, M34 via adb): full title→play→RUN OVER→replay loop, near-miss floater, and landscape rotate-back overlay verified. Open on device: tap-routing feel (hop vs reverse), combo chime ladder audio, `navigator.vibrate` haptics, 60 ms hit-stop; background-pause anomaly in item 3.
 3. **Background auto-pause anomaly (02 + 43, found 2026-12-31 on M34/Chrome).** A `KEYCODE_HOME` hide did not trigger the visibilitychange pause: 43's score advanced 20→30 across a 3 s hide with no PAUSED overlay on return, and 02 returned to live play after an accidental background. Both games' source wiring is correct (visibilitychange + pagehide + gated rAF loop + clock reset), so this is a device/event-path suspicion, not a proven code bug. Retest with screen-off (power key) and recents app-switch hides, plus a second device; only consider a code change (e.g. a window-blur fallback) if it reproduces.
-4. **G2 top-bar + help runtime pass.** Shipped 2026-12-29 (code is on main); runtime/visual verification was blocked when it shipped. Priority check list from the campaign:
-   - **39** Rainbow Blocks — renamed `tc-*` touch buttons still work; gravity freeze while help is open; tutorial ❓ reachable
-   - **27** Lumen Maze — bottom-right ❓/♪/⏸ cluster fits beside the canvas BEST readout
-   - **33** Snakes & Ladders — bottom-left help pill vs board corner on desktop/phone
-   - **15** Bog Lights + **09** Solitaire Crawler — timer fairness: opening help doesn't eat game time; closing resumes fairly
-   - **19** Rune Keys — typed letters must not leak into the game while help is open
-   - **12** Caravan Idle + **36** Brain Lab — fixed top-right pill group vs h1 clearance at 360px
-   - **41** Math Meadow — pills beside the centered h1 at 360px
-   - **31** Windshot + **32** Darts — open help mid-charge → close → release: no stray shot fires
+4. **G2 top-bar + help runtime pass.** Shipped 2026-12-29 (code is on main); **device sweep COMPLETE 2026-12-31** (M34 partial round: 09/15/12/19-start; OnePlus 5 finish: 27/31/32/33/36/39/41 + 09/19 re-verify). Status per check:
+   - **39** ✓ gesture-only pad confirmed on the deployed build (no virtual buttons); gravity resumes after help close
+   - **27** ⚠ nit: bottom-right ❓/♪/⏸ cluster sits ON the maze canvas corner (can block swipes there) — fix or accept, decide
+   - **33** ⚠ nits: home pill overlaps the "YOU 0" score; bottom-left ❓ overlaps the board's bottom-left corner
+   - **15** ✓ timer fairness verified on M34 (t0 shift works); **09** help open/close ✓ on OP5 (fairness re-measure not done) — M34's "❓/♪ dead" was a coordinate artifact, withdrawn
+   - **19** ⚠ keypad taps + game-over Again work on OP5 (M34 blockers withdrawn as coordinate artifacts); glyph-leak-while-help-open not re-checked; **keypad below the fold on 731-CSS screens → item 7**
+   - **12** ✓ pill/h1 clearance at 384 CSS; **36** ✓ at 411 CSS (nit: portrait rotate-hint overlaps the streak row)
+   - **41** ✗→fixed: home + ❓ pills covered the centered h1 at 411 CSS; 56px h1 top margin added at ≤480px (house pattern from 42); layout re-check queued with the batch-1 headless pass
+   - **31** ⚠ nits: coin icons overlap the purple "W1" wave label; home/♪/❓ stack vertical-left (G2 single-row deviation)
+   - **31 + 32** charge-cancel-via-help-mid-charge still UNVERIFIED (needs concurrent hold + tap)
 5. **Known notes to re-check on real hardware:**
    - **42** Cube Tic Tac Toe — canvas renders small (~207px) on 360×640-class devices; decide whether the header needs a short-screen media query
    - **36** Brain Lab — secondary buttons (Show me / Retry / Back) sit below the 640 fold (primary controls visible); confirm acceptable on device
    - **21** Domino Yard — `buzz()` haptics fire only on real user gestures (the automation console notice is benign); verify vibration on device
    - **12** Caravan Idle — the `confirm()` dialog behaves in mobile browsers
 6. **iOS audio sweep:** first-tap sound unlock on every Web Audio game in real iOS Safari (most games never got an explicit unlock pass — only 09/14 did).
-7. **19 Rune Keys decision:** keyboard-only by design (typing game) — unplayable on a phone without a keyboard. Decide: add an on-screen/tap-letter path, or document it as desktop-only in its README + launcher blurb.
+7. **19 Rune Keys — vertical fit (supersedes the old keyboard-only decision).** An on-screen QWERTY pad exists and its taps work (verified on OP5 2026-12-31), so the "desktop-only" framing is dead. Open item: the ~800px stack (toolbar + HUD + 560px shaft + pad) does not fit a 731-CSS-px screen — one scroll reaches the pad but the HUD scrolls off, and render-only escapes (fixed pad overlay, scaled wrapper) would cover the water zone or break 44px targets. A proper fix touches the hardcoded `SHAFT_H=560` geometry constant (`index.html:150`, water line derived from it) → design rebalance, deliberately deferred, not a layout-pass job.
 8. **Kid test (37–41, target ages 3–6):** if possible, hand real kids a device — tap-target discoverability, tutorial clarity, encouraging feedback landing, nothing punishing.
 
 ## Recording results
@@ -120,12 +121,14 @@ Ordered by risk / recency:
 - **Launcher dots:** a real-device failure on a `complete` game → downgrade that card's dot to `built` + add a row note in PROGRESS.md until fixed. (Dots were aligned on 2026-12-29 E2 from the live play pass; the real-device check was never the `complete` gate — this document is the process for it.)
 - **New bug classes:** if real-device testing surfaces a new failure mode, add it to CLAUDE.md's "Runtime verification" scan list and to `tools/audit.js` where statically detectable.
 - **Between rounds:** the launcher footer 🧹 "Clear all game data" button wipes saved state for a clean re-test (it clears only the origin the launcher was opened from).
+- **Tap coordinates on real devices:** `uiautomator dump` proved unreliable on the OnePlus 5 (returned Display Settings / Chrome-only trees mid-test). Screencap PNGs are exactly physical px, so read tap coordinates 1:1 off the screenshot. Cautionary tale: black-box estimated coordinates produced two false "dead control" blockers on the M34 (09's ❓/♪ pills, 19's keypad/Again) that were withdrawn when the same controls responded on the OP5 — treat an unverified tap failure as suspect until re-tapped with 1:1 coords.
 
 ## Device matrix (minimum targets)
 
 | Class | Viewport | Why |
 |---|---|---|
-| Small/old Android | 360×640 (OnePlus-5 era) | oldest supported engine class; historical fit blockers found here |
+| Small/old Android | 360×640 (OnePlus-5 era, emulated) | oldest supported engine class; historical fit blockers found here |
+| OnePlus 5 (real, tested 2026-12-31) | 411×731 @420dpi (dpr 2.625) | first real-device G2 sweep device; `adb input` px = CSS × 2.625; serial 9f27629f |
 | Mid Android | 360×800 (Galaxy M34) / 360×780 (M56) | verified in emulation; re-verify touch + perf on device |
 | Modern iPhone | 390×844 (iPhone 12–15) | iOS Safari: audio unlock, safe areas, dvh behavior |
 | Notched / gesture-nav | any Dynamic Island iPhone; any full-gesture Android | safe-area insets + home-indicator overlap |
