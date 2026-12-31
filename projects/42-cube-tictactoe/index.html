@@ -159,7 +159,7 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @media(max-height:480px) and (orientation:landscape){
   body{padding:0}
   h1,.sub,footer{display:none}
-  #wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100vh - 12px)*0.667));margin:0}
+  #wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100dvh - 12px)*0.667));margin:0} /* r9: dvh not vh — Chrome Android over-reports 100vh in landscape (≈387 vs 331 visible on OP5), which clipped the centered board */
   #hud{position:fixed;top:4px;left:4px;margin:0;width:max-content;z-index:7;background:rgba(13,18,32,.88);color:#ece4d4;border-radius:10px;padding:4px 10px;font-size:.72rem}
 }
 </style>

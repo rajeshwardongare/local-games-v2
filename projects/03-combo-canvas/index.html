@@ -82,7 +82,7 @@ body>.toolbar{align-items:center;justify-content:flex-start;width:100%} /* G2: h
   body{padding:0;position:relative}
   h1,.sub,#hint,footer{display:none}
   #game{position:absolute;inset:0;display:block}
-  canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100vh - 12px)*1))}
+  canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100dvh - 12px)*1))} /* r9: dvh not vh — Chrome Android over-reports 100vh in landscape (≈387 vs 331 visible on OP5), which clipped the centered board */
   #bar{position:fixed;top:4px;left:4px;margin:0;z-index:7;background:rgba(247,244,237,.88);border-radius:10px;padding:4px 10px;font-size:.72rem}
   body>.toolbar{position:fixed;top:4px;right:4px;margin:0;width:auto;max-width:62vw;z-index:7;background:rgba(247,244,237,.88);border-radius:12px;padding:2px 6px}
   #btnHelpMenu{display:none} /* landscape: help lives on the ❓ pill — keeps the toolbar pill one row */

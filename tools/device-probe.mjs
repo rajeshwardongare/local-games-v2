@@ -150,6 +150,7 @@ const RECIPES = {
         if (args.play) await startWith(args.play);
         await sleep(1400);
         out.push({ num, m: await ev(METRICS_JS) });
+        if (args.shots) shot('L9-' + num); // round 9 landscape survey: one shot per game
         console.log(`${num}: hOv=${out[out.length - 1].m.hOverflow} vOv=${out[out.length - 1].m.vOverflow} small=${out[out.length - 1].m.smallBtns}`);
       }
       shot('sweep');

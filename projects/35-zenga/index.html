@@ -59,6 +59,19 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #home-btn,#mute-btn,#btnHelp{position:static;border-radius:999px;min-width:44px;justify-content:center;}
 #mute-btn .mute-tx{display:none}
 </style>
+<style>/* round-9 landscape (2026-12-31, OP5 survey) — LAST in head on purpose: same-specificity
+   source order beats the earlier #btn/#wrap rules. Landscape visible height is 331px while
+   100vh ≈ 387 (Chrome Android counts the toolbar band) — the 90vh cap oversize the board
+   and body overflow:hidden made the below-fold clip unreachable. dvh cap with a 66px top
+   reserve (measured canvas top on OP5 landscape) keeps it above the fold; the pct-positioned
+   mode buttons overlapped in the narrow column — pinned to the edges like the ≤520px rule. */
+@media(max-height:480px) and (orientation:landscape){
+  #wrap{width:min(96vw,calc((100dvh - 66px)*0.943))} /* 0.943 = canvas w/h aspect (349/370) */
+  .btn{padding:8px 10px;font-size:12px}
+  #btn-1p{left:4%;top:60%}
+  #btn-2p{left:auto;right:4%;top:60%}
+}
+</style>
 </head>
 <body>
 <div id="wrap">
