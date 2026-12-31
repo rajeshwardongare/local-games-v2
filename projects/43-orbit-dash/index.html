@@ -31,6 +31,8 @@
   h1{font-size:1.35rem;font-weight:900;letter-spacing:.18em;color:var(--cy);
      text-shadow:0 0 18px rgba(84,224,255,.45);max-width:96vw;text-align:center;}
   .sub{color:#6d78a0;font-size:.78rem;margin:2px 0 8px;max-width:96vw;text-align:center;}
+  /* once a run starts, the control subtitle and footer are chrome-free */
+  body.playing .sub,body.playing footer{display:none}
   .hidden{display:none !important;}
   /* Mobile spec: 48px minimum touch targets */
   button{min-height:48px;min-width:48px;font-family:inherit;background:#0d1226;border:1px solid var(--line);
@@ -450,6 +452,7 @@ function startRun(){
   document.getElementById("startOv").classList.add("hidden");
   document.getElementById("overOv").classList.add("hidden");
   document.getElementById("pauseOv").classList.add("hidden");
+  document.body.classList.add("playing");
   SFX.unlock();
   newRun();
   prev=performance.now();

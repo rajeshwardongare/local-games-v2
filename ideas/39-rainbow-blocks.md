@@ -69,7 +69,7 @@ Seven classic shapes, each with a distinct color:
 - **Right swipe**: Move block right
 - **Down swipe**: Soft drop (faster fall)
 - **Tap**: Rotate block clockwise
-- **Virtual buttons**: On-screen controls for move/rotate/drop
+- (2026-12-31: virtual button pad REMOVED by owner decision — touch path is gestures only; keyboard and gamepad schemes unchanged)
 
 #### Keyboard
 - **Left arrow**: Move left
@@ -165,7 +165,7 @@ All colors are bright, cheerful, and high-contrast for young eyes:
 - **Collision detection**: Check bounds and existing blocks
 - **Wall kicks**: Simple rotation adjustment if blocked (future enhancement)
 - **State management**: Track current piece, next piece, board, score
-- **Mobile-first**: Large touch targets, swipe gestures, virtual buttons
+- **Mobile-first**: swipe gestures + tap (virtual button pad removed 2026-12-31)
 - **Responsive**: Canvas scales to fit screen while maintaining aspect ratio
 - **Storage**: Save high score (lines cleared) to localStorage
 

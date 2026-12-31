@@ -30,7 +30,7 @@ body{
   display:flex;align-items:center;
 }
 #home-btn:hover{background:#2196F3;color:#fff;transform:scale(1.05);}
-/* G2 — mute pill moved into the fixed top-right #tb-right group (was stacked under the home pill; the #touch-controls pad is bottom-center, so the top bar keeps the only fixed slots). Styling unchanged. No transition/scale — the p7 RM block gates #home-btn/.btn only. */
+/* G2 — mute pill moved into the fixed top-right #tb-right group (was stacked under the home pill). Styling unchanged. No transition/scale — the p7 RM block gates #home-btn/.btn only. */
 #mute-btn{
   background:rgba(255,255,255,0.9);
   border:2px solid #2196F3;
@@ -130,28 +130,6 @@ h1{
   color:#333;
   pointer-events:none;
 }
-#touch-controls{
-  position:fixed;
-  bottom:10px;left:50%;
-  transform:translateX(-50%);
-  display:none;
-  gap:10px;
-  z-index:900;
-}
-#touch-controls button{
-  min-width:48px;min-height:48px;
-  font-size:1.3rem;
-  border:2px solid #2196F3;
-  border-radius:14px;
-  background:rgba(255,255,255,0.92);
-  color:#2196F3;
-  font-weight:700;
-  cursor:pointer;
-  touch-action:none;
-  user-select:none;
-  -webkit-user-select:none;
-}
-#touch-controls button:active{background:#2196F3;color:#fff;}
 @media(max-width:640px){
   #home-btn span{display:none;}
   #home-btn::before{content:"🏠";}
@@ -200,13 +178,7 @@ button{touch-action:manipulation}
   <div id="controls-hint">← → Move | ↑ Rotate | ↓ Drop</div>
 </div>
 
-<!-- G2: touch-pad ids renamed tb-* → tc-* (tb-right is now the top-bar pill group) -->
-<div id="touch-controls">
-  <button id="tc-left" aria-label="Move left">◀</button>
-  <button id="tc-right" aria-label="Move right">▶</button>
-  <button id="tc-rot" aria-label="Rotate">⟳</button>
-  <button id="tc-drop" aria-label="Drop">⬇</button>
-</div>
+<!-- 2026-12-31: virtual button pad removed — touch path is swipe ←→ / tap / swipe ↓ (owner decision) -->
 
 <div id="tutorial-screen">
   <h1>🌈 Rainbow Blocks</h1>
@@ -235,7 +207,7 @@ button{touch-action:manipulation}
     <h2>&#10067; How to play</h2>
     <p>Stack colorful blocks to complete rows! When a full row is filled it clears — every clear earns a line, and you earn stars at the end. ⭐</p>
     <p>🎮 Controls: ← → arrows move the block · ↑ or Space rotates it · ↓ drops it faster.</p>
-    <p class="dim">On a phone: swipe ← → to move · tap to rotate · swipe ↓ to drop — or use the big ◀ ▶ ⟳ ⬇ buttons. The game waits while this help is open. ♪ turns sound on or off.</p>
+    <p class="dim">On a phone: swipe ← → to move · tap to rotate · swipe ↓ to drop. The game waits while this help is open. ♪ turns sound on or off.</p>
     <button class="btn" id="helpClose" type="button">Got it</button>
   </div>
 </div>
@@ -349,12 +321,7 @@ function init() {
   document.getElementById('replay-btn').addEventListener('click', startGame);
   document.getElementById('menu-btn').addEventListener('click', showMenu);
 
-  // Virtual buttons (F-003 — doc promise): same action functions as the keys
-  // G2: ids renamed tb-* → tc-* to free tb-right for the top-bar pill group
-  document.getElementById('tc-left').addEventListener('click', () => { if (gameState === 'playing') movePieceLeft(); });
-  document.getElementById('tc-right').addEventListener('click', () => { if (gameState === 'playing') movePieceRight(); });
-  document.getElementById('tc-rot').addEventListener('click', () => { if (gameState === 'playing') rotatePiece(); });
-  document.getElementById('tc-drop').addEventListener('click', () => { if (gameState === 'playing') movePieceDown(); });
+  // 2026-12-31: virtual button pad removed — touch path is swipe ←→ / tap / swipe ↓
 
   // F-004: the always-visible hint must state the touch path on touch devices
   try {
@@ -827,15 +794,11 @@ function startGame() {
   document.getElementById('tutorial-screen').style.display = 'none';
   document.getElementById('menu-screen').style.display = 'none';
   document.getElementById('result-screen').style.display = 'none';
-  document.getElementById('touch-controls').style.display = 'flex';
-
   updateHUD();
 }
 
 function endGame() {
   gameState = 'result';
-  document.getElementById('touch-controls').style.display = 'none';
-
   const stars = Math.min(3, Math.floor(linesCleared / 3));
   const title = linesCleared > 0 ? '🎉 Nice Work!' : 'Game Over!';
 
@@ -862,7 +825,6 @@ function showMenu() {
   document.getElementById('tutorial-screen').style.display = 'none';
   document.getElementById('menu-screen').style.display = 'flex';
   document.getElementById('result-screen').style.display = 'none';
-  document.getElementById('touch-controls').style.display = 'none';
   showBest();
 }
 

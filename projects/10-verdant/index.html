@@ -57,6 +57,9 @@ button{touch-action:manipulation}
 <style data-uip-m1="1">/* m1 mobile-first: rotate hint + deny-cue flash (controls/render only — game state untouched) */
 #rotate-hint{display:none;text-align:center;color:#7d7869;font-size:.78rem;margin:6px 0 0;}
 @media (pointer:coarse) and (orientation:portrait){#rotate-hint{display:block;color:var(--green);}}
+#btnLandscape{display:inline-flex;align-items:center;gap:.4em;margin-top:6px;min-height:44px;padding:6px 14px;font-weight:700;font-size:.8rem;border:1.5px solid var(--green);border-radius:999px;background:#fff;color:var(--green);cursor:pointer;font-family:inherit}
+#btnLandscape:active{transform:translateY(1px)}
+@media (pointer:fine){#btnLandscape{display:none}}
 #towerInfo.b6deny{color:var(--coral);font-weight:700;}
 </style>
 <style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only) */
@@ -72,6 +75,39 @@ body>.toolbar{align-items:center;justify-content:flex-start;width:100%} /* G2: h
 #helpClose{align-self:center;margin-top:6px;min-width:150px}
 #menu .dim{color:#7d7869;font-size:.85rem;text-align:center;margin-top:6px}
 </style>
+<style data-uip-mob10>/* m10 mobile layout pass (render-only): portrait compact chrome + bottom thumb tray + vertical centering; landscape-phone scroll-free fit */
+@media(max-width:480px){
+  body{padding:6px}
+  canvas{width:98vw}
+  body:has(#game:not(.hidden)) h1,body:has(#game:not(.hidden)) .sub{display:none}
+  #menu{flex:1;display:flex;flex-direction:column;justify-content:center}
+  #game{flex:1;display:flex;flex-direction:column;justify-content:center}
+  #tray{position:fixed;bottom:0;left:0;right:0;margin:0;z-index:5;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:1px solid var(--line)}
+  body{padding-bottom:72px}
+  footer{display:none}
+}
+@media(max-height:480px){
+  h1,.sub{display:none}
+  .toolbar{margin-bottom:0;gap:6px}
+  #hud{margin-bottom:0;font-size:.72rem;gap:10px}
+  #tray{margin-bottom:2px;gap:6px}
+  #tray button{min-height:44px;padding:4px 10px}
+  #towerInfo{margin-top:2px;min-height:0;font-size:.72rem}
+  footer{display:none}
+  canvas{width:min(96vw,calc((100vh - 138px)*1.714))}
+}
+@media(max-height:480px) and (orientation:landscape){
+  body{padding:0}
+  #btnMenu{display:none}
+  #game{position:relative;height:100vh}
+  #menu{height:100vh;display:flex;flex-direction:column;justify-content:center}
+  canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100vh - 12px)*1.714))}
+  body>.toolbar{position:fixed;top:4px;right:4px;margin:0;width:auto;max-width:60vw;z-index:7;background:rgba(244,239,228,.88);border-radius:12px;padding:2px 6px}
+  #hud{position:fixed;top:4px;left:4px;margin:0;z-index:7;background:rgba(244,239,228,.88);border-radius:10px;padding:4px 10px;font-size:.72rem}
+  #tray{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);margin:0;z-index:7;background:rgba(244,239,228,.88);border-radius:12px;padding:4px 8px}
+  #towerInfo{position:fixed;bottom:60px;left:50%;transform:translateX(-50%);margin:0;z-index:7;background:rgba(244,239,228,.88);border-radius:8px;padding:0 8px;font-size:.72rem}
+}
+</style>
 </head>
 <body>
 <h1>VERDANT</h1>
@@ -80,8 +116,8 @@ body>.toolbar{align-items:center;justify-content:flex-start;width:100%} /* G2: h
 <div class="toolbar">
   <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#muteBtn .mute-tx{display:none}#muteBtn{min-width:44px}}</style>
   <button id="btnMenu">Maps</button>
-  <button id="btnStartWave">Start next wave (+bonus)</button>
-  <button id="btnPause">Pause (space)</button>
+  <button id="btnStartWave" title="Start next wave early (+bonus)" aria-label="Start next wave">▶ Wave</button>
+  <button id="btnPause" title="Pause (space)" aria-label="Pause">⏸</button>
   <span class="tb-right">
   <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
   <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
@@ -99,12 +135,14 @@ body>.toolbar{align-items:center;justify-content:flex-start;width:100%} /* G2: h
   <div id="hud"><span class="sun">☀ <span id="hSun">0</span></span><span class="lives">♥ <span id="hLives">10</span></span>
   <span id="hWave"></span><span id="hPhase" style="color:#7d7869;"></span></div>
   <div id="tray">
-    <button data-t="thorn">Thorn 40</button><button data-t="spore">Spore 70</button>
-    <button data-t="snare">Snare 45</button><button data-t="fern">Fern 30</button>
+    <button data-t="thorn" title="Thorn — fast single-target · 40 sun" aria-label="Thorn, cost 40 sun">🌵 40</button><button data-t="spore" title="Spore — splash damage · 70 sun" aria-label="Spore, cost 70 sun">🍄 70</button>
+    <button data-t="snare" title="Snare — slows enemies · 45 sun" aria-label="Snare, cost 45 sun">🕸️ 45</button><button data-t="fern" title="Fern — generates sun · 30 sun" aria-label="Fern, cost 30 sun">🌿 30</button>
   </div>
   <canvas id="cv" width="768" height="448"></canvas>
   <div id="towerInfo"></div>
-  <div id="rotate-hint">&#8635; rotate your phone for the full garden</div>
+  <div id="rotate-hint">&#8635; rotate your phone for the full garden
+    <button id="btnLandscape" type="button" title="Fullscreen landscape — bigger board">⛶ Bigger: landscape</button>
+  </div>
 </section>
 
 <div id="overlay" class="hidden"><div class="card">
@@ -555,7 +593,13 @@ function updateTray(){
   });
 }
 document.getElementById("btnStartWave").addEventListener("click",startNextWave);
-document.getElementById("btnPause").addEventListener("click",()=>{paused=!paused;document.getElementById("btnPause").textContent=paused?"Resume (space)":"Pause (space)";});
+document.getElementById("btnPause").addEventListener("click",()=>{paused=!paused;document.getElementById("btnPause").textContent=paused?"▶ Resume":"⏸";});
+document.getElementById("btnLandscape").addEventListener("click",async()=>{
+  try{
+    await document.documentElement.requestFullscreen();
+    if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape");
+  }catch(e){/* iOS Safari cannot lock orientation — stay portrait */}
+});
 document.addEventListener("keydown",e=>{
   if(e.key===" "){e.preventDefault();document.getElementById("btnPause").click();}
   if(e.key==="Enter")startNextWave();
@@ -601,7 +645,7 @@ document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syn
   const ov=document.getElementById("helpOv"),hbtn=document.getElementById("btnHelp"),hclose=document.getElementById("helpClose");
   const pb=document.getElementById("btnPause");
   let wasPaused=false;
-  function syncPauseBtn(){if(pb)pb.textContent=paused?"Resume (space)":"Pause (space)";}
+  function syncPauseBtn(){if(pb)pb.textContent=paused?"▶ Resume":"⏸";}
   function openHelp(){
     ov.classList.remove("hidden");
     if(G&&!G.over&&!paused){wasPaused=true;paused=true;syncPauseBtn();} // G2 freeze: waves/enemies/sun stop while help is open
