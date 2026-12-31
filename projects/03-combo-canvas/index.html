@@ -92,6 +92,8 @@ body>.toolbar{align-items:center;justify-content:flex-start;width:100%} /* G2: h
 h1{text-align:center;}
 #menu{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 12px;}
 #lvsel{margin:0 auto;}</style>
+<style>/* B1a chevron-only (round 13w): top-edge ˄ pill — turn-based/discrete, no pause */
+#tpChev{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:none;min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);cursor:pointer;align-items:center;justify-content:center;}</style>
 </head>
 <body>
 <h1>COMBO <span>CANVAS</span></h1>
@@ -106,6 +108,7 @@ h1{text-align:center;}
   <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
   </span>
 </div>
+<button id="tpChev" aria-label="Back to menu" title="Back to menu">&#710;</button>
 
 <section id="menu">
   <div id="lvsel"></div>
@@ -449,6 +452,8 @@ const SFX=(()=>{let ctxA=null,on=true;
 const screens={menu:document.getElementById("menu"),game:document.getElementById("game")}; // G2: helpsec screen replaced by the #helpOv overlay
 function show(n){for(const k in screens)screens[k].classList.toggle("hidden",k!==n);}
 document.getElementById("btnLevels").addEventListener("click",()=>{show("menu");buildMenu();});
+document.getElementById("tpChev").addEventListener("click",()=>document.getElementById("btnLevels").click());
+const _show03=show; show=function(n){_show03(n);document.getElementById("tpChev").style.display=n==="game"?"flex":"none";};
 document.getElementById("btnRestart").addEventListener("click",()=>{loadLevel(lvl);updateBar();});
 document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 document.getElementById("ovReplay").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");loadLevel(lvl);updateBar();});

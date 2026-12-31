@@ -179,6 +179,8 @@ text-align:center;font-size:.75rem;color:var(--dim);pointer-events:none;z-index:
 }
 /* rd3b: landscape full-bleed DEFERRED — same bare-canvas cascade risk as batch 3. */
 </style>
+<style>/* B1a chevron-only (round 13w): top-edge ˄ pill — turn-based/discrete, no pause */
+#tpChev{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:none;min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);cursor:pointer;align-items:center;justify-content:center;}</style>
 </head>
 <body>
 <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
@@ -186,6 +188,7 @@ text-align:center;font-size:.75rem;color:var(--dim);pointer-events:none;z-index:
 <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
 <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> on</span></button>
 </span>
+<button id="tpChev" aria-label="Back to menu" title="Back to menu">&#710;</button>
 <div class="wrap">
   <h1>Brain <span class="g">Lab</span></h1>
   <div class="sub">learn by doing — physics · math · science</div>
@@ -315,6 +318,8 @@ const lg=$("#lvGrade");if(lg&&CURTRACK)lg.textContent="Grade "+GRADE;
 refreshTitle();}
 function bitSay(t){const b=$("#say");b.textContent=t;b.classList.remove("say");void b.offsetWidth;b.classList.add("say");}
 function show(id){const ids=["title","levels","play","help"];for(const s of ids)$("#"+s).classList.toggle("hidden",s!==id);}
+$("#tpChev").addEventListener("click",()=>{if(!$("#ovCard").classList.contains("hidden"))return;playBack();});
+const _show36=show; show=function(id){_show36(id);$("#tpChev").style.display=id==="play"?"flex":"none";};
 /* ---------- inline-SVG concept icons (hand-written, ~0.2KB each) ---------- */
 const ICONS={
 arc:'<svg width="40" height="40" viewBox="0 0 24 24"><path d="M2 20Q9 3 22 9" fill="none" stroke="#ffd24d" stroke-width="1.6"/><circle cx="22" cy="9" r="2" fill="#39ff88"/><path d="M2 20h20" stroke="#7a7890" stroke-width="1.2"/></svg>',

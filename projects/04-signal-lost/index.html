@@ -101,6 +101,8 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 h1{text-align:center;}
 #menu{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 12px;}
 #menu .toolbar{justify-content:center;}</style>
+<style>/* B1a chevron-only (round 13w): top-edge ˄ pill — turn-based/discrete, no pause */
+#tpChev{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:none;min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);cursor:pointer;align-items:center;justify-content:center;}</style>
 </head>
 <body>
 <h1>Signal Lost</h1>
@@ -118,6 +120,7 @@ h1{text-align:center;}
   <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
   </span>
 </div>
+<button id="tpChev" aria-label="Back to menu" title="Back to menu">&#710;</button>
 
 <section id="menu">
   <div class="toolbar">
@@ -366,6 +369,8 @@ const SFX=(()=>{let ctx=null;
 const screens={menu:document.getElementById("menu"),game:document.getElementById("game")}; /* G2: helpsec removed — rules moved into the #helpCard overlay */
 function show(s){for(const key in screens)screens[key].classList.toggle("hidden",key!==s);refreshMenu();
   syncSoundUI("muteBtn",!SFX.isOn());}
+document.getElementById("tpChev").addEventListener("click",()=>document.getElementById("btnMenu").click());
+const _show04=show; show=function(s){_show04(s);document.getElementById("tpChev").style.display=s==="game"?"flex":"none";};
 function refreshMenu(){
   document.getElementById("bests").innerHTML="best probes: Cadet "+(bests[0]||"—")+" · Operator "+(bests[1]||"—")+" · Handler "+(bests[2]||"—")+" · daily streak "+streak.count;
 }

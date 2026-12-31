@@ -89,6 +89,8 @@ button{touch-action:manipulation}
 #helpCard .dim{color:var(--dim);font-size:.82rem;}
 #helpClose{align-self:center;margin-top:6px;min-width:150px;}
 </style>
+<style>/* B1a chevron-only (round 13w): top-edge ˄ pill — turn-based/discrete, no pause */
+#tpChev{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:none;min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);cursor:pointer;align-items:center;justify-content:center;}</style>
 </head>
 <body>
 <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
@@ -96,6 +98,7 @@ button{touch-action:manipulation}
 <button id="btnHelp" aria-label="How to play" title="How to play">&#10067;</button>
 <button id="muteBtn" class="mute" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 </span>
+<button id="tpChev" aria-label="Back to menu" title="Back to menu">&#710;</button>
 <div class="wrap">
   <h1>One-Button <span class="red">Dungeon</span></h1>
   <div class="tagline">one key. fourteen floors. no mercy.</div>
@@ -408,6 +411,8 @@ const SFX=(()=>{ let ctx=null,on=true; try{on=localStorage.getItem("obd_sound")!
 const $=s=>document.querySelector(s);
 const screens={title:$("#title"),run:$("#run"),end:$("#end"),help:$("#help")};
 function show(n){ for(const k in screens) screens[k].classList.toggle("hidden",k!==n); refreshMetaUI(); }
+$("#tpChev").addEventListener("click",()=>$("#btnHome2").click());
+const _show07=show; show=function(n){_show07(n);$("#tpChev").style.display=n==="run"?"flex":"none";};
 function showRun(){ if(run&&run.phase!=="dead"&&run.phase!=="won"){ show("run"); render(); } }
 function refreshMetaUI(){ syncSoundUI("muteBtn",!SFX.isOn());
   $("#metaRuns").textContent=meta.runs; $("#metaWins").textContent=meta.wins; $("#metaBest").textContent=meta.best; }

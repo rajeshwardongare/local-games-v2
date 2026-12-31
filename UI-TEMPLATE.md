@@ -57,7 +57,16 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     states "no freeze needed" — pause would freeze nothing.
   - **Chevron-only rollout batch 1 (round 13v): 15/16/19/25** — top-edge ˄ pill only,
     riding each game's `btnMenu` (15's stops the timer), `show()` wrapper syncs
-    visibility. First-try green on all four. Batch 2 (03/04/07/36) next.
+    visibility. First-try green on all four.
+  - **Chevron-only rollout batch 2 (round 13w): 03/04/07/36** — mixed families, each riding
+    its own mid-play exit (13v lesson), `show()` wrapper syncs to the play screen:
+    03 → `btnLevels` (levels hub), 04 → `btnMenu`, 07 → `btnHome2` (the run screen has no
+    exit button; `btnHome2` carries abandon-run semantics — `run=null` + resume-box offer,
+    runs auto-save via `afterAction`), 36 → `playBack()` (play → levels), **guarded to a
+    no-op while the level-complete `#ovCard` is up** — the overlay sits outside the
+    sections so a screen switch would not hide it (the Escape path is shaped the same).
+    03/04 have no `$` helper → `getElementById`. First-try green on all four (44×44).
+    Chevron-only rollout now covers every mapped game with a mid-play exit.
   - **Fourth application (06 Rhythm Cache, round 13o):** the loop is audio-clock driven
     (`currentNow()` = `AC.currentTime`), so pause = `AC.suspend()` / resume = `AC.resume()`
     plus the frame-gate flag; chevron rides `btnMenu` (best-save); the ⏸ handler also
