@@ -62,6 +62,10 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     gestures Android Chrome keeps the AudioContext `suspended`, so the clock freeze is
     not observable in-harness — flag/icon/gate/chevron sequence verified, audio path is
     standard suspend/resume.
+  - **Fifth application (08 Wire Golf, round 13p):** `paused` joins the frame gate beside
+    `helpOpen`; the ⏸ handler defers to the game-over overlay; the chevron rides
+    `btnLevels` (the mid-play menu-exit that rebuilds the level grid). Freeze verified by
+    counting `update()` calls across the pause window (monkey-patched in-eval only).
   - **B1b (pause-menu overlay: Resume / ❓ Help / Menu) applies uniformly next** — 37 has it,
     the rest of B1 gets the same component so pause reads identically everywhere.
 - **B2 — landing declutter + iconize** per game (move rules text into the help card),

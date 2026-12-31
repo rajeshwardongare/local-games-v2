@@ -88,6 +88,12 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 h1{text-align:center;}
 #menu{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 12px;}
 #lvsel{margin:0 auto;}</style>
+<style>/* B1a play-UI template (campaign P) — pause pill + top-edge chevron */
+#tpPause{min-width:44px;font-size:1.05rem;line-height:1;padding:6px 10px;display:none;}
+#tpChev{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:none;
+min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;
+background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);cursor:pointer;
+align-items:center;justify-content:center;}</style>
 </head>
 <body>
 <h1>WIRE GOLF</h1>
@@ -98,8 +104,10 @@ h1{text-align:center;}
   <button id="btnLevels">Levels</button>
   <button id="btnReset">Reset ball (R)</button>
   <span class="tb-right">
+  <button id="tpPause" type="button" aria-label="Pause" title="Pause">&#9208;</button>
   <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
   <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
+  <button id="tpChev" aria-label="Back to menu" title="Back to menu">&#710;</button>
   </span>
 </div>
 
@@ -450,6 +458,17 @@ document.getElementById("btnLevels").addEventListener("click",()=>{buildMenu();s
 document.getElementById("ovReplay").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");buildLevel(lvl);});
 document.getElementById("ovNext").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");buildLevel(Math.min(lvl+1,LEVELS.length-1));});
 document.getElementById("ovMenu").addEventListener("click",()=>{document.getElementById("overlay").classList.add("hidden");buildMenu();show("menu");});
+// B1a play-UI template (campaign P): pause pill + chevron ride btnLevels (menu rebuild) / frame gate
+let paused=false;
+document.getElementById("tpPause").addEventListener("click",()=>{
+ if(screens.game.classList.contains("hidden"))return;
+ if(!document.getElementById("overlay").classList.contains("hidden"))return; // game-over owns the screen
+ paused=!paused;document.getElementById("tpPause").textContent=paused?"▶":"⏸";});
+document.getElementById("tpChev").addEventListener("click",()=>document.getElementById("btnLevels").click());
+const _show08=show; show=function(n){_show08(n);const on=n==="game";
+ document.getElementById("tpPause").style.display=on?"inline-flex":"none";
+ document.getElementById("tpChev").style.display=on?"flex":"none";
+ if(!on){paused=false;document.getElementById("tpPause").textContent="⏸";}};
 document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syncSoundUI("muteBtn",!SFX.isOn());});
 // help overlay (campaign G2 — render-only; freezes the fixed-step verlet sim while open via helpOpen,
 // cancels an in-flight aim drag so releasing it can't spend a stroke behind the overlay, and a
@@ -471,7 +490,7 @@ document.getElementById("muteBtn").addEventListener("click",e=>{SFX.toggle();syn
 
 // ---------- loop ----------
 let helpOpen=false; // campaign G2 — sim/render freeze while the help overlay is open (fixed-step physics: no dt to spike on close)
-function frame(){ if(!screens.game.classList.contains("hidden")&&!helpOpen){update();render();} requestAnimationFrame(frame); }
+function frame(){ if(!screens.game.classList.contains("hidden")&&!helpOpen&&!paused){update();render();} requestAnimationFrame(frame); }
 buildLevel(0);buildMenu();frame();
 show("game");
 </script>
