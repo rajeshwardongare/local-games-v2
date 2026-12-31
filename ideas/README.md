@@ -55,6 +55,7 @@ A collection of game concepts designed to run **entirely in the browser, with no
 | 40 | [Word Garden](40-word-garden.md) | Kids learning · English (ages 5-10) | Medium |
 | 41 | [Math Meadow](41-math-meadow.md) | Calm math playground · manipulatives (ages 4-10) — **hidden**, not on launcher | Medium |
 | 42 | [Cube Tic Tac Toe](42-cube-tictactoe.md) | Strategy · 3D board (two players) | Medium |
+| 43 | [Orbit Dash](43-orbit-dash.md) | Arcade · one-tap hyper-casual orbit runner (near-miss bonus) | Small |
 
 *#26 Space Invaders was integrated from a standalone Python+Pygame experiment (2026-12-26); its design doc is retroactive — written after the build — and the folder was renamed to `projects/26-space-invaders/` to match the catalog.*
 

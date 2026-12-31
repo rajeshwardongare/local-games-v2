@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Mobile spec: viewport-fit=cover for notch devices; pinch-zoom stays enabled per house style -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="audio-session-activation" content="playback">
+<title>Orbit Dash</title>
+<style>
+  :root{--bg:#04050d;--ink:#e2e9ff;--cy:#54e0ff;--vi:#9a7dff;--hot:#ff5d73;--line:#1c2240;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  /* Mobile spec: full dynamic viewport, no overscroll, no rubber-banding */
+  html,body{height:100%;}
+  html{height:100dvh;}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:100vh;min-height:100dvh;
+    overflow:hidden;overscroll-behavior:none;
+    /* Mobile spec: safe-area padding on every edge */
+    padding:10px;
+    padding-top:max(10px,env(safe-area-inset-top));
+    padding-bottom:max(10px,env(safe-area-inset-bottom));
+    padding-left:max(10px,env(safe-area-inset-left));
+    padding-right:max(10px,env(safe-area-inset-right));
+    /* Mobile spec: no text selection / callouts */
+    -webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;
+  }
+  h1{font-size:1.35rem;font-weight:900;letter-spacing:.18em;color:var(--cy);
+     text-shadow:0 0 18px rgba(84,224,255,.45);max-width:96vw;text-align:center;}
+  .sub{color:#6d78a0;font-size:.78rem;margin:2px 0 8px;max-width:96vw;text-align:center;}
+  .hidden{display:none !important;}
+  /* Mobile spec: 48px minimum touch targets */
+  button{min-height:48px;min-width:48px;font-family:inherit;background:#0d1226;border:1px solid var(--line);
+    border-radius:12px;padding:10px 16px;font-weight:700;font-size:.9rem;cursor:pointer;color:var(--ink);
+    touch-action:manipulation;}
+  button:hover{border-color:var(--cy);}
+  button:active{transform:scale(.95);transition:transform .05s ease;}
+  /* Mobile spec: toolbar sits in the lower thumb-friendly zone */
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;
+    margin-top:8px;max-width:96vw;width:100%;}
+  .home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;
+    text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;
+    min-height:48px;font-size:1.05rem;font-weight:700;line-height:1;}
+  .home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}
+  @media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}
+    #muteBtn .mute-tx{display:none}#muteBtn{min-width:48px}}
+  .tb-right{display:inline-flex;gap:8px;align-items:center;margin-left:auto;}
+  #hud{display:flex;gap:14px;font-weight:700;font-size:.9rem;margin-bottom:6px;flex-wrap:wrap;
+    justify-content:center;font-variant-numeric:tabular-nums;}
+  #hud .combo{color:var(--vi);}
+  /* Canvas: CSS-scaled only; intrinsic size fixed, DPR handled in JS */
+  canvas{border-radius:12px;border:1px solid var(--line);background:#02030a;touch-action:none;
+    width:min(96vw,440px);height:auto;box-shadow:0 0 34px rgba(84,224,255,.10);}
+  .overlay{position:fixed;inset:0;background:rgba(4,5,13,.93);display:flex;align-items:center;
+    justify-content:center;z-index:6;padding:16px;overflow:auto;
+    padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));}
+  .card{background:#0d1226;border:1px solid var(--line);border-radius:14px;padding:24px 28px;
+    text-align:center;max-width:92vw;}
+  .card .big{font-weight:900;font-size:1.25rem;color:var(--cy);letter-spacing:.1em;}
+  .card .dim{color:#6d78a0;font-size:.85rem;margin-top:8px;line-height:1.5;}
+  .card .row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap;}
+  /* Mobile spec: landscape-on-small-screen guard overlay */
+  #rotOv{z-index:9;}
+  #rotOv .card{border-color:var(--vi);}
+  footer{margin-top:auto;padding-top:6px;font-size:.7rem;color:#485070;}
+  @media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;}}
+</style>
+</head>
+<!-- Mobile spec: context menu disabled -->
+<body oncontextmenu="return false">
+<h1>ORBIT DASH</h1>
+<div class="sub">tap to hop tracks · reverse when clear · chain the combo · skim spikes for bonus</div>
+
+<div id="hud">
+  <span>score <span id="hScore">0</span></span>
+  <span class="combo">combo <span id="hCombo">×1</span></span>
+  <span>best <span id="hBest">0</span></span>
+</div>
+
+<canvas id="cv" width="440" height="640" aria-label="Orbit Dash play field"></canvas>
+
+<div class="toolbar">
+  <a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a>
+  <span class="tb-right">
+  <button id="muteBtn" aria-label="Toggle sound"><span class="mute-ic">♪</span> <span class="mute-tx">on</span></button>
+  </span>
+</div>
+
+<div id="startOv" class="overlay">
+  <div class="card">
+    <div class="big">ORBIT DASH</div>
+    <div class="dim">A glowing core orbits the ring.<br><b>Tap anywhere</b> to hop tracks for shards —<br>or reverse direction when the way is clear.<br>Dodge the spikes. Skim them for bonus.</div>
+    <div class="row"><button id="btnStart" type="button">Start run</button></div>
+    <div class="dim">best: <span id="sBest">0</span></div>
+  </div>
+</div>
+
+<div id="overOv" class="overlay hidden">
+  <div class="card">
+    <div class="big" id="ovTitle">RUN OVER</div>
+    <div class="dim" id="ovInfo"></div>
+    <div class="row"><button id="ovAgain" type="button">Run again</button></div>
+  </div>
+</div>
+
+<!-- Mobile spec: rotate-back-to-portrait overlay -->
+<div id="rotOv" class="overlay hidden">
+  <div class="card">
+    <div class="big">ROTATE YOUR PHONE</div>
+    <div class="dim">Orbit Dash is played in portrait.<br>Please rotate back to portrait mode.</div>
+  </div>
+</div>
+
+<!-- Mobile spec: auto-pause overlay (app switch / phone call) -->
+<div id="pauseOv" class="overlay hidden">
+  <div class="card">
+    <div class="big">PAUSED</div>
+    <div class="dim">Game paused while you were away.</div>
+    <div class="row"><button id="btnResume" type="button">Resume</button></div>
+  </div>
+</div>
+
+<footer>Orbit Dash — one file, zero network, no assets.</footer>
+
+<script>
+"use strict";
+// ---------- storage (guarded — an unguarded read at load kills the whole script) ----------
+function loadNum(key,dflt){try{const v=+(localStorage.getItem(key));return Number.isFinite(v)?v:dflt;}catch(e){return dflt;}}
+let best=loadNum("od_best",0);
+let soundOn=(function(){try{return localStorage.getItem("od_sound")!=="off";}catch(e){return true;}})();
+
+// ---------- canvas: DPR-crisp, CSS-scaled, DPR capped at 2 (mobile GPU thermals) ----------
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+const W=440,H=640; // intrinsic design size (portrait)
+function fitDPR(){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+fitDPR();
+// visualViewport resize (fires on mobile keyboard/chrome changes) with window.resize fallback
+if(window.visualViewport){window.visualViewport.addEventListener("resize",fitDPR);}
+addEventListener("resize",fitDPR);
+addEventListener("orientationchange",fitDPR);
+
+// ---------- geometry ----------
+const CX=W/2,CY=H/2+14;
+const RI=92,RO=168;          // inner / outer track radii
+const CORE_R=11;             // core visual radius
+const TAU=Math.PI*2;
+// Forgiving hitboxes — 75% of visual size
+const HIT_SHARD=9*0.75, HIT_SPIKE=13*0.75;
+
+// ---------- state ----------
+let G=null,running=false,paused=false;
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+
+function newRun(){
+  G={
+    ang:-Math.PI/2,          // start at top of ring
+    dir:1,                   // +1 clockwise, -1 counter
+    track:"outer",           // current track
+    hopT:0,hopFrom:RO,hopTo:RO, // track-hop tween
+    speed:1.5,               // rad/s base angular speed
+    elapsed:0,
+    score:0,combo:1,comboT:0,
+    spikes:[],shards:[],particles:[],trail:[],floats:[],
+    spawnT:1.2,shardT:0.8,
+    shakeT:0,hitStopT:0,dead:false,deadAt:0,
+    pulseT:0
+  };
+  // seed a few spikes away from the core's start
+  for(let i=0;i<4;i++)addSpike(Math.PI*0.5+i*(TAU/4)+(Math.random()-0.5)*0.6,Math.random()<0.5?"inner":"outer");
+  running=true;paused=false;
+}
+function addSpike(ang,track){G.spikes.push({ang:ang%TAU,track:track,r:13,missed:false});}
+function addShard(ang,track){G.shards.push({ang:ang%TAU,track:track,r:9,got:false});}
+
+// ---------- procedural audio (unlocked on first gesture — iOS rule) ----------
+const SFX=(function(){let ac=null;
+  function ctxA(){if(!soundOn)return null;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();return ac;}catch(e){return null;}}
+  function tone(f,d,ty,v,slideTo){const a=ctxA();if(!a)return;try{
+    const t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+    o.type=ty||"sine";o.frequency.setValueAtTime(f,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);
+    g.gain.setValueAtTime(v||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g).connect(a.destination);o.start(t);o.stop(t+d);}catch(e){}}
+  const PENT=[0,2,4,7,9,12,14,16]; // pentatonic ladder steps (semitones)
+  return{
+    unlock(){ctxA();},
+    shard(combo){const step=PENT[Math.min(PENT.length-1,combo-1)];tone(440*Math.pow(2,step/12),.14,"sine",.06);},
+    hop(){tone(300,.08,"sine",.04,420);},
+    reverse(){tone(220,.08,"sine",.04,160);},
+    near(){tone(660,.1,"triangle",.05,880);},
+    over(){tone(180,.5,"sawtooth",.09,40);tone(90,.6,"triangle",.10,30);},
+    toggle(){soundOn=!soundOn;try{localStorage.setItem("od_sound",soundOn?"on":"off");}catch(e){}return soundOn;}
+  };
+})();
+function syncSoundUI(){const b=document.getElementById("muteBtn");if(!b)return;
+  b.querySelector(".mute-ic").textContent=soundOn?"♪":"🔇";
+  b.querySelector(".mute-tx").textContent=soundOn?"on":"off";}
+document.getElementById("muteBtn").addEventListener("click",()=>{SFX.toggle();syncSoundUI();});
+
+// Subtle haptics on collisions where supported (Android Chrome)
+function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
+
+// ---------- input: one tap does it all (pointerdown — no 300ms delay, no double-fire) ----------
+function tap(e){
+  if(e&&e.target&&(e.target.tagName==="BUTTON"||e.target.tagName==="A"))return; // never swallow UI clicks
+  SFX.unlock();
+  if(!running||paused||!G||G.dead)return;
+  // context routing: hop if a shard is baiting the other track nearby, else reverse
+  const otherTrack=G.track==="outer"?"inner":"outer";
+  const bait=G.shards.some(s=>!s.got&&s.track===otherTrack&&angDist(s.ang,G.ang)<0.5);
+  if(bait&&G.hopT<=0){
+    G.hopFrom=trackR(G.track);G.hopTo=trackR(otherTrack);G.hopT=0.12;G.track=otherTrack;SFX.hop();G.pulseT=0.25;
+  }else{
+    G.dir*=-1;SFX.reverse();
+  }
+}
+function trackR(t){return t==="inner"?RI:RO;}
+function angDist(a,b){let d=Math.abs(a-b)%TAU;return d>Math.PI?TAU-d:d;}
+cv.addEventListener("pointerdown",e=>{e.preventDefault();tap(e);});
+document.addEventListener("keydown",e=>{
+  if(e.key===" "||e.key==="Enter"){
+    if(!document.getElementById("startOv").classList.contains("hidden")){startRun();e.preventDefault();return;}
+    if(!document.getElementById("overOv").classList.contains("hidden")){startRun();e.preventDefault();return;}
+    if(paused){resumeGame();e.preventDefault();return;}
+    tap(e);e.preventDefault();
+  }
+});
+
+// ---------- spawning ----------
+function spawnSpike(){
+  // keep spikes away from the core so taps always have a fair read
+  for(let tries=0;tries<8;tries++){
+    const ang=Math.random()*TAU;
+    if(angDist(ang,G.ang)<0.9)continue;
+    addSpike(ang,Math.random()<0.5?"inner":"outer");
+    return;
+  }
+}
+function spawnShards(){
+  const r=Math.random();
+  const base=Math.random()*TAU;
+  const track=Math.random()<0.5?"inner":"outer";
+  if(r<0.5){addShard(base,track);}                       // single
+  else if(r<0.8){                                          // arc along one track
+    for(let i=0;i<3;i++)addShard(base+i*0.28,track);
+  }else{                                                   // cross-track zigzag
+    for(let i=0;i<3;i++)addShard(base+i*0.26,i%2?"inner":"outer");
+  }
+}
+
+// ---------- update ----------
+function update(dt){
+  if(!G||G.dead)return;
+  if(G.hitStopT>0){G.hitStopT-=dt;return;} // freeze frame on collision
+  G.elapsed+=dt;
+  // escalation: speed + spike field rotation ramp, capped
+  G.speed=Math.min(3.4,1.5+G.elapsed*0.03);
+  const fieldRot=0.12+Math.min(0.5,G.elapsed*0.006);
+  // core motion
+  G.ang=(G.ang+G.dir*G.speed*dt)%TAU;
+  if(G.ang<0)G.ang+=TAU;
+  if(G.hopT>0)G.hopT=Math.max(0,G.hopT-dt);
+  // trail (decorative)
+  if(!RM){const pr=coreRadius();const px=CX+Math.cos(G.ang)*pr,py=CY+Math.sin(G.ang)*pr;
+    G.trail.push({x:px,y:py,a:1});if(G.trail.length>26)G.trail.shift();
+    for(const t of G.trail)t.a-=dt*2.2;}
+  // spikes ride the field rotation
+  for(const s of G.spikes)s.ang=(s.ang+fieldRot*dt*(s.track==="inner"?1:-1))%TAU;
+  // combo decay
+  if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=1;}
+  // spawn cadence
+  G.spawnT-=dt;if(G.spawnT<=0){spawnSpike();G.spawnT=Math.max(0.9,2.4-G.elapsed*0.02);}
+  G.shardT-=dt;if(G.shardT<=0){spawnShards();G.shardT=Math.max(1.1,2.2-G.elapsed*0.015);}
+  // collisions — shards (forgiving 75% hitbox)
+  const pr=coreRadius();
+  for(const s of G.shards){
+    if(s.got)continue;
+    if(s.track!==G.track)continue;
+    if(Math.abs(trackR(s.track)-pr)<16&&angDist(s.ang,G.ang)<(CORE_R+HIT_SHARD)/pr){
+      s.got=true;G.combo=Math.min(8,G.combo+1);G.comboT=2.5;
+      const pts=10*G.combo;G.score+=pts;
+      SFX.shard(G.combo);burst(CX+Math.cos(s.ang)*trackR(s.track),CY+Math.sin(s.ang)*trackR(s.track),"#54e0ff");
+    }
+  }
+  G.shards=G.shards.filter(s=>!s.got);
+  // collisions — spikes + near-miss bonus (risk-reward scoring)
+  const hitWin=(CORE_R+HIT_SPIKE)/pr;
+  const nearWin=hitWin+0.10; // angular near-miss window just outside the hitbox
+  for(const s of G.spikes){
+    if(s.track!==G.track)continue;
+    const d=angDist(s.ang,G.ang);
+    if(Math.abs(trackR(s.track)-pr)<15&&d<hitWin){
+      return die();
+    }
+    // near-miss: spike just passed on your track without hitting
+    if(!s.missed&&d<nearWin&&d>=hitWin){
+      s.missed=true;
+      const pts=5*G.combo;G.score+=pts;
+      SFX.near();
+      G.floats.push({x:CX+Math.cos(G.ang)*pr,y:CY+Math.sin(G.ang)*pr,txt:"NEAR MISS +"+pts,a:1});
+    }
+  }
+  // floating score texts
+  for(const f of G.floats){f.y-=30*dt;f.a-=dt*1.4;}
+  G.floats=G.floats.filter(f=>f.a>0);
+  // particles
+  for(const p of G.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=140*dt;p.a-=dt*1.8;}
+  G.particles=G.particles.filter(p=>p.a>0);
+  if(G.shakeT>0)G.shakeT-=dt;
+  if(G.pulseT>0)G.pulseT-=dt;
+}
+function coreRadius(){
+  if(G.hopT>0){const t=1-G.hopT/0.12;return G.hopFrom+(G.hopTo-G.hopFrom)*t;}
+  return trackR(G.track);
+}
+function burst(x,y,col){
+  if(RM)return;
+  for(let i=0;i<14;i++){const a=Math.random()*TAU,v=60+Math.random()*140;
+    G.particles.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,a:1,col:col});}
+}
+function die(){
+  G.dead=true;G.deadAt=performance.now();
+  G.shakeT=0.3;G.hitStopT=0.06; // 60ms hit-stop
+  SFX.over();buzz(15);          // haptic on collision
+  if(G.score>best){best=G.score;try{localStorage.setItem("od_best",best);}catch(e){}}
+  setTimeout(()=>{
+    document.getElementById("ovInfo").textContent="score "+G.score+" · best "+best+(G.score>=best&&G.score>0?" · NEW BEST!":"");
+    document.getElementById("overOv").classList.remove("hidden");
+  },RM?150:650);
+}
+
+// ---------- render ----------
+function render(t){
+  ctx.clearRect(0,0,W,H);
+  // backdrop gradient + vignette
+  const bg=ctx.createRadialGradient(CX,CY,40,CX,CY,H*0.72);
+  bg.addColorStop(0,"#0a0d20");bg.addColorStop(1,"#02030a");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  ctx.save();
+  if(G&&G.shakeT>0&&!RM){const s=G.shakeT*14;ctx.translate((Math.random()-0.5)*s,(Math.random()-0.5)*s);}
+  // ring tracks
+  ctx.lineWidth=2;
+  ctx.strokeStyle="rgba(84,224,255,.28)";ctx.beginPath();ctx.arc(CX,CY,RI,0,TAU);ctx.stroke();
+  ctx.strokeStyle="rgba(154,125,255,.30)";ctx.beginPath();ctx.arc(CX,CY,RO,0,TAU);ctx.stroke();
+  // hop pulse
+  if(G&&G.pulseT>0){ctx.strokeStyle="rgba(84,224,255,"+(G.pulseT*1.6).toFixed(3)+")";
+    ctx.beginPath();ctx.arc(CX,CY,trackR(G.track),0,TAU);ctx.stroke();}
+  // center core glow
+  const cg=ctx.createRadialGradient(CX,CY,2,CX,CY,34);
+  cg.addColorStop(0,"rgba(154,125,255,.5)");cg.addColorStop(1,"rgba(154,125,255,0)");
+  ctx.fillStyle=cg;ctx.beginPath();ctx.arc(CX,CY,34,0,TAU);ctx.fill();
+  if(!G){ctx.restore();return;}
+  // shards (diamonds with halo)
+  for(const s of G.shards){
+    const r=trackR(s.track),x=CX+Math.cos(s.ang)*r,y=CY+Math.sin(s.ang)*r;
+    const halo=ctx.createRadialGradient(x,y,1,x,y,16);
+    halo.addColorStop(0,"rgba(84,224,255,.5)");halo.addColorStop(1,"rgba(84,224,255,0)");
+    ctx.fillStyle=halo;ctx.beginPath();ctx.arc(x,y,16,0,TAU);ctx.fill();
+    ctx.save();ctx.translate(x,y);ctx.rotate(s.ang+t*0.002);
+    ctx.fillStyle="#8feaff";ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(6,0);ctx.lineTo(0,8);ctx.lineTo(-6,0);ctx.closePath();ctx.fill();
+    ctx.restore();
+  }
+  // spikes (triangles pointing inward/outward)
+  for(const s of G.spikes){
+    const r=trackR(s.track),x=CX+Math.cos(s.ang)*r,y=CY+Math.sin(s.ang)*r;
+    const out=s.track==="outer"?1:-1;
+    ctx.save();ctx.translate(x,y);ctx.rotate(s.ang+(out>0?Math.PI/2:-Math.PI/2));
+    ctx.fillStyle="#ff5d73";ctx.shadowColor="rgba(255,93,115,.7)";ctx.shadowBlur=8;
+    ctx.beginPath();ctx.moveTo(0,-12*out);ctx.lineTo(9,8*out);ctx.lineTo(-9,8*out);ctx.closePath();ctx.fill();
+    ctx.restore();
+  }
+  // trail
+  if(!RM){for(const p of G.trail){if(p.a<=0)continue;
+    ctx.fillStyle="rgba(84,224,255,"+(p.a*0.35).toFixed(3)+")";
+    ctx.beginPath();ctx.arc(p.x,p.y,5*p.a,0,TAU);ctx.fill();}}
+  // player core
+  const pr=coreRadius(),px=CX+Math.cos(G.ang)*pr,py=CY+Math.sin(G.ang)*pr;
+  const pg=ctx.createRadialGradient(px,py,1,px,py,26);
+  pg.addColorStop(0,"rgba(150,242,255,.85)");pg.addColorStop(1,"rgba(150,242,255,0)");
+  ctx.fillStyle=pg;ctx.beginPath();ctx.arc(px,py,26,0,TAU);ctx.fill();
+  ctx.fillStyle=G.dead?"#ff5d73":"#eaffff";
+  ctx.beginPath();ctx.arc(px,py,CORE_R,0,TAU);ctx.fill();
+  // particles
+  for(const p of G.particles){if(p.a<=0)continue;
+    ctx.fillStyle=p.col;ctx.globalAlpha=Math.max(0,p.a);
+    ctx.beginPath();ctx.arc(p.x,p.y,2.4,0,TAU);ctx.fill();ctx.globalAlpha=1;}
+  // floating near-miss texts
+  ctx.font="700 13px system-ui,sans-serif";ctx.textAlign="center";
+  for(const f of G.floats){if(f.a<=0)continue;
+    ctx.fillStyle="rgba(255,214,120,"+Math.max(0,f.a).toFixed(3)+")";
+    ctx.fillText(f.txt,f.x,f.y);}
+  ctx.restore();
+  // vignette
+  const vg=ctx.createRadialGradient(CX,CY,H*0.34,CX,CY,H*0.72);
+  vg.addColorStop(0,"rgba(0,0,6,0)");vg.addColorStop(1,"rgba(0,0,6,.5)");
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+}
+
+// ---------- HUD + loop ----------
+const hScore=document.getElementById("hScore"),hCombo=document.getElementById("hCombo"),hBest=document.getElementById("hBest");
+function syncHud(){
+  hScore.textContent=G?G.score:0;
+  hCombo.textContent="×"+(G?G.combo:1);
+  hBest.textContent=best;
+}
+let prev=performance.now();
+function frame(now){
+  // clamped dt — backgrounding the app never breaks physics
+  const dt=Math.min(0.05,(now-prev)/1000);prev=now;
+  if(running&&!paused)update(dt);
+  render(now);
+  syncHud();
+  requestAnimationFrame(frame);
+}
+
+// ---------- lifecycle — auto-pause on visibility change ----------
+function pauseGame(){
+  if(!running||!G||G.dead||paused)return;
+  paused=true;
+  document.getElementById("pauseOv").classList.remove("hidden");
+}
+function resumeGame(){
+  paused=false;prev=performance.now(); // reset clock so no dt spike
+  document.getElementById("pauseOv").classList.add("hidden");
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame();});
+addEventListener("pagehide",pauseGame); // iOS Safari backgrounding
+document.getElementById("btnResume").addEventListener("click",resumeGame);
+
+// ---------- orientation guard — landscape on a small screen ----------
+function checkOrient(){
+  const small=Math.min(screen.width,screen.height)<=480||Math.min(innerWidth,innerHeight)<=480;
+  const land=innerWidth>innerHeight;
+  const bad=small&&land;
+  document.getElementById("rotOv").classList.toggle("hidden",!bad);
+  if(bad)pauseGame();
+}
+addEventListener("resize",checkOrient);
+addEventListener("orientationchange",checkOrient);
+
+// ---------- screens ----------
+function startRun(){
+  document.getElementById("startOv").classList.add("hidden");
+  document.getElementById("overOv").classList.add("hidden");
+  document.getElementById("pauseOv").classList.add("hidden");
+  SFX.unlock();
+  newRun();
+  prev=performance.now();
+}
+document.getElementById("btnStart").addEventListener("click",startRun);
+document.getElementById("ovAgain").addEventListener("click",startRun); // zero-latency restart
+document.getElementById("startOv").addEventListener("pointerdown",e=>{if(e.target.tagName!=="BUTTON")startRun();});
+
+document.getElementById("sBest").textContent=best;
+syncSoundUI();
+syncHud();
+checkOrient();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
