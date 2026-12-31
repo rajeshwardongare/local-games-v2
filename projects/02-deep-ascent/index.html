@@ -360,7 +360,7 @@ function genWorld(){
   }
   G.grid=g;G.exitRow=4;
 }
-const tileAt=(c,r)=>(c<0||c>=COLS||r<0||r>=ROWS)?T_HARD:G.grid[r*COLS+c];
+const tileAt=(c,r)=>(c<0||c>=COLS||r<0||r>=ROWS||!G.grid)?T_HARD:G.grid[r*COLS+c];
 const setTile=(c,r,v)=>{if(c>=0&&c<COLS&&r>=0&&r<ROWS)G.grid[r*COLS+c]=v};
 const solid=t=>t!==T_EMPTY&&t!==T_LAVA&&t!==T_SPIKE&&t!==T_EXIT;
 
