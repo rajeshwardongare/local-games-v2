@@ -71,6 +71,13 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     (centered only — its entry is the level-select row, no playRow). 17+25 screenshots
     verified on OP5. Remaining landings (03/04/06/07/08/36 + rest) are different
     structural families — later batches.
+  - **Rollout batch 2 (round 13h):** 06 Rhythm Cache — `#playRow` ▶ Run (new song)
+    playbtn with Daily run centered below, howto already centered, body-level `h1`
+    centered; screenshot-verified. 03 Combo Canvas + 08 Wire Golf — level-select
+    family with the name at body level: `h1{text-align:center}` + centered `#menu`
+    column + `#lvsel` auto margins. Note: 03 is game-first (its landing menu is the
+    levels overlay behind the Levels button); the CSS centers the overlay + name,
+    hide mechanisms unaffected (verified in shot: no double-render).
 - **B3 — full-bleed portrait pass** where the portrait stack clips the board.
 - **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
   all — separate open design question, see REAL-DEVICE-TESTING.md item 10).

@@ -83,6 +83,11 @@ body>.toolbar{justify-content:flex-start;align-items:center;width:100%;} /* top 
   body>.toolbar{position:fixed;top:4px;right:4px;margin:0;width:auto;max-width:60vw;z-index:7;background:rgba(16,16,20,.88);border-radius:12px;padding:2px 6px}
 }
 </style>
+<style>/* B2 landing template (campaign P, ref 01 Neon Drift) — centered name + ▶ play + sequenced steps */
+h1{text-align:center;}
+#menu{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 12px;}
+#playRow{display:flex;justify-content:center;margin:10px 0 4px;}
+.playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}</style>
 </head>
 <body>
 <h1>RHYTHM CACHE</h1>
@@ -98,9 +103,8 @@ body>.toolbar{justify-content:flex-start;align-items:center;width:100%;} /* top 
 </div>
 
 <section id="menu">
-  <div class="toolbar">
-    <button id="btnPlay">Run (new song)</button><button id="btnDaily">Daily run</button>
-  </div>
+  <div id="playRow"><button id="btnPlay" class="playbtn">&#9654;&nbsp; Run (new song)</button></div>
+  <div class="toolbar"><button id="btnDaily">Daily run</button></div>
   <div class="howto">
     <p>Tap <b>&#10067; How to play</b> in the top bar for controls &amp; scoring.</p>
     <p class="sub" style="margin-top:6px;">best score: <span id="mBest">0</span></p>
