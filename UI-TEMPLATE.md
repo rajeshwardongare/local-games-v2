@@ -71,6 +71,10 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     (state reset + menu). Freeze verified via the `last` timestamp.
   - **B1b (pause-menu overlay: Resume / ❓ Help / Menu) applies uniformly next** — 37 has it,
     the rest of B1 gets the same component so pause reads identically everywhere.
+  - **B1b batch 2a (round 13t): 21 + 20 + 17** — same component, first-try green on all
+    three (pause → overlay → help-over-pause → resume → menu-reset; Resume 180×44 — the
+    round-13r 97px nit did not reproduce here). Batch 2b remains: 13 (has its own pause
+    overlay — fold ❓ Help into it or replace), 06, 08.
   - **B1b batch 1 (round 13r): 24 + 18.** Component: `#pzOv` fixed overlay (z 1100, above
     the chevron) + `#pzCard` column of ≥44px buttons; ⏸ now pauses AND opens it; Resume
     unpauses+closes; ❓ opens the game's help over the pause (its close leaves pzOv up);
