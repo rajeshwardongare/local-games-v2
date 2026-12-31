@@ -58,6 +58,15 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #helpClose{align-self:center;margin-top:6px;min-width:150px;min-height:44px;background:#1a1a2c;border:1px solid #2a2a44;color:#e8e6f0;font-size:15px;font-weight:700;padding:10px 22px;border-radius:10px;cursor:pointer;font-family:inherit}
 #helpClose:hover{border-color:#ffd24d;color:#ffd24d}
 </style>
+<style data-mob-land="1">/* 2026-12-31: Verdant-style mobile layout pass, batch 5 (render-only CSS): portrait phones dock the
+   home (top-left) + mute (bottom-right) pills into a row above the board instead of floating them
+   over the canvas corners (round-3b dock pattern, 31 precedent; DOM order puts both before canvas). */
+@media(pointer:coarse) and (orientation:portrait){
+  #home-btn,#mute-btn{position:static;margin:4px 6px 0;display:inline-flex;align-items:center;}
+  #btnHelp{position:static;margin:4px 6px 0;} /* flows below the board (DOM order) — off the canvas corner */
+}
+/* rd3b: landscape full-bleed DEFERRED — same bare-canvas cascade risk as batch 3. */
+</style>
 </head>
 <body>
 <div id="wrap">
