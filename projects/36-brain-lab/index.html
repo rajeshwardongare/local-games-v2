@@ -167,6 +167,18 @@ text-align:center;font-size:.75rem;color:var(--dim);pointer-events:none;z-index:
 #helpClose{align-self:center;margin-top:6px;min-width:150px;}
 @media(max-width:520px){h1{margin-top:44px}} /* G2: keep the title clear of the fixed home + ❓/♪ pill rows (bottom edge ~54px) on narrow phones */
 </style>
+<style data-mob-land="1">/* 2026-12-31: Verdant-style mobile layout pass, batch 6 (render-only CSS): portrait play-state
+   chrome hiding — page h1/.sub/footer retire once the title screen is hidden so the lab track
+   owns the screen; the fixed home + ❓/♪ top-bar pills stay (house G1/G2 pattern). */
+@media(max-width:480px){
+  body:has(#title.hidden) h1,body:has(#title.hidden) .sub{display:none}
+  body:has(#title.hidden) footer{display:none}
+  /* the fixed home + ❓/♪ pill rows (bottom edge ~54px) need clearance once the h1 is gone —
+     pad the wrap so sub-screen cards start below them */
+  body:has(#title.hidden) .wrap{padding-top:64px}
+}
+/* rd3b: landscape full-bleed DEFERRED — same bare-canvas cascade risk as batch 3. */
+</style>
 </head>
 <body>
 <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>
