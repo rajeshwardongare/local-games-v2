@@ -49,6 +49,10 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     `curScreen!=="sPlay"` gate in `frame()` (the fall-sim is the only real-time segment);
     the ⏸ pill toggles ⏸/▶, the chevron rides `show("sMenu")`, and the `show()` wrapper
     resets pause on menu return. CDP-verified incl. synthetic-sim freeze/resume.
+  - **Third application (24 Sky Hop, round 13e):** pause rides the existing
+    `state!=="play"` frame gate (the `helpOpen` freeze-gate precedent). Lesson: the
+    chevron must ride the game's own menu-exit handler, not raw `show()` — 24's
+    `btnMenu` carries the mid-run best-save, so `tpChev` dispatches `btnMenu.click()`.
   - **Turn-based games get chevron-only** (no pause pill): 15 Bog Lights' own help hook
     states "no freeze needed" — pause would freeze nothing.
   - **B1b (pause-menu overlay: Resume / ❓ Help / Menu) applies uniformly next** — 37 has it,
