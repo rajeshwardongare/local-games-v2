@@ -70,6 +70,18 @@
   footer{margin-top:auto;padding-top:6px;font-size:.7rem;color:#485070;}
   @media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;}}
 </style>
+<style data-mob-land="1">/* 2026-12-31: Verdant-style mobile layout pass (render-only CSS): landscape full-bleed portrait-aspect board; hud/toolbar as floating pills */
+@media(max-width:480px){
+  body.playing h1{display:none}
+}
+@media(max-height:480px) and (orientation:landscape){
+  body{padding:0;position:relative}
+  h1,.sub,footer{display:none}
+  body.playing canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100vh - 12px)*0.6875))}
+  #hud{position:fixed;top:4px;left:4px;margin:0;z-index:7;background:rgba(4,5,13,.72);color:var(--ink);border-radius:10px;padding:4px 10px;font-size:.72rem}
+  .toolbar{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);margin:0;z-index:7;background:rgba(4,5,13,.72);border-radius:12px;padding:2px 8px}
+}
+</style>
 </head>
 <!-- Mobile spec: context menu disabled -->
 <body oncontextmenu="return false">

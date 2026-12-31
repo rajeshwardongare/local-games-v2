@@ -70,6 +70,20 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #helpCard .dim{color:#5a7186;font-size:.8rem;}
 #helpClose{align-self:center;margin-top:6px;min-width:150px;}
 </style>
+<style data-mob-land="1">/* 2026-12-31: Verdant-style mobile layout pass (render-only CSS): portrait play hides title+footer; landscape full-bleed board with floating pills */
+@media(max-width:480px){
+  body:has(#game:not(.hidden)) h1,body:has(#game:not(.hidden)) .sub{display:none}
+  footer{display:none}
+}
+@media(max-height:480px) and (orientation:landscape){
+  body{padding:0;position:relative}
+  h1,.sub,#hint,footer{display:none}
+  #game{position:absolute;inset:0;display:block}
+  canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100vh - 12px)*1.667))}
+  #bar{position:fixed;top:4px;left:4px;margin:0;z-index:7;background:rgba(238,243,248,.88);border-radius:10px;padding:4px 10px;font-size:.72rem}
+  body>.toolbar{position:fixed;top:4px;right:4px;margin:0;width:auto;max-width:62vw;z-index:7;background:rgba(238,243,248,.88);border-radius:12px;padding:2px 6px}
+}
+</style>
 </head>
 <body>
 <h1>WIRE GOLF</h1>

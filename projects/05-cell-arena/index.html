@@ -69,6 +69,24 @@ body>.toolbar{align-items:center;justify-content:flex-start;width:100%} /* G2: h
 #helpClose{align-self:center;margin-top:6px;min-width:150px}
 #menu .dim{color:#7b7565;font-size:.85rem;text-align:center;margin-top:6px}
 </style>
+<style data-mob-land="1">/* 2026-12-31: Verdant-style mobile layout pass (render-only CSS): portrait tray pinned bottom; landscape full-bleed board with floating pills */
+@media(max-width:480px){
+  body:has(#game:not(.hidden)) h1,body:has(#game:not(.hidden)) .sub{display:none}
+  #tray{position:fixed;bottom:0;left:0;right:0;margin:0;z-index:5;justify-content:center;background:var(--paper);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px))}
+  body{padding-bottom:72px}
+  footer{display:none}
+}
+@media(max-height:480px) and (orientation:landscape){
+  body{padding:0;position:relative}
+  h1,.sub,#hint,footer{display:none}
+  #game{position:absolute;inset:0;display:block}
+  canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100vh - 12px)*1.818))}
+  #hud{position:fixed;top:4px;left:4px;margin:0;z-index:7;background:rgba(242,239,232,.88);border-radius:10px;padding:4px 10px;font-size:.72rem}
+  #tray{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);margin:0;width:max-content;max-width:96vw;z-index:7;background:rgba(242,239,232,.88);border:1px solid var(--line);border-radius:12px;padding:4px 8px}
+  #tray button{min-height:44px;padding:4px 8px;font-size:.72rem} /* compact: six pattern buttons stay one row over the board */
+  body>.toolbar{position:fixed;top:4px;right:4px;margin:0;width:auto;max-width:50vw;z-index:7;background:rgba(242,239,232,.88);border-radius:12px;padding:2px 6px}
+}
+</style>
 </head>
 <body>
 <h1>CELL ARENA</h1>
