@@ -257,6 +257,11 @@ button{touch-action:manipulation}
 #helpCard .dim{color:#666;font-size:.92rem;}
 #helpClose{align-self:center;margin-top:6px;}
 </style>
+<style>/* B2 centered landing (round 13x batch 7): tagline + ▶ primary — rules live in the help card */
+#playRow{display:flex;justify-content:center;margin:2px 0;width:100%;}
+.playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}
+.tagline{text-align:center;font-size:1.02rem;opacity:.85;margin:0;}
+</style>
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>
@@ -268,21 +273,14 @@ button{touch-action:manipulation}
 <div id="game-container">
   <div id="menu-screen">
     <h1>🌸 Counting Garden</h1>
-    <div class="instructions">
-      <p>Count the objects and solve math problems!</p>
-      <p>🌱 Level 1: Easy counting (1-5)</p>
-      <p>🌿 Level 2: Simple addition</p>
-      <p>🌳 Level 3: Subtraction</p>
-      <p>🌲 Level 4: Mixed operations</p>
-      <p>Choose your level and start learning!</p>
-    </div>
+    <p class="tagline">Count the objects and solve math problems!</p>
     <div class="level-select">
       <button class="level-btn selected" data-level="1">Level 1</button>
       <button class="level-btn" data-level="2">Level 2</button>
       <button class="level-btn" data-level="3">Level 3</button>
       <button class="level-btn" data-level="4">Level 4</button>
     </div>
-    <button class="btn" id="start-btn">Start Learning</button>
+    <div id="playRow"><button class="btn playbtn" id="start-btn">&#9654;&nbsp; Start Learning</button></div>
   </div>
 
   <div id="result-screen" style="display:none;">

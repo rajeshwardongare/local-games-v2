@@ -339,6 +339,11 @@ button{touch-action:manipulation}
 #helpCard .dim{color:#666;font-size:.92rem;}
 #helpClose{align-self:center;margin-top:6px;}
 </style>
+<style>/* B2 centered landing (round 13x batch 7): tagline + ▶ primary — rules live in the help card */
+#playRow{display:flex;justify-content:center;margin:2px 0;width:100%;}
+.playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}
+.tagline{text-align:center;font-size:1.02rem;opacity:.85;margin:0;}
+</style>
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>
@@ -349,20 +354,13 @@ button{touch-action:manipulation}
 <div id="game-container">
   <div id="menu-screen">
     <h1>🌸 Word Garden</h1>
-    <div class="instructions">
-      <p>Learn English words by growing your garden!</p>
-      <p>🌱 Listen to words and choose the correct spelling</p>
-      <p>🌸 Each correct answer helps flowers bloom</p>
-      <p>⭐ Complete all flowers to win!</p>
-      <p></p>
-      <p>Choose your level:</p>
-    </div>
+    <p class="tagline">Listen to words and choose the correct spelling 🌸</p>
     <div class="level-select">
       <button class="level-btn selected" data-level="beginner">Beginner</button>
       <button class="level-btn" data-level="intermediate">Intermediate</button>
       <button class="level-btn" data-level="advanced">Advanced</button>
     </div>
-    <button class="btn" id="start-btn">Start Growing</button>
+    <div id="playRow"><button class="btn playbtn" id="start-btn">&#9654;&nbsp; Start Growing</button></div>
   </div>
 
   <div id="result-screen" style="display:none;">

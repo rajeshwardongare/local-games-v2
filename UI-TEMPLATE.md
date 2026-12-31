@@ -162,6 +162,18 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     40/41/42** carry neither marker — a family still unmapped; probe each body opening
     before styling (the `<section id="menu|sMenu">` grep and the overlay-title probe both
     miss them).
+  - **Unmapped-seven resolved (round 13x):** 38 Counting Garden + 40 Word Garden are
+    `#game-container > #menu-screen` families (already centered flex columns) whose
+    `.instructions` paragraphs duplicated the help card line-for-line — B2 batch 7 applied:
+    instructions → one `.tagline` line, ▶-iconized `.playbtn` primaries (Start Learning /
+    Start Growing), screenshot-verified. 39 Rainbow Blocks' landing is `#tutorial-screen`
+    (one rule line + ❓ pointer — already compliant); only its two primaries got ▶ +
+    `.playbtn`, screenshot-verified. **Deferred, documented, not styled:** 35 Zenga is
+    art-first (canvas scene with %-positioned ▶ 1P/⚔ 2P buttons over the artwork —
+    moving them would fight the scene), 41 Math Meadow is tab-panel (tabs are the entry;
+    game intentionally hidden from the launcher), 42 Cube Tic-Tac-Toe is game-first (the
+    board is the landing; h1 + ❓ pointer already house pattern), 26 keeps its open
+    click-to-start design question. The unmapped-seven list is now empty.
   - **Unmapped-seven probe (round 13n, docs-only):** 26 is the overlay-title family with
     a variant twist — `h1#title-text` + subtitle, but **no start button**: "press any key
     or click to start". Adding a ▶ button there is a behavior change, not render-only →

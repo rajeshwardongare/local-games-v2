@@ -169,6 +169,11 @@ button{touch-action:manipulation}
   body{padding-bottom:0}
 }
 </style>
+<style>/* B2 centered landing (round 13x batch 7): tagline + ▶ primary — rules live in the help card */
+#playRow{display:flex;justify-content:center;margin:2px 0;width:100%;}
+.playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}
+.tagline{text-align:center;font-size:1.02rem;opacity:.85;margin:0;}
+</style>
 </head>
 <body>
 <a href="../../index.html" id="home-btn"><span>← Back</span></a>
@@ -196,13 +201,13 @@ button{touch-action:manipulation}
     <p>Stack colorful blocks to complete rows!</p>
     <p class="ptr">Tap <b>&#10067;</b> in the top bar for rules &amp; controls.</p>
   </div>
-  <button class="btn" id="start-btn">Start Game</button>
+  <div id="playRow"><button class="btn playbtn" id="start-btn">&#9654;&nbsp; Start Game</button></div>
 </div>
 
 <div id="menu-screen" style="display:none;">
   <h1>🌈 Rainbow Blocks</h1>
   <div class="stats" id="best-line"></div>
-  <button class="btn" id="play-btn">Play Game</button>
+  <div id="playRow"><button class="btn playbtn" id="play-btn">&#9654;&nbsp; Play Game</button></div>
 </div>
 
 <div id="result-screen" style="display:none;">
