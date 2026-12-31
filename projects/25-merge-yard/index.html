@@ -73,9 +73,14 @@ button{touch-action:manipulation}
 .playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}</style>
 <style>/* B2 landing: no duplicate name — toolbar title hidden while the menu screen shows */
 body:has(#sMenu:not(.hidden)) #toolbar b{display:none;}</style>
+<style>/* B1a chevron-only (campaign P, turn-based): top-edge return pill */
+#tpChev{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:none;
+min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;
+background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);cursor:pointer;
+align-items:center;justify-content:center;}</style>
 </head>
 <body>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>MERGE YARD</b><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></span></div>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>MERGE YARD</b><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></span></div><button id="tpChev" aria-label="Back to menu" title="Back to menu">&#710;</button>
 
 <section id="sMenu">
  <h1>Merge Yard</h1>
@@ -139,6 +144,9 @@ let state="menu",history=[],anims=[],bestF=0,bestD=0;
 try{bestF=+(localStorage.getItem("my_best")||0)||0}catch(e){}
 try{bestD=+(localStorage.getItem("my_daily")||0)||0}catch(e){}
 let curScreen="sMenu";
+// B1a chevron-only (campaign P): rides btnMenu / show() syncs visibility
+$("#tpChev").addEventListener("click",()=>$("#btnMenu").click());
+const _show25=show; show=function(n){_show25(n);$("#tpChev").style.display=n==="sPlay"?"flex":"none";};
 
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}

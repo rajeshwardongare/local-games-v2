@@ -55,6 +55,9 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     `btnMenu` carries the mid-run best-save, so `tpChev` dispatches `btnMenu.click()`.
   - **Turn-based games get chevron-only** (no pause pill): 15 Bog Lights' own help hook
     states "no freeze needed" — pause would freeze nothing.
+  - **Chevron-only rollout batch 1 (round 13v): 15/16/19/25** — top-edge ˄ pill only,
+    riding each game's `btnMenu` (15's stops the timer), `show()` wrapper syncs
+    visibility. First-try green on all four. Batch 2 (03/04/07/36) next.
   - **Fourth application (06 Rhythm Cache, round 13o):** the loop is audio-clock driven
     (`currentNow()` = `AC.currentTime`), so pause = `AC.suspend()` / resume = `AC.resume()`
     plus the frame-gate flag; chevron rides `btnMenu` (best-save); the ⏸ handler also
