@@ -109,6 +109,12 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     40/41/42** carry neither marker — a family still unmapped; probe each body opening
     before styling (the `<section id="menu|sMenu">` grep and the overlay-title probe both
     miss them).
+  - **Unmapped-seven probe (round 13n, docs-only):** 26 is the overlay-title family with
+    a variant twist — `h1#title-text` + subtitle, but **no start button**: "press any key
+    or click to start". Adding a ▶ button there is a behavior change, not render-only →
+    open design question, do not touch blindly. 35 is a `#wrap`+`#topbar` family; 38/39/
+    40/41/42 open with bare body-level `#home-btn` + `#tb-right` (menus sit deeper in the
+    DOM) — each needs its own body probe before styling.
 - **B3 — full-bleed portrait pass** where the portrait stack clips the board.
 - **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
   all — separate open design question, see REAL-DEVICE-TESTING.md item 10).
