@@ -60,6 +60,11 @@ align-items:center;justify-content:center;}
 #sMenu h1{font-size:30px;letter-spacing:.12em;margin:6px 0 2px;}
 #playRow{display:flex;justify-content:center;margin:10px 0 4px;}
 .playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}
+/* B1b pause-menu overlay (campaign P) — Resume / Help / Menu */
+#pzOv{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:1100;display:flex;align-items:center;justify-content:center;}
+#pzOv.hidden{display:none;}
+#pzCard{display:flex;flex-direction:column;gap:10px;background:rgba(20,16,12,.95);border:2px solid rgba(255,255,255,.35);border-radius:14px;padding:18px 22px;}
+#pzCard button{min-width:180px;min-height:44px;font-size:1rem;font-weight:700;cursor:pointer;}
 #btnHelp{min-width:44px;font-size:1.05rem;line-height:1;}
 #helpOv{position:fixed;inset:0;background:rgba(8,10,16,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
 #helpOv.hidden{display:none;}
@@ -81,6 +86,11 @@ align-items:center;justify-content:center;}
 </style>
 </head>
 <body>
+<div id="pzOv" class="hidden" role="dialog" aria-modal="true" aria-label="Paused"><div id="pzCard">
+<button id="pzResume" type="button">&#9654;&nbsp; Resume</button>
+<button id="pzHelp" type="button">&#10067;&nbsp; Help</button>
+<button id="pzMenu" type="button">&#8962;&nbsp; Menu</button>
+</div></div>
 <div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}#btnSound .mute-tx{display:none}#btnSound{min-width:44px}}</style><button id="btnMenu">Menu</button><b>SKY HOP</b><span class="tb-right"><button id="tpPause" type="button" aria-label="Pause" title="Pause">&#9208;</button><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">Sound: on</span></button></span></div><button id="tpChev" aria-label="Back to menu" title="Back to menu">&#710;</button>
 
 <section id="sMenu">
@@ -334,11 +344,14 @@ $("#btnOverMenu").addEventListener("click",()=>{state="menu";show("sMenu")});
 $("#btnMenu").addEventListener("click",()=>{if(state==="play"){const m=Math.floor(alt/10);try{if(daily){if(m>bestD){bestD=m;localStorage.setItem("sh_daily",String(bestD))}}else if(m>bestF){bestF=m;localStorage.setItem("sh_best",String(bestF))}}catch(e){}}state="menu";show("sMenu")}); // m8 save best on mid-run menu leave (fall handler is the other save path)
 // B1a play-UI template (campaign P): pause pill + chevron ride show()/the frame gate
 $("#tpPause").addEventListener("click",()=>{if(curScreen!=="sPlay"||state!=="play")return;
- paused=!paused;$("#tpPause").textContent=paused?"▶":"⏸";});
+ paused=true;$("#tpPause").textContent="▶";$("#pzOv").classList.remove("hidden");});
+$("#pzResume").addEventListener("click",()=>{paused=false;$("#tpPause").textContent="⏸";$("#pzOv").classList.add("hidden");});
+$("#pzHelp").addEventListener("click",()=>$("#btnHelp").click()); // help over pause; its close leaves pzOv up
+$("#pzMenu").addEventListener("click",()=>{$("#pzOv").classList.add("hidden");$("#btnMenu").click();});
 $("#tpChev").addEventListener("click",()=>$("#btnMenu").click()); // ride btnMenu's mid-run best-save path
 const _show24=show; show=function(n){_show24(n);const on=n==="sPlay";
  $("#tpPause").style.display=on?"inline-flex":"none";$("#tpChev").style.display=on?"flex":"none";
- if(!on){paused=false;$("#tpPause").textContent="⏸";}};
+ if(!on){paused=false;$("#tpPause").textContent="⏸";$("#pzOv").classList.add("hidden");}};
 $("#btnSound").addEventListener("click",()=>{const m=SFX.toggle();syncSoundUI("btnSound",m)});
 syncSoundUI("btnSound",SFX.isMuted());
 // help overlay (campaign G2 — render-only; freezes the climb while open via the helpOpen rAF gate)

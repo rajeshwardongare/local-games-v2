@@ -71,6 +71,17 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     (state reset + menu). Freeze verified via the `last` timestamp.
   - **B1b (pause-menu overlay: Resume / ❓ Help / Menu) applies uniformly next** — 37 has it,
     the rest of B1 gets the same component so pause reads identically everywhere.
+  - **B1b batch 1 (round 13r): 24 + 18.** Component: `#pzOv` fixed overlay (z 1100, above
+    the chevron) + `#pzCard` column of ≥44px buttons; ⏸ now pauses AND opens it; Resume
+    unpauses+closes; ❓ opens the game's help over the pause (its close leaves pzOv up);
+    ⌂ Menu rides the game's menu-exit and closes pzOv; the `show()` wrapper hides pzOv on
+    menu return. **Placement lesson (caught by the first verify run):** the pzOv markup
+    must precede the game script — placed after `</script>`, `$("#pzResume")` is null at
+    registration and the TypeError kills the script tail (24 lost its wrapper, 18 its
+    handlers). Moved to just after `<body>`. Re-verify green on both. Open nit: 18's
+    Resume button measured 97×44 vs 24's 180×44 despite the identical `min-width:180px`
+    rule in source — cause unresolved, cosmetic (tap target passes), revisit in a visual
+    pass. Remaining B1b: 13, 21, 20, 06, 08, 17.
 - **B2 — landing declutter + iconize** per game (move rules text into the help card),
   restyled to the **centered-landing template (ref 01 Neon Drift, round-13f pilot on 24)**:
   - game name `<h1>` centered and prominent (≈30px, letter-spaced);
