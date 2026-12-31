@@ -77,6 +77,11 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
   #sPlay{padding-bottom:0} /* r12: the 12px bottom pad put the play-state page 10px past the fold */
 }
 </style>
+<style>/* B2 landing template (campaign P, ref 01 Neon Drift) — centered name + ▶ play + sequenced steps */
+#sMenu{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 12px;}
+#sMenu h1{font-size:30px;letter-spacing:.12em;margin:6px 0 2px;}
+#playRow{display:flex;justify-content:center;margin:10px 0 4px;}
+.playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}</style>
 </head>
 <body>
 <div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>BOG LIGHTS</b><span class="tb-right"><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div>
@@ -85,8 +90,9 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
  <h1>Bog Lights</h1>
  <p class="dim">Sweep a moonlit bog. Each lantern number counts the will-o'-the-wisps lurking in the six surrounding hexes. Reveal every safe hex to cross — your first step is always safe. Tonight's bog is the same for everyone.</p>
  <p class="dim">Tap <b>&#10067;</b> in the top bar for rules &amp; controls.</p>
- <p>Best times — Small <b id="mB3">–</b> · Medium <b id="mB4">–</b> · Large <b id="mB5">–</b></p>
- <button id="btn3">Small (37) · kids' pick</button> <button id="btn4">Medium (61)</button> <button id="btn5">Large (91)</button>
+ <div id="playRow"><button id="btn3" class="playbtn">&#9654;&nbsp; Small (37) · kids' pick</button></div>
+ <p style="margin:0"><button id="btn4">Medium (61)</button> <button id="btn5">Large (91)</button></p>
+ <p class="dim">Best times — Small <b id="mB3">–</b> · Medium <b id="mB4">–</b> · Large <b id="mB5">–</b></p>
 </section>
 
 <section id="sPlay" class="hidden">

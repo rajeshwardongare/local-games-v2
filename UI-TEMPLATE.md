@@ -78,6 +78,12 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     column + `#lvsel` auto margins. Note: 03 is game-first (its landing menu is the
     levels overlay behind the Levels button); the CSS centers the overlay + name,
     hide mechanisms unaffected (verified in shot: no double-render).
+  - **Rollout batch 3 (round 13i):** 14 Graze + 15 Bog Lights — play-button family with
+    multi-entry menus: primary becomes the ▶ playbtn (Random meadow / Small · kids' pick),
+    secondaries centered below, info line re-sequenced last; 14 screenshot-verified.
+    10 Verdant — CSS-only centered menu column (map-select entry, `#mapBtns` centered).
+    Surveyed-but-deferred: 04 (tier-button toolbar), 09 (mode-button row), 07/11/12
+    (menu markup didn't match the section grep — different family).
 - **B3 — full-bleed portrait pass** where the portrait stack clips the board.
 - **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
   all — separate open design question, see REAL-DEVICE-TESTING.md item 10).
