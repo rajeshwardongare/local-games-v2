@@ -55,6 +55,14 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 #helpCard .dim{color:#9a98b0;font-size:.82rem;}
 #helpClose{align-self:center;margin-top:6px;min-width:150px;min-height:44px;}
 </style>
+<style data-mob-land="1">/* 2026-12-31: Verdant-style mobile layout pass, batch 4 (render-only CSS): portrait phones dock the
+   left home/♪/❓ pill column into a row above the board instead of floating it over the canvas edge
+   (round-3b dock pattern, 31 precedent). */
+@media(pointer:coarse) and (orientation:portrait){
+  #home-btn,#mute-btn,#btnHelp{position:static;margin:4px 6px 0;display:inline-flex;align-items:center;}
+}
+/* rd3b: landscape full-bleed DEFERRED — same bare-canvas cascade risk as batch 3. */
+</style>
 </head>
 <body>
 <div id="wrap">
