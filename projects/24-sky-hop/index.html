@@ -77,10 +77,11 @@ align-items:center;justify-content:center;}
 <style data-mob-land="1">/* 2026-12-31: Verdant-style landscape full-bleed pass (render-only CSS): board fills the viewport, hud/toolbar float as pills */
 @media(max-height:480px) and (orientation:landscape){
   body{padding:0;position:relative}
-  #sPlay{position:absolute;inset:0;display:block}
+  #sPlay{position:absolute;inset:0;display:block;max-width:none} /* max-width:none — base section{max-width} capped the abs box left-aligned in landscape (off-center canvas) */
   canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100vh - 12px)*0.7))}
   #hud{position:fixed;top:4px;left:4px;margin:0;z-index:7;background:rgba(13,18,32,.88);border-radius:10px;padding:4px 10px;font-size:.72rem}
   #toolbar{position:fixed;top:4px;right:4px;margin:0;width:auto;max-width:60vw;z-index:7;background:rgba(13,18,32,.88);border-radius:12px;padding:2px 6px}
+  #toolbar b{display:none} /* landscape: title span eats width and pushes the pill onto the board */
   #sPlay>p,footer{display:none}
 }
 </style>

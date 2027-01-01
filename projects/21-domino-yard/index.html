@@ -75,7 +75,7 @@ align-items:center;justify-content:center;}
 <style data-mob-land="1">/* 2026-12-31: Verdant-style mobile layout pass (render-only CSS): landscape full-bleed board with the Undo/Clear/Play bar as a bottom pill */
 @media(max-height:480px) and (orientation:landscape){
   body{padding:0;position:relative}
-  #sPlay{position:absolute;inset:0;display:block}
+  #sPlay{position:absolute;inset:0;display:block;max-width:none} /* max-width:none — base section{max-width} capped the abs box left-aligned in landscape (off-center canvas) */
   canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100dvh - 12px)*1.556))} /* r11: dvh not vh — Chrome Android over-reports 100vh in landscape (≈387 vs 331 visible on OP5); play-state board was clipped +23 */
   #bar{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);width:max-content;margin:0;z-index:7;background:rgba(18,16,12,.92);border:1px solid #55432c;border-radius:12px;padding:4px 8px}
   #hud{position:fixed;top:4px;left:4px;margin:0;z-index:7;background:rgba(18,16,12,.88);border-radius:10px;padding:4px 10px;font-size:.72rem}
