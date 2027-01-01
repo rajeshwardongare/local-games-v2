@@ -76,6 +76,54 @@ for (const game of games) {
         results.push({ game, status: 'WARN', message: 'missing </html>' });
     }
 
+    // ── house pattern gates (2027-01-01, post-13cc: the manual sweep lessons of rounds 12–13,
+    //    as static checks) ── structural misses are FAIL; heuristics are WARN so CI output stays
+    //    honest without blocking deploys on judgement calls.
+    const patFail = [];
+    const patWarn = [];
+
+    // (1) viewport meta — a game that doesn't declare it renders desktop-scaled on phones
+    if (!/<meta[^>]+name=["']viewport["']/i.test(html)) {
+        patFail.push('missing <meta name="viewport">');
+    }
+
+    // (2) home anchor — house rule: a top-left launcher link on every screen. 26's pattern is a
+    //     hidden-during-play <button id="home-btn"> (JS navigation), so accept either shape.
+    const homeAnchor = html.match(/<a[^>]*(?:id=["']home-btn["']|class=["'][^"']*home-link[^"']*")[^>]*>[\s\S]*?<\/a>/) ||
+                       html.match(/<button[^>]*id=["']home-btn["'][^>]*>[\s\S]*?<\/button>/);
+    if (!/href=["']\.\.\/\.\.\/index\.html["']/.test(html) && !homeAnchor) {
+        patFail.push('no home anchor back to ../../index.html');
+    }
+
+    // (3) home label standard "Launcher" (P3, round 13cc) — icon-only collapse on phones means
+    //     the WORD is desktop-facing; drift is cosmetic, so WARN.
+    if (homeAnchor) {
+        const label = homeAnchor[0].replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+        if (!/Launcher/.test(label)) {
+            patWarn.push(`home label "${label.trim()}" — house standard is "Launcher"`);
+        }
+    }
+
+    // (4) clamped dt — tab-return must never trigger a catch-up loop. Heuristic: an rAF loop
+    //     with no Math.min clamp anywhere in the page.
+    if (/requestAnimationFrame/.test(html) && !/Math\.min\(/.test(html)) {
+        patWarn.push('rAF loop without a Math.min dt clamp');
+    }
+
+    // (5) guarded storage — an unguarded localStorage read at load kills the whole script.
+    //     Per-block heuristic: a block reading localStorage with no try anywhere in it.
+    for (const block of scriptBlocks) {
+        if (/localStorage\.getItem/.test(block.content) && !/\btry\b/.test(block.content)) {
+            patWarn.push('localStorage read in a script block with no try/catch');
+            break;
+        }
+    }
+
+    // (6) 44px touch-target signal — house minimum for controls; some games exceed it (48/56px)
+    if (!/min-(?:height|width)\s*:\s*(?:4[4-9]|[5-9]\d|[1-9]\d{2,})px/.test(html)) {
+        patWarn.push('no min-height/min-width >= 44px control-size signal');
+    }
+
     // Line-based JSON.parse(localStorage check (false positive prone)
     const lines = html.split('\n');
     const unguardedParse = [];
@@ -108,6 +156,14 @@ for (const game of games) {
             message: `syntax error(s): ${parseErrors.map(e => `${e.error} (line ${e.line})`).join('; ')}`
         });
         continue;
+    }
+
+    if (patFail.length > 0) {
+        results.push({ game, status: 'FAIL', message: patFail.join('; ') });
+        continue;
+    }
+    for (const w of patWarn) {
+        results.push({ game, status: 'WARN', message: w });
     }
 
     // Build result line
