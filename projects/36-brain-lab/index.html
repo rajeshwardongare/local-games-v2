@@ -181,6 +181,22 @@ text-align:center;font-size:.75rem;color:var(--dim);pointer-events:none;z-index:
 </style>
 <style>/* B1a chevron-only (round 13w): top-edge ˄ pill — turn-based/discrete, no pause */
 #tpChev{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:1000;display:none;min-width:44px;min-height:44px;font-size:1.2rem;line-height:1;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);cursor:pointer;align-items:center;justify-content:center;}</style>
+<style>/* batch-4 fix 2027-01-01: landscape fold-fit (render-only) — at full wrap width the 700×380
+   lab canvas plus mission bubble and control row stretched past the 411 CSS landscape fold
+   (angle/power/Launch below it, scroll-dependent). Retire the page title/footer (42 precedent),
+   clear the fixed pill row, compact the bubble, and vh-cap the canvas so the whole lab fits;
+   with the centered h1 gone the ˄ pill no longer collides with the title. */
+@media(pointer:coarse) and (orientation:landscape){
+  h1,.sub,footer{display:none}
+  body:has(#title.hidden) .statbar{display:none} /* landscape play: the level bar ate the room the Launch row needed; level/stars live in level-select */
+  .wrap{padding-top:52px;padding-bottom:6px} /* clears the fixed home/❓/♪ pill row */
+  .bubble{padding:6px 10px}
+  #say{font-size:.85rem}
+  #muteBtn{white-space:nowrap} /* ♪ pill label kept on one line in the fixed top-right group */
+  #cv{width:min(100%,calc((100dvh - 205px)*1.842));margin:0 auto} /* 1.842 = 700/380; reserve = pill row + bubble + ctlrow (statbar hidden above); 205 measured on OP5 — 175 left the Launch hint ~13px under the fold */
+  .ctlrow{margin-top:6px}
+}
+</style>
 </head>
 <body>
 <a id="home-btn" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a>

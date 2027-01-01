@@ -71,6 +71,13 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
   #playtools{margin-top:2px}
 }
 </style>
+<style>/* batch-4 fix 2027-01-01: landscape gutter dock — #wrap is a narrow centered column in
+   landscape, so the absolute home/❓ pills sat on the board's top corners covering the HUD;
+   position:fixed drops them into the wide side gutters (29 Pip Parley precedent, render-only). */
+@media(pointer:coarse) and (orientation:landscape){
+  #home-btn,#btnHelp{position:fixed}
+}
+</style>
 </head>
 <body>
 <div id="wrap">

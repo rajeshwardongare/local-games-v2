@@ -215,9 +215,16 @@ button{touch-action:manipulation}
   background:rgba(255,255,255,0.9);border:2px solid #7d6ff0;border-radius:999px;min-width:44px;min-height:44px;
   font-size:1.2rem;color:#7d6ff0;font-weight:700;cursor:pointer;align-items:center;justify-content:center;}
 </style>
+<style>/* batch-4 fix 2027-01-01: portrait — the top-center ˄ pill collides with the ❓ pill of the
+   fixed tb-right group at 411 CSS; bottom-center over the empty meadow instead (rotate hint stays
+   at bottom:6). Must sit AFTER the base #btnChev rule: equal specificity means source order
+   decides, and a rule placed earlier loses top:auto to the base top:4px — top+bottom both set
+   then stretches the fixed box to full height. */
+@media(pointer:coarse)and (orientation:portrait){#btnChev{top:auto;bottom:36px}}
+</style>
 </head>
 <body>
-<a href="../../index.html" id="home-btn"><span>← Back</span></a>
+<a href="../../index.html" id="home-btn"><span>🏠 Launcher</span></a>
 <span id="tb-right">
 <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
 <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>

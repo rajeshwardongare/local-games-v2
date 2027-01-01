@@ -90,11 +90,11 @@ body:has(#sMenu:not(.hidden)) #toolbar b{display:none;}</style>
 <button id="pzHelp" type="button">&#10067;&nbsp; Help</button>
 <button id="pzMenu" type="button">&#8962;&nbsp; Menu</button>
 </div></div>
-<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Index</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>SPIRE SPRINT</b><span class="tb-right"><button id="tpPause" type="button" aria-label="Pause" title="Pause">&#9208;</button><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div><button id="tpChev" aria-label="Back to menu" title="Back to menu">&#710;</button>
+<div id="toolbar"><a class="home-link" href="../../index.html" title="Back to launcher" aria-label="Back to launcher"><span class="home-ic">🏠</span><span class="home-tx">Launcher</span></a><style>.home-link{display:inline-flex;align-items:center;gap:.4em;flex-shrink:0;color:inherit;opacity:.92;text-decoration:none;border:1.5px solid currentColor;border-radius:12px;padding:6px 13px;min-height:44px;font-size:1.05rem;font-weight:700;line-height:1}.home-ic{font-size:1.4rem;line-height:1}.home-tx{white-space:nowrap}@media(max-width:640px){.home-tx{display:none}.home-link{padding:6px 12px}}</style><button id="btnMenu">Menu</button><b>SPIRE SPRINT</b><span class="tb-right"><button id="tpPause" type="button" aria-label="Pause" title="Pause">&#9208;</button><button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button><button id="btnSound" aria-label="Toggle sound"><span class="mute-ic">&#9834;</span><span class="mute-tx"> Sound: on</span></button></span></div><button id="tpChev" aria-label="Back to menu" title="Back to menu">&#710;</button>
 
 <section id="sMenu">
  <h1>Spire Sprint</h1>
- <p class="dim">Ride an updraft up the inside of a ruined spire. Hold to burn upward, release to fall. Thread each stone band's arrow-slit gap — clip the stone and the ember goes out.</p>
+ <p class="dim">Ride an updraft up the inside of a ruined spire. Hold to burn upward, release to fall. Each stone band's arrow-slit <b>swings side to side</b> — rise through while the gap lines up with your ember; clip the stone and you go out.</p>
  <p class="dim">Tap <b>&#10067;</b> in the top bar for rules &amp; controls.</p>
  <div id="playRow"><button id="btnPlay" class="playbtn">&#9654;&nbsp; Ascend</button></div>
  <p class="dim">Best altitude: <b id="mBest">0</b> courses</p>
@@ -114,7 +114,7 @@ body:has(#sMenu:not(.hidden)) #toolbar b{display:none;}</style>
 <div id="helpOv" class="hidden" role="dialog" aria-modal="true" aria-label="How to play">
  <div id="helpCard">
   <h2>&#10067; How to play</h2>
-  <p>Ride an updraft up the inside of a ruined spire. Thread each stone band&rsquo;s arrow-slit gap &mdash; clip the stone and the ember goes out.</p>
+  <p>Ride an updraft up the inside of a ruined spire. Each band&rsquo;s arrow-slit <b>swings</b> side to side &mdash; and swings faster the higher you climb. Rise through while the gap lines up with your ember; clip the stone and it goes out.</p>
   <p>Hold <kbd>Space</kbd>, the <kbd>mouse</kbd> or the screen to burn upward; release to fall. Grab the glowing soot-sparks on the way &mdash; each is worth +5.</p>
   <p class="dim"><kbd>Enter</kbd> (or &ldquo;Again&rdquo;) restarts after a crash. Opening &#10067; freezes the climb; Esc or &ldquo;Got it&rdquo; closes. &#9834; toggles sound.</p>
   <button id="helpClose" type="button">Got it</button>
@@ -155,12 +155,18 @@ function showOverlay(t,m){$("#ovTitle").textContent=t;$("#ovMsg").textContent=m;
 
 function genBands(){let k=bands.length;
  while(bands.length<fl+4){const yB=-(280+k*170);const gw=Math.max(76,152-k*6);
-  // gap must contain the fixed ember lane at x=200 (no horizontal input exists) —
-  // jitter the gap center, clamped so both edges stay clear of the ember radius
-  const ox=(Math.random()*2-1)*Math.max(0,gw/2-BR-6);const gx=200-gw/2+ox;
-  bands.push({y:yB,gx,gw,passed:false});
-  sparks.push({x:gx+gw/2,y:yB+55,got:false});
+  // one-button timing (design doc: "gap offsets swing faster the higher you go"):
+  // the ember lane is fixed at x=200, so each arrow-slit SWINGS horizontally —
+  // cross while the slit overlaps the lane, get clipped when it doesn't (die()).
+  // amp ramp starts below the kill threshold (gw/2-BR) so the first bands are safe;
+  // cap keeps the slab edges clear of the spire walls at x=14 / x=W-14.
+  const amp=Math.min(44+k*6,184-gw/2-6,118),om=Math.min(1+k*.11,2.6),ph=Math.random()*6.283;
+  bands.push({y:yB,gw,amp,om,ph,passed:false});
+  sparks.push({bd:bands[bands.length-1],y:yB+55,got:false});
   k++}}
+// live slit geometry — gameplay (crossing, sparks) and render both read these
+function gapC(bd){return 200+bd.amp*Math.sin(bd.om*t+bd.ph)}
+function gapX(bd){return gapC(bd)-bd.gw/2}
 function startGame(){by=0;vby=0;bands=[];sparks=[];trail=[];fl=0;sp=0;dead=false;t=0;genBands();initDecor();
  show("sPlay");hideOverlayIf();hud()}
 function hideOverlayIf(){$("#overlay").classList.add("hidden")}
@@ -178,13 +184,14 @@ function update(dt){
  const prevY=by;by+=vby*dt;t+=dt;
  trail.push({x:200,y:by,a:1});if(trail.length>24)trail.shift();
  genBands();
- for(const bd of bands){
+ for(const bd of bands){const gx=gapX(bd);
   if(!bd.passed&&prevY>bd.y&&by<=bd.y){ // crossed upward
-   if(200>bd.gx+BR&&200<bd.gx+bd.gw-BR){bd.passed=true;fl++;SFX.pass();hud();buzz(8)}// m7
+   if(200>gx+BR&&200<gx+bd.gw-BR){bd.passed=true;fl++;SFX.pass();hud();buzz(8)}// m7
    else{die();return}}
   if(!bd.passed&&prevY<bd.y&&by>=bd.y){ // smashed into a band from below
-   if(200>bd.gx+BR&&200<bd.gx+bd.gw-BR){}else{die();return}}}
- for(const s of sparks){if(!s.got&&Math.abs(s.y-by)<26&&Math.abs(s.x-200)<20){s.got=true;sp+=5;SFX.spark();hud();buzz(12)}}// m7
+   if(200>gx+BR&&200<gx+bd.gw-BR){}else{die();return}}}
+ for(const s of sparks){if(s.got)continue;const sx=gapC(s.bd);
+  if(Math.abs(s.y-by)<26&&Math.abs(sx-200)<20){s.got=true;sp+=5;SFX.spark();hud();buzz(12)}}// m7
 }
 // --- pseudo-3D render helpers (visuals only — gameplay never reads any of this) ---
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
@@ -227,11 +234,12 @@ function draw(){
   c2.fillStyle="rgba(255,210,140,.10)";c2.fillRect(s?wx:ix-2,0,2,H)}
  // stone bands — extruded slabs, lit from above (same rects/pulse as before)
  for(const bd of bands){const sy=bd.y-cy;if(sy<-40||sy>H+40)continue;
+  const gx=gapX(bd); // live swinging slit — same value gameplay checks
   const base=bd.passed?"#3a2a18":"#6a4c28";
   c2.fillStyle="rgba(0,0,0,.35)"; // drop shadow on the course below
-  c2.fillRect(16,sy+12,bd.gx-14,4);
-  c2.fillRect(bd.gx+bd.gw+2,sy+19,W-14-(bd.gx+bd.gw),4);
-  for(const sg of[[14,sy-7,bd.gx-14],[bd.gx+bd.gw,sy,W-14-(bd.gx+bd.gw)]]){
+  c2.fillRect(16,sy+12,gx-14,4);
+  c2.fillRect(gx+bd.gw+2,sy+19,W-14-(gx+bd.gw),4);
+  for(const sg of[[14,sy-7,gx-14],[gx+bd.gw,sy,W-14-(gx+bd.gw)]]){
    const x=sg[0],ty=sg[1],w=sg[2];
    c2.fillStyle=shade(base,-.55);c2.fillRect(x,ty+14,w,5); // extruded underside
    const bg=c2.createLinearGradient(0,ty,0,ty+14);
@@ -241,16 +249,16 @@ function draw(){
    c2.fillStyle="rgba(0,0,0,.25)";
    for(let sx2=x+18;sx2<x+w;sx2+=18)c2.fillRect(sx2,ty+2,1,10); // stone seams
    c2.fillStyle="rgba(0,0,0,.3)";c2.fillRect(x,ty+12,w,2)}
-  const a=RM?.32:.25+.15*Math.sin(t*3+bd.gx); // arrow-slit glow — same pulse, plus light spill; p1 — steady under reduced motion
-  c2.fillStyle="rgba(255,190,80,"+(a*.22).toFixed(3)+")";c2.fillRect(bd.gx-6,sy-12,bd.gw+12,24);
-  c2.fillStyle="rgba(255,200,90,"+a.toFixed(3)+")";c2.fillRect(bd.gx,sy-7,bd.gw,14)}
- // soot-sparks — glowing orbs
+  const a=RM?.32:.25+.15*Math.sin(t*3+bd.ph); // arrow-slit glow — same pulse, plus light spill; p1 — steady under reduced motion
+  c2.fillStyle="rgba(255,190,80,"+(a*.22).toFixed(3)+")";c2.fillRect(gx-6,sy-12,bd.gw+12,24);
+  c2.fillStyle="rgba(255,200,90,"+a.toFixed(3)+")";c2.fillRect(gx,sy-7,bd.gw,14)}
+ // soot-sparks — glowing orbs (ride the swinging slit they sit in)
  for(const s of sparks){if(s.got)continue;const sy=s.y-cy;if(sy<-20||sy>H+20)continue;
-  const rr=5+(RM?0:2*Math.sin(t*5+s.x)); // p1 — slit dots hold still under reduced motion
-  const sg=c2.createRadialGradient(s.x,sy,1,s.x,sy,rr+7);
+  const sx=gapC(s.bd),rr=5+(RM?0:2*Math.sin(t*5+s.y)); // p1 — slit dots hold still under reduced motion
+  const sg=c2.createRadialGradient(sx,sy,1,sx,sy,rr+7);
   sg.addColorStop(0,"rgba(255,244,192,.9)");sg.addColorStop(.45,"rgba(255,216,96,.55)");sg.addColorStop(1,"rgba(255,180,60,0)");
-  c2.fillStyle=sg;c2.beginPath();c2.arc(s.x,sy,rr+7,0,7);c2.fill();
-  c2.fillStyle="#ffd860";c2.beginPath();c2.arc(s.x,sy,rr*.75,0,7);c2.fill()}
+  c2.fillStyle=sg;c2.beginPath();c2.arc(sx,sy,rr+7,0,7);c2.fill();
+  c2.fillStyle="#ffd860";c2.beginPath();c2.arc(sx,sy,rr*.75,0,7);c2.fill()}
  for(let i=0;i<trail.length;i++){const tr=trail[i],sy=tr.y-cy;
   c2.fillStyle="rgba(255,140,40,"+(i/trail.length*.4).toFixed(3)+")";
   c2.beginPath();c2.arc(200,sy+BR,5+i/2,0,7);c2.fill()}

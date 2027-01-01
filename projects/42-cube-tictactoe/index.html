@@ -159,13 +159,13 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @media(max-height:480px) and (orientation:landscape){
   body{padding:0}
   h1,.sub,footer{display:none}
-  #wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,calc((100dvh - 12px)*0.667));margin:0} /* r9: dvh not vh — Chrome Android over-reports 100vh in landscape (≈387 vs 331 visible on OP5), which clipped the centered board */
-  #hud{position:fixed;top:4px;left:4px;margin:0;width:max-content;z-index:7;background:rgba(13,18,32,.88);color:#ece4d4;border-radius:10px;padding:4px 10px;font-size:.72rem}
+  #wrap{position:absolute;left:50%;top:60px;transform:translateX(-50%);width:min(96vw,calc((100dvh - 72px)*0.667));margin:0} /* r9: dvh not vh — Chrome Android over-reports 100vh in landscape (≈387 vs 331 visible on OP5), which clipped the centered board. batch-4 fix 2027-01-01: top-anchored band under the hud row instead of viewport-centered — the centered board ran under the fixed pills and hid the Layer 1 label */
+  #hud{position:fixed;top:4px;left:50%;transform:translateX(-50%);margin:0;width:max-content;z-index:7;background:rgba(13,18,32,.88);color:#ece4d4;border-radius:10px;padding:4px 10px;font-size:.72rem} /* batch-4 fix: centered top band — home pill owns the left corner, ❓/♪ the right; was colliding with the home pill at left:4 */
 }
 </style>
 </head>
 <body>
-<a href="../../index.html" id="home-btn"><span>← Back</span></a>
+<a href="../../index.html" id="home-btn"><span>🏠 Launcher</span></a>
 <span id="tb-right">
 <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
 <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
