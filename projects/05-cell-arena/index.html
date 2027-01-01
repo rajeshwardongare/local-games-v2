@@ -170,8 +170,13 @@ let denyT=0; // b6 deny-cue throttle
 function newGame(diff){
   G={grid:new Uint8Array(COLS*ROWS),diff,tick:0,acc:0,
      energy:8,aiEnergy:6,over:false,fx:[]}; // fx: b6 birth/death particles (render-only)
-  place(PATTERNS.block.cells,2,ROWS/2|0,1);
-  place(PATTERNS.block.cells,COLS-5,ROWS/2|0,2); // seed both sides so tick-1 isn't "extinction"
+  // two far-apart seeds per side: an early AI bloom overpop-killing one seed
+  // must not end the round at tick ~10 (sweep 2027-01-01: 3/3 Standard runs
+  // ended "extinct" at tick 7-61); both seeds dying still ends it, per help copy
+  place(PATTERNS.block.cells,2,3,1);
+  place(PATTERNS.block.cells,2,ROWS-6,1);
+  place(PATTERNS.block.cells,COLS-5,3,2);
+  place(PATTERNS.block.cells,COLS-5,ROWS-6,2);
   rot=0;paused=false;
   buildTray();
   initDecor();rowGrad=[];decorT=performance.now(); // render-only decor reset

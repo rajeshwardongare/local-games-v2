@@ -1,7 +1,11 @@
 # Unified Play-UI Template (campaign P — round-13b pilot)
 
 One template for every game's play UI, so chrome feels identical across the collection.
-Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollout batches open.
+Status 2027-01-01: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**. B1a/B1b COMPLETE
+(nine pause games uniform; open cosmetic nit: 18's Resume 97×44); chevron-only pass COMPLETE
+(15/16/19/25 + 03/04/07/36); B2 batches 1–7 COMPLETE except the documented deferrals
+(26 click-to-start design question; 07/11 composed title screens → per-screen pass;
+35/41/42 deferred by choice); **B3 open — re-probe before opening a batch** (see below).
 
 ## Elements (icon-only pills, ≥44px, z-index above the board)
 
@@ -181,6 +185,11 @@ Status 2026-12-31: **pilot = 37 Whack-a-Mole, behavior-verified on OP5**; rollou
     40/41/42 open with bare body-level `#home-btn` + `#tb-right` (menus sit deeper in the
     DOM) — each needs its own body probe before styling.
 - **B3 — full-bleed portrait pass** where the portrait stack clips the board.
+  **Status 2027-01-01: no known targets left — re-probe before opening a batch.** Round 13's
+  portrait play-state sweep measured zero canvas clips across all 43 games, and the
+  historical short-screen blockers (17 flipper pads, 06 lane keys, 42 canvas clip) were
+  fixed 2026-12-29. The only candidate surface left is menu-state DOM stacks — probe with
+  `device-probe.mjs metrics/sweep` first, don't style blind.
 - **Excluded:** 02 / 43 rotate-locked chrome (template N/A; they carry no help overlay at
   all — separate open design question, see REAL-DEVICE-TESTING.md item 10).
 

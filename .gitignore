@@ -19,3 +19,4 @@ tools/cleanup-worktrees.sh
 .claude/worktrees/
 .claude/settings.local.json
 .scratch/
+.synapse/

@@ -225,7 +225,9 @@ function cacheJingle(t){[660,880,990,1320].forEach((fr,i)=>{const o=AC.createOsc
 // ---------- sequencer ----------
 function scheduleAhead(){
   if(G.bust||!AC)return;
-  while(G.nextT<AC.currentTime+0.15){
+  // schedule a FULL fall ahead: notes must be visible FALL seconds before
+  // their hit time or they pop in at the line unplayable (sweep 2027-01-01)
+  while(G.nextT<AC.currentTime+FALL+0.5){
     const i=G.stepIdx,s=i%16,bar=Math.floor(i/16),t=G.nextT;
     if(G.kick.includes(s))kick(t);
     if(G.snare.includes(s))snare(t);
