@@ -62,6 +62,12 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 @media(pointer:coarse) and (orientation:portrait){
   #home-btn,#mute-btn,#btnHelp{position:static;margin:4px 6px 0;display:inline-flex;align-items:center;}
 }
+/* batch-4 fix 2027-01-01: landscape gutter dock — #wrap is a narrow centered column in
+   landscape (vh formula), so absolute pills at wrap-left:8 sat ON the board's left column
+   (category labels + dice). position:fixed drops them into the wide side gutter. */
+@media(pointer:coarse) and (orientation:landscape){
+  #home-btn,#mute-btn,#btnHelp{position:fixed}
+}
 /* rd3b: landscape full-bleed DEFERRED — same bare-canvas cascade risk as batch 3. */
 </style>
 </head>
@@ -98,7 +104,7 @@ const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce
 /* ===== LAYOUT CONSTANTS ===== */
 const CW=560, CH=640;
 const DICE=64, DGAP=24, DICE_OX=72, DICE_Y=56;
-const BTN={x:190,y:142,w:180,h:36};
+const BTN={x:190,y:142,w:180,h:44}; // h 36→44 (batch-4 fix): ROLL was ~25 client px on a 360 phone; 44 canvas px ≈ 31 client at 96vw — tray ends y=134, table starts y=206, so 142+44=186 fits
 const TBL_Y=212, TBL_ROW=30;
 /* ===== PSEUDO-3D DECOR CONSTANTS (render-only; hit rects & logic unchanged) ===== */
 const DXE=7, DYE=-6;                       // die extrusion vector (up & right), zenga idiom

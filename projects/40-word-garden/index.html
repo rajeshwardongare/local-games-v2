@@ -327,8 +327,12 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} /* e1
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:manipulation}
 </style>
-<style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only). This game has no mute button — the group is ❓ alone. */
+<style data-uip-help="1">/* campaign G2 — top bar + help overlay (render-only). ♪ pill added 2027-01-01 (TODO P2): 39-pattern
+   persisted mute; gates speakWord only — the quiz hints stay solvable without audio. */
 #tb-right{position:fixed;top:12px;right:12px;z-index:1000;display:flex;gap:8px;align-items:center;}
+#mute-btn{background:rgba(255,255,255,0.9);border:2px solid #2196F3;border-radius:999px;padding:8px 14px;font-size:1rem;color:#2196F3;font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;}
+#mute-btn:hover{background:#2196F3;color:#fff;}
+#audio-btn.muted-dim{opacity:.45}
 #btnHelp{background:rgba(255,255,255,0.9);border:2px solid #2196F3;border-radius:999px;padding:8px 14px;font-size:1.35rem;color:#2196F3;font-weight:700;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;}
 #btnHelp:hover{background:#2196F3;color:#fff;}
 #helpOv{position:fixed;inset:0;background:rgba(13,42,71,.88);z-index:1500;display:flex;align-items:center;justify-content:center;padding:16px;}
@@ -344,11 +348,32 @@ button{touch-action:manipulation}
 .playbtn{min-height:56px;font-size:1.15rem;font-weight:900;letter-spacing:.08em;padding:12px 40px;}
 .tagline{text-align:center;font-size:1.02rem;opacity:.85;margin:0;}
 </style>
+<style>/* batch-4 fix 2027-01-01: landscape fold-fit (render-only) — the portrait compact pass is
+   width-gated (≤640px), so a 731×411 landscape got the roomy base metrics: garden + prompt +
+   audio button + two 60px answer rows pushed the choices below the fold (scroll-dependent).
+   Re-apply the compact metrics here and keep answers 2×2 so all four + feedback fit above
+   the 411 CSS fold. */
+@media(pointer:coarse) and (orientation:landscape){
+  body{padding:8px}
+  #game-container{width:min(100%,900px);min-height:0;padding:10px 16px}
+  #garden-display{gap:6px;margin:6px 0}
+  .flower-slot{width:44px;height:56px}
+  .flower{transform:scale(.62);transform-origin:bottom center}
+  #question-area{margin:6px 0}
+  #word-prompt{font-size:1.1rem;margin-bottom:4px}
+  #audio-btn{width:44px;height:44px;font-size:1.4rem;margin:4px auto}
+  .answer-btn{padding:10px;font-size:1rem;min-height:44px}
+  #answers{grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  #feedback{min-height:24px;margin-top:6px;padding:6px}
+  #progress{margin-top:4px}
+}
+</style>
 </head>
 <body>
-<a href="../../index.html" id="home-btn"><span>← Back</span></a>
+<a href="../../index.html" id="home-btn"><span>🏠 Launcher</span></a>
 <span id="tb-right">
 <button id="btnHelp" type="button" aria-label="How to play" title="How to play">&#10067;</button>
+<button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound"><span class="mute-ic">&#9834;</span> <span class="mute-tx">on</span></button>
 </span>
 
 <div id="game-container">
@@ -386,7 +411,7 @@ button{touch-action:manipulation}
     <h2>&#10067; How to play</h2>
     <p>Learn English words by growing your garden! 🔊 Tap the big blue speaker to hear the word, then choose the correct spelling from the four choices.</p>
     <p>🌸 Every correct answer makes a flower bloom — fill the whole garden to win! ⭐ Get it wrong once and a hint pops up; guess again and the garden still grows. Five correct in a row earns a +20 streak bonus!</p>
-    <p class="dim">Keyboard: keys 1-4 pick an answer · arrow keys move · Enter checks it · Space plays the word again.</p>
+    <p class="dim">Keyboard: keys 1-4 pick an answer · arrow keys move · Enter checks it · Space plays the word again. ♪ turns sound on or off — with sound off the hint alone points to the word.</p>
     <button class="btn" id="helpClose" type="button">Got it</button>
   </div>
 </div>
@@ -781,7 +806,26 @@ function updateProgress() {
     `Question ${currentQuestion + 1} of ${questions.length} | Score: ${score}`;
 }
 
+// ♪ pill (TODO P2, 2027-01-01): house-pattern persisted mute (39 precedent — plain
+// try/catch string compare, not the numeric loadNum wrapper). Gates speakWord only, so
+// autoplay, the 🔊 replay button, and Space replay all honor it; the hint text keeps
+// every question solvable with sound off. UI/render only — quiz logic, RNG, storage of
+// scores untouched (this game stores no scores; wg_sound is a new key).
+let muted=false;try{muted=localStorage.getItem("wg_sound")==="off";}catch(e){}
+function syncSoundUI(){
+  const b=document.getElementById("mute-btn");
+  if(b){const ic=b.querySelector(".mute-ic"),tx=b.querySelector(".mute-tx");
+    if(ic)ic.textContent=muted?"🔇":"♪";
+    if(tx)tx.textContent=muted?"off":"on";}
+  const ab=document.getElementById("audio-btn");
+  if(ab)ab.classList.toggle("muted-dim",muted);
+}
+function toggleSound(){muted=!muted;try{localStorage.setItem("wg_sound",muted?"off":"on");}catch(e){}syncSoundUI();}
+document.getElementById("mute-btn").addEventListener("click",toggleSound);
+syncSoundUI();
+
 function speakWord(word) {
+  if(muted)return;
   try {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel(); // never queue a stale word over the current one

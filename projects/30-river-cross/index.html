@@ -63,6 +63,13 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
 }
 /* rd3b: landscape full-bleed DEFERRED — same bare-canvas cascade risk as batch 3. */
 </style>
+<style>/* batch-4 fix 2027-01-01: landscape gutter dock — #wrap is a narrow centered column in
+   landscape (vh formula), so the absolute home/♪/❓ column sat on the board's left edge;
+   position:fixed drops the stack into the wide left gutter (29 Pip Parley precedent, render-only). */
+@media(pointer:coarse) and (orientation:landscape){
+  #home-btn,#mute-btn,#btnHelp{position:fixed}
+}
+</style>
 </head>
 <body>
 <div id="wrap">

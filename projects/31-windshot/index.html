@@ -66,6 +66,13 @@ text-align:center;font-size:.75rem;color:#7a7890;pointer-events:none;z-index:40}
   #helpCard .dim{color:#9a98b0;font-size:.82rem;}
   #helpClose{align-self:center;margin-top:6px;min-width:150px;}
 </style>
+<style>/* batch-4 fix 2027-01-01: landscape gutter dock — #wrap is a narrow centered column in
+   landscape (vh formula), so the absolute home/♪/❓ column sat on the board's left edge;
+   position:fixed drops the stack into the wide left gutter (29 Pip Parley precedent, render-only). */
+@media(pointer:coarse) and (orientation:landscape){
+  #home-btn,#mute-btn,#btnHelp{position:fixed}
+}
+</style>
 </head>
 <body>
 <div id="wrap">

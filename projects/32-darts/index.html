@@ -62,9 +62,16 @@ button:active,a:active{transform:scale(.96);transition:transform .05s ease}
    over the canvas corners (round-3b dock pattern, 31 precedent; DOM order puts both before canvas). */
 @media(pointer:coarse) and (orientation:portrait){
   #home-btn,#mute-btn{position:static;margin:4px 6px 0;display:inline-flex;align-items:center;}
-  #btnHelp{position:static;margin:4px 6px 0;} /* flows below the board (DOM order) — off the canvas corner */
+  #btnHelp{position:static;margin:4px 6px 0;display:inline-flex;align-items:center;} /* flows below the board (DOM order) — off the canvas corner. batch-4 fix: base display:flex is block-level, so the docked pill wrapped to its own second row beside home+♪ */
 }
 /* rd3b: landscape full-bleed DEFERRED — same bare-canvas cascade risk as batch 3. */
+</style>
+<style>/* batch-4 fix 2027-01-01: landscape gutter dock — #wrap is a narrow centered column in
+   landscape (vh formula), so the absolute home (top-left) / ❓+♪ (bottom-left) pills sat on the
+   board corners; position:fixed drops them into the wide left gutter (29 precedent, render-only). */
+@media(pointer:coarse) and (orientation:landscape){
+  #home-btn,#mute-btn,#btnHelp{position:fixed}
+}
 </style>
 </head>
 <body>
